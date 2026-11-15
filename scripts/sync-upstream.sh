@@ -4,6 +4,7 @@
 #   bash scripts/sync-upstream.sh            # 首次克隆或更新到远端最新
 #   TGOSKITS_BRANCH=main bash scripts/sync-upstream.sh
 #   bash scripts/sync-upstream.sh <commit-sha>   # 切换到指定提交（可复现实验用）
+#   TGOSKITS_DEPTH=1 bash scripts/sync-upstream.sh   # 浅克隆，省磁盘（默认全量）
 set -euo pipefail
 
 REPO_URL="${TGOSKITS_URL:-https://github.com/rcore-os/tgoskits.git}"
@@ -12,10 +13,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DEST="$ROOT/source/tgoskits"
 RECORD="$ROOT/source/UPSTREAM_COMMIT.txt"
 TARGET="${1:-}"
+DEPTH="${TGOSKITS_DEPTH:-}"
 
-for bin in git rg; do
-  command -v "$bin" >/dev/null 2>&1 || { echo "缺少依赖：$bin" >&2; exit 1; }
-done
+command -v git >/dev/null 2>&1 || { echo "缺少依赖：git" >&2; exit 1; }
+# rg 仅用于后续人工排查，缺失不阻断
+command -v rg >/dev/null 2>&1 || echo "[warn] 未安装 ripgrep(rg)，不影响克隆与冻结" >&2
 
 if [ -d "$DEST/.git" ]; then
   echo "==> 复用已有仓库：$DEST"
@@ -23,7 +25,11 @@ if [ -d "$DEST/.git" ]; then
 else
   echo "==> 克隆 $REPO_URL（分支 $BRANCH）"
   mkdir -p "$ROOT/source"
-  git clone --branch "$BRANCH" "$REPO_URL" "$DEST"
+  if [ -n "$DEPTH" ]; then
+    git clone --depth "$DEPTH" --branch "$BRANCH" "$REPO_URL" "$DEST"
+  else
+    git clone --branch "$BRANCH" "$REPO_URL" "$DEST"
+  fi
 fi
 
 if [ -n "$TARGET" ]; then

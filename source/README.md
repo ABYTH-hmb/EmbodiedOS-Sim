@@ -1,25 +1,25 @@
-# source/
+# 源码区（source/）
 
-上游 TGOSKits 源码，以 **vendor 形式纳入本仓库**（不是 submodule，也不是 gitignore 掉的外部克隆）。
+## 内容
 
-- `tgoskits/`：上游源码本体，**已入库**。里面没有 `.git`，所有文件都由本仓库跟踪。
-- `UPSTREAM_COMMIT.txt`：冻结的远端 URL、分支、完整 commit SHA、提交标题与冻结时间。
+| 项 | 说明 |
+|---|---|
+| `UPSTREAM_COMMIT.txt` | 冻结的上游基线记录。**一切可复现实验以这里的 SHA 为准**，不由"最新 main"决定 |
+| `tgoskits/` | TGOSKits 整树 vendor 入库（dev@3686ff71，无 `.git`、无 `target/`）。在本仓库随 git 提交 |
 
-## 为什么入库而不是外部克隆
+## 为什么整树入库
 
-方案是在 StarryOS 上改内核，内核改动必须可提交、可 review、可回溯。如果 `source/tgoskits` 被 `.gitignore` 排除，改了一整月的内核代码在提交里根本不存在，作品就是空的。所以：
+方案要求直接在 StarryOS 内核上做增量。若此目录被 gitignore，内核改动无法提交、无法 review、无法生成贡献 diff。vendor 模式下：
 
-- 上游树作为普通文件提交（一次性导入，之后正常 diff）；
-- 相对上游改了哪些文件，用 `scripts/diff-upstream.sh` 生成，用于贡献地图；
-- 上游升级用 `scripts/sync-upstream.sh` 整树替换，再由人工提交。
+- 内核改动 = 本仓库普通提交，`scripts/diff-upstream.sh` 输出相对上游的精确改动清单；
+- 开发流程与改动落点见 `docs/implementation/kernel-workflow.md`；
+- 上游升级走 `scripts/sync-upstream.sh`（整树替换 + 更新冻结记录），冻结期内原则上不升级。
 
-## 目录约定
+## 新增模块的落点（方案 §5.2，均 [N]）
 
-- `source/tgoskits/os/StarryOS/kernel/src/` —— 我们真正改的地方，新增 `embodied/` 子目录；
-- `source/tgoskits/target/` —— 构建产物，已被 `.gitignore` 排除；
-- `apps/starry/cpu-video-test/assets`、`apps/starry/cpu-audio-test/assets` —— 上游的两个素材 submodule，与本作品无关，导入时未拉取，目录为空，不影响 StarryOS 构建。
+内核核心：`tgoskits/os/StarryOS/kernel/src/embodied/{sched,buffer,accel}/`
+设备节点：`tgoskits/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs`
+guest 运行时：`tgoskits/apps/starry/embodied-runtime/`
+集成测试：`tgoskits/test-suit/starryos/qemu/system/embodied-{sched,buffer,accel,e2e}/`
 
-## 两条硬规则
-
-1. 任何内核改动之前，先确认 `UPSTREAM_COMMIT.txt` 存在且 SHA 非空。
-2. 不要手工把上游 `.git` 放回来；需要升级就整树替换，保持“一份来源、一个 SHA”。
+host 侧工具不在此树内，位于仓库根 `tools/embodied/`。

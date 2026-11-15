@@ -1,78 +1,58 @@
-# 内核改动工作流
+# vendor 模式内核开发流程
 
-本文回答一个问题：**"在 StarryOS 上改内核、再接入 Semantic-Framework"具体落在哪些文件、按什么顺序改、怎么验证。**
+> 本仓库采用 **vendor 模式**：整棵 TGOSKits 树（无 `.git`）作为普通文件入库。所有内核改动都在 `source/tgoskits/` 内进行，与本仓库一起提交、review、回滚。
 
-## 1. 三层分工
+## 1. 为什么是 vendor 而不是 submodule/gitignore
 
-| 层 | 位置 | 谁提供的 | 我们是否修改 |
-|---|---|---|---|
-| 控制平面 | 宿主机 Linux 上的 Semantic-Framework（Go + Eino） | 上游开源项目 | **不改**，原样跑，只加一个适配器 |
-| 协议桥 | 宿主机 `integration/semantic/bridge/` | 我们写（薄） | 新增，约 200 行 |
-| 执行平面 | QEMU 内 StarryOS 内核 + 用户态 | TGOSKits 上游 | **改内核**，新增 `embodied` 子系统 |
+- 方案要求直接在 StarryOS 上改内核；改动必须可提交、可 review、可 diff。
+- 如果 `source/tgoskits/` 被 gitignore，改一个月内核后 `git log` 里不会出现任何内核代码，交付物为空——这是已修复的历史 bug。
+- submodule 需要每人维护本地 fork 与 push 权限，团队三人协作下 vendor 更简单；上游升级用 `scripts/sync-upstream.sh` 整树替换。
 
-关键判断：Semantic-Framework 是"产生任务、下发任务、收结果"的控制面，它不提供内核。所以不存在"把语义框架换成 Rust 内核"这种事——要做的是**让内核能接收并保证它下发的任务**。这就是为什么内核改动全部集中在 StarryOS 内部，而 Semantic 只出现在集成层。
+## 2. 日常开发循环
 
-## 2. 内核改动的落点
+```bash
+# 1) 从自己的分支开始
+git checkout hmb   # 或 lcr / xmj
 
-全部在 `source/tgoskits/os/StarryOS/kernel/src/` 下。
+# 2) 改内核：全部落在 source/tgoskits/ 内
+#    新增 [N]：os/StarryOS/kernel/src/embodied/{sched,buffer,accel}/...
+#    修改 [M]：root.rs、task/{thread,scheduler_task,ops}.rs、pseudofs/dev/mod.rs 等
+$EDITOR source/tgoskits/os/StarryOS/kernel/src/embodied/sched/profile.rs
 
-### 新增（自主代码）
+# 3) 构建 + 启动验证
+bash scripts/build-baseline.sh && bash scripts/run-baseline.sh 600
 
-```
-embodied/
-├── mod.rs           子系统入口，对外暴露 register / tick / snapshot
-├── profile.rs       任务画像 + 参数校验（整数纳秒，无浮点）
-├── admission.rs     准入控制（定点交叉乘法判断 sum(budget/period) <= 1）
-├── mode.rs          LO/HI 模式状态机（纯逻辑，先不接调度器）
-├── manager.rs       任务登记、运行时间累计、策略协调
-├── stats.rs         统计快照
-├── buffer.rs        固定槽环形缓冲（Free→Writing→Ready→Reading→Free）
-└── accelerator.rs   虚拟加速器任务状态机 + 确定性后端
-pseudofs/dev/embodied.rs   /dev/embodied 控制面（ioctl 入口）
+# 4) 与上游对账：确认改动范围与预期一致（这是贡献地图，也是自查）
+bash scripts/diff-upstream.sh
+
+# 5) 提交并推自己的分支；合入 main 走 PR/merge，需附测试命令与影响清单
+git add -A && git commit && git push origin hmb
 ```
 
-### 修改（钩子，尽量少）
+## 3. 内核改动落点速查
 
-| 文件 | 改动性质 | 目的 |
+| 类型 | 路径（相对 `source/tgoskits/`） | 说明 |
 |---|---|---|
-| `root.rs` | 一行注册 | 把 `embodied` 模块挂进内核 |
-| `pseudofs/dev/mod.rs` | 一行注册 | 暴露 `/dev/embodied` |
-| `task/thread.rs` | 加字段 | 线程持有 `EmbodiedTaskProfile` 引用 |
-| `task/scheduler_task.rs` | 桥接调用 | 把运行时间增量喂给 `manager::account_runtime` |
+| [N] 新增 | `os/StarryOS/kernel/src/embodied/` | 三项创新全部逻辑（见 design/architecture.md §3） |
+| [N] 新增 | `os/StarryOS/kernel/src/pseudofs/dev/embodied.rs` | `/dev/embodied`，复用 `DeviceOps::ioctl(&self, current, cmd, arg)` |
+| [M] 修改 | `os/StarryOS/kernel/src/root.rs` | `mod embodied`，受 feature 门控；关闭时保留基线行为 |
+| [M] 修改 | `os/StarryOS/kernel/Cargo.toml` | 定义 `embodied` feature 与可选依赖 |
+| [M] 修改 | `.../task/{thread,scheduler_task,ops}.rs` | 画像关联、调度适配、退出注销 |
+| [M] 修改 | `.../pseudofs/dev/mod.rs` | 注册设备节点（参考 kpu.rs 的 feature 条件注册模式） |
+| [M] 修改 | `.../syscall/task/schedule.rs` | 受管线程改策略须拒绝或重走准入；不改 Linux ABI 编号 |
+| [N] 新增 | `test-suit/starryos/qemu/system/embodied-{sched,buffer,accel,e2e}/` | C11 测试，继承 `qemu/system` 既有配置 |
+| [N] 新增 | `apps/starry/embodied-runtime/` | Edge Agent 与样例负载 |
+| [N] 新增 | 仓库根 `tools/embodied/{bridge,replay,analyze}` | host 侧（不在 vendor 树内，跟随本仓库） |
 
-**边界**：不重写 `components/ax-task` 的运行队列，不改调度策略本体。上游已经实现了 EDF、CBS 和 SCHED_DEADLINE 带宽准入，我们的创新在它之上做混合关键性管理层；重写核心队列既超期也说不清贡献。
+红线：**不重写** `components/ax-task` 的 EDF/CBS/准入、memfd、KPU 驱动；`components/` 下的修改必须评估对 ArceOS/AxVisor 的影响。
 
-> 上表的"一行注册""加字段"是目标形态。真正动手前（Task 3 Step 1）先在冻结提交上确认这几个文件的实际函数签名，签名对不上就改映射，不改方案。
+## 4. 上游升级流程（原则上冻结期内不升级）
 
-## 3. 开发循环
+1. 确认实验不在中途；记录当前 `source/UPSTREAM_COMMIT.txt`。
+2. `bash scripts/sync-upstream.sh`（本地有未提交改动时脚本会拒绝执行）。
+3. 检查脚本输出的五个关键路径存在性；跑全量回归。
+4. 更新 `UPSTREAM_COMMIT.txt` 并单独提交，注明升级原因。
 
-```bash
-cd ~/rust/EmbodiedOS-Sim/source/tgoskits
+## 5. .gitignore 注意事项
 
-# 构建（首次约 15-25 分钟）
-cargo xtask starry rootfs --arch riscv64
-
-# 启动（串口输出重定向到文件，便于后续解析）
-cargo xtask starry qemu --arch riscv64 2>&1 | tee ~/run.log
-```
-
-改内核的典型循环：改 `embodied/*.rs` → `cargo xtask starry build --arch riscv64` → 启动 → 看串口日志 → `git commit`。用户态测试程序和配置放仓库根的 `test-suit/`、`workloads/`，不放上游树里，避免和上游目录混淆。
-
-## 4. 与上游的关系
-
-- 冻结基线：`source/UPSTREAM_COMMIT.txt`（当前 `dev@3686ff71`）。
-- 随时生成"我们相对上游改了什么"：
-
-```bash
-bash scripts/diff-upstream.sh -o docs/licenses/contribution-diffstat.txt
-```
-
-输出新增文件、修改文件、diffstat，直接用于比赛材料的贡献地图。
-
-- 上游升级：`bash scripts/sync-upstream.sh <sha>`，整树替换后人工提交。升级会覆盖本地改动，脚本有未提交改动时会拒绝执行。
-
-## 5. 不做的事
-
-- 不把 Semantic-Framework 搬进 guest，也不改它的代码；
-- 不做真实硬件、K230/KPU、GPU 适配；
-- 不宣称 QEMU 数据代表真实硬件的绝对延迟。
+`!source/tgoskits/**` 必须位于文件**末尾**：前部通配规则（`*.o`、`id_*`、`.vscode/` 等）会误伤上游真实源码（如 `id_allocator.rs`、9 个 `.vscode` 配置目录）。`source/tgoskits/target/` 在其后单独排除。

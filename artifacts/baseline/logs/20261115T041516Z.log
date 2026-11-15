@@ -1,0 +1,61 @@
+== 基线启动记录 ==
+commit=3686ff71f00072fdf13edc3785c06a790899d47b
+arch=riscv64
+started_at=20261115T041516Z
+timeout_s=600
+qemu=QEMU emulator version 8.2.2
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.15s
+     Running `target/debug/tg-xtask starry qemu --arch riscv64`
+[2026-11-15T04:15:19Z INFO  axbuild::context] Workspace root: /home/abyth/rust/EmbodiedOS-Sim/source/tgoskits
+[2026-11-15T04:15:19Z INFO  axbuild::context] Cargo target directory: /home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/target
+[2026-11-15T04:15:20Z INFO  ostool::run::qemu] Using QEMU config file: /home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/configs/qemu/qemu-riscv64.toml
+syncing image registry from https://raw.githubusercontent.com/rcore-os/tgosimages/refs/heads/main/registry/default.toml...
+file already exists and passed checksum verification
+image archive verified at /tmp/tgosimages/rootfs-riscv64-alpine.img.tar.xz
+image archive is unchanged; keeping rootfs at /home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/target/axbuild/rootfs/rootfs-riscv64-alpine.img
+[axbuild] starry build package=starryos target=riscv64gc-unknown-none-elf arch=riscv64 ...
+[axbuild] cargo build package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json config=<default> ...
+AX_ARCH=riscv64
+AX_LOG=warn
+AX_SCHEDULER_TICK_MS=10
+AX_TARGET=riscv64gc-unknown-none-elf
+AX_TASK_STACK_SIZE=262144
+CARGO_UNSTABLE_JSON_TARGET_SPEC=true
+SMP=16
+cargo build -p starryos --target scripts/targets/bare/riscv64gc-unknown-none-elf.json -Z unstable-options --target-dir /home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/target --features ax-driver/nvme,ax-driver/serial,ax-driver/virtio-gpu,ax-driver/virtio-input,ax-driver/virtio-net,ax-driver/virtio-socket,ax-runtime/display,ax-runtime/rtc -Z json-target-spec -Z build-std=core,alloc --config target.riscv64gc-unknown-none-elf.rustflags=["-Zstack-protector=strong", "-Crelocation-model=pic", "-Clink-args=-pie", "-Clink-args=--no-relax", "-Clink-args=--gc-sections", "-Clink-args=-znorelro", "-Clink-args=-znostart-stop-gc", "-Clink-args=-Tlinker.x", "-Clink-args=-u _head", "-Cdebuginfo=2", "-Cstrip=none", "-Cforce-frame-pointers=yes", "-D", "warnings"] --bin starryos --release --message-format json-render-diagnostics
+   Compiling ax-posix-api v0.6.8 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/arceos/api/arceos_posix_api)
+   Compiling lwprintf-rs v0.3.3
+   Compiling kapi v0.3.0
+   Compiling kdrm-core v0.1.0 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/components/kdrm-core)
+   Compiling combine v4.6.8
+   Compiling strum_macros v0.28.0
+   Compiling starry-vm v0.6.0 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/vm)
+   Compiling bitfield-struct v0.13.0
+   Compiling static-keys v0.8.2
+   Compiling tp-lexer v0.5.5
+   Compiling static_assertions v1.1.0
+   Compiling aliasable v0.1.3
+   Compiling starry-kernel v0.12.1 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/kernel)
+   Compiling ax-std v0.7.5 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/arceos/ulib/axstd)
+   Compiling ouroboros v0.18.5
+   Compiling ax-drm v0.1.0 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/arceos/modules/axdrm)
+   Compiling ax-tracepoint v0.6.1 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/components/ax-tracepoint)
+   Compiling rbpf v0.4.1
+   Compiling ddebug v0.5.5
+   Compiling kmod-loader v0.3.1
+   Compiling starry-signal v0.10.5 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/signal)
+   Compiling strum v0.28.0
+   Compiling rand v0.10.3
+   Compiling kernel-elf-parser v0.3.4
+   Compiling kbpf-basic v0.6.0
+   Compiling ax-display v0.7.0 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/arceos/modules/axdisplay)
+   Compiling usb-serial v0.1.4 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/drivers/usb/usb-serial)
+   Compiling uluru v3.1.0
+   Compiling ax-cgroup v0.3.0 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/components/ax-cgroup)
+   Compiling kprobe v0.6.0
+   Compiling axhvc v0.5.1 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/virtualization/axhvc)
+   Compiling lz4_flex v0.14.0
+   Compiling downcast-rs v2.0.2
+   Compiling axivc v0.1.1 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/virtualization/axivc)
+   Compiling starryos v0.5.39 (/home/abyth/rust/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/starryos)

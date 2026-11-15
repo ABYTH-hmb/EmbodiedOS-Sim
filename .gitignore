@@ -1,4 +1,4 @@
-# 构建产物与二进制
+# ===== 构建产物与二进制 =====
 target/
 build/
 *.o
@@ -8,33 +8,29 @@ build/
 *.img
 *.iso
 
-
-# 实验原始数据与图表（体积大，用 manifest + 校验和入库）
-experiments/raw/*
-!experiments/raw/.gitkeep
-experiments/processed/*
-!experiments/processed/.gitkeep
-experiments/figures/*
-!experiments/figures/.gitkeep
-
-# Python
+# ===== Python =====
 __pycache__/
 *.pyc
 .venv/
 
-# 编辑器与系统
+# ===== 编辑器与系统 =====
 .vscode/
 .idea/
 *.swp
 .DS_Store
 
-# 密钥与本地配置
+# ===== 密钥与本地配置 =====
 *.pem
 *.key
-id_*
 .env
 
-# 上游源码以 vendor 形式入库。此规则必须位于文件末尾：
-# 前面的 *.o/*.img/id_*/.vscode/ 等规则会误伤上游源码（例如 id_allocator.rs）
+# ============================================================
+# vendor 例外：必须位于文件末尾。
+# 上面的通配规则（*.o、id_*、.vscode/ 等）会误伤上游真实源码
+# （例如 drivers/.../id_allocator.rs、上游内的 .vscode 配置），
+# 因此整树重新纳入，并在其后单独排除构建产物目录。
+# 历史教训：source/tgoskits/ 曾被整体 gitignore，导致内核改动
+# 无法入库；该行已被本例外取代，禁止加回。
+# ============================================================
 !source/tgoskits/**
 source/tgoskits/target/

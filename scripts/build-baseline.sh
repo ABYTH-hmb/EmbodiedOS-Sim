@@ -12,12 +12,12 @@ SRC="$ROOT/source/tgoskits"
 LOG_DIR="$ROOT/experiments/raw/baseline-build"
 ARCH="${ARCH:-riscv64}"
 
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/toolchains/riscv64-linux-musl-cross/bin:$PATH"
 
 die() { echo "[FAIL] $*" >&2; exit 1; }
 
 [ -f "$ROOT/source/UPSTREAM_COMMIT.txt" ] || die "缺少 source/UPSTREAM_COMMIT.txt，先运行 scripts/sync-upstream.sh"
-[ -d "$SRC/.git" ] || die "缺少上游源码，先运行 scripts/sync-upstream.sh"
+[ -f "$SRC/Cargo.toml" ] || die "缺少上游源码树（vendor 模式），先运行 scripts/sync-upstream.sh"
 
 # --- 工具链与依赖检查：缺失即非零退出 ---
 need_bin() { command -v "$1" >/dev/null 2>&1 || die "缺少命令：$1"; }

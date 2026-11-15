@@ -15,7 +15,7 @@ LOG_DIR="$ROOT/build/logs"
 ARCH="${ARCH:-riscv64}"
 TIMEOUT="${1:-${BOOT_TIMEOUT:-300}}"
 
-export PATH="$HOME/.local/bin:$HOME/toolchains/riscv64-linux-musl-cross/bin:$PATH"
+export PATH="$HOME/toolchains/riscv64-linux-musl-cross/bin:/usr/bin:$PATH"
 
 command -v qemu-system-riscv64 >/dev/null 2>&1 || { echo "缺少 qemu-system-riscv64" >&2; exit 1; }
 [ -f "$SRC/Cargo.toml" ] || { echo "缺少上游源码树，先运行 scripts/sync-upstream.sh" >&2; exit 1; }

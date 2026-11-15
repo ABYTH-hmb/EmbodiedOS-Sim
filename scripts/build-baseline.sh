@@ -9,7 +9,7 @@ SRC="$ROOT/source/tgoskits"
 LOG_DIR="$ROOT/build/logs"
 ARCH="${ARCH:-riscv64}"
 
-export PATH="$HOME/.local/bin:$HOME/toolchains/riscv64-linux-musl-cross/bin:$PATH"
+export PATH="$HOME/toolchains/riscv64-linux-musl-cross/bin:/usr/bin:$PATH"
 
 die() { echo "[FAIL] $*" >&2; exit 1; }
 

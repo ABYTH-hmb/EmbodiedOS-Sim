@@ -384,7 +384,9 @@ git push origin hmb   # 群里喊验收
 4. 记录两个时延：阈值→检测、检测→降级完成。导出格式与 xmj 的 analyze 对齐（问 xmj 要列名约定）。
 5. 用例：过载注入触发 HI、预算越界（CBS 节流）、模式恢复、退出/TID 重用、策略旁路（§10.2 矩阵后 4 行）。
 
-## P3（12/6–12/12）：联动 + e2e + 消融
+## P3（12/6–12/12）：联动 + e2e + 消融 + 协议契约
+
+0. **bridge 协议契约（你定，12/1 前冻结）**：消息 JSON 字段、长度前缀帧格式、动作白名单初版、guest 端口约定——写在 `tools/bridge/PROTOCOL.md`，lcr（Edge Agent）和 xmj（bridge）照此实现，两人不各自发明字段。
 
 1. 把 HI 事件接到 lcr 的 buffer（拒绝新 Background 分配）和 xmj 的 accel（拒绝新低关键 job）——统一走 `manager.rs` 的事件订阅，不加新全局锁。
 2. `embodied-e2e/` 用例：过载→HI→降级→恢复全链路，断言三个模块的事件序一致。
@@ -518,7 +520,9 @@ git push origin lcr
 
 P2 必过：配额超额拒绝、失败回滚、满队列丢新帧计数正确、在读槽不被覆盖、CRC 一致性。
 
-## P3（12/6–12/12）：在途引用 + 压力
+## P3（12/6–12/12）：在途引用 + 压力 + Edge Agent
+
+0. **Edge Agent（guest 侧，你写，接 xmj 的 bridge）**：按 hmb 12/1 冻结的契约实现 TCP 客户端（连 host 的 `10.0.2.2:端口`）、任务校验、启动受控执行进程、上报 result。断网进入保持状态、重复 sequence 去重（方案 §11.4）。Rust 写，先验证 libc/线程/网络调用在 guest 的兼容性；不行就降级 C。
 
 1. owner 退出路径：禁新引用 → 等 VMA 映射与在途 job 归零 → 释放 → 退额度（§7.3 不变量 5/6）。与 hmb 的 `task/ops.rs` 钩子联调。
 2. 用例补：故障退出（producer/consumer 被 kill）、恶意输入（错 fd/越界/截断 memfd——内核不能 panic）、内存压力（背景进程挤兑，关键池保留）。
@@ -601,7 +605,45 @@ cargo test -p <你的测试crate>
 3. 取消：QUEUED 可取消；RUNNING 返回 `CancelOutcome::NotSupported`（定时后端 v1）；迟到完成用 job generation 去重，保证唯一终态。
 4. 用例 `embodied-accel/`：方案 §10.4 那行清单全列（同 deadline 稳定排序、插队、满队列、无权限缓冲、非法输出区间、QUEUED 取消、超时后完成、重复完成、owner 退出、永不完成）。
 
-## P3（12/6–12/12）：CPU 后端 + 联动 + 消融
+## P3（12/6–12/12）：CPU 后端 + 联动 + 消融 + **Semantic 部署**
+
+### 步骤 0：Semantic-Framework 最小部署（本阶段新增，xmj 主责）
+
+目标不是完整机器人场景，而是**方案 §11.2 步骤 B 的及格线**：Studio 下发一个任务 → Agent 拆解 → Pilot 路由 → bridge → guest Edge Agent 收到 → 反馈回 Studio。观测数据来自离线 trace（不部署 MuJoCo），这条在报告里如实标注。
+
+前置：12/1 前 hmb 定好 bridge 协议契约（消息 JSON 见下），lcr 的 Edge Agent 按契约实现 guest 端。
+
+```bash
+# ① 装 Go（Ubuntu 22.04 apt 只有 1.18，Semantic go.mod 声明 1.23，必须用 tarball）
+curl -fLO https://go.dev/dl/go1.23.4.linux-amd64.tar.gz
+sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go1.23.4.linux-amd64.tar.gz
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc && source ~/.bashrc
+go version    # go1.23.x
+
+# ② 克隆并构建（固定 main@6ade97f，与方案核对基准一致）
+cd ~/rust && git clone https://github.com/insightos-community/Semantic-Framework
+cd Semantic-Framework && git checkout 6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7
+go build ./...
+# 代理失败时：go env -w GOPROXY=https://goproxy.cn,direct
+
+# ③ 起服务（按仓库 README/配置；Studio 前端在浏览器，Server 后台在 VM 内）
+# 记录启动命令与端口进 NOTES.md
+
+# ④ tools/bridge/（host 侧，Go 或 Python 均可）
+#   - TCP listener，guest 主动连（QEMU user 网络里 guest 访问 host = 10.0.2.2）
+#   - 消息格式（hmb 契约）：长度前缀(4B) + JSON，字段照方案 §11.3：
+#     {"version":1,"task_id":"...","sequence":N,"action":"move_target","arguments":{...},"ttl_ms":500}
+#   - 动作白名单、重复 sequence 去重、限流（大帧不挤控制包）
+
+# ⑤ 注册一个最简执行 Ability/Skill（方案 §11.2：不改 Pilot 全协议，
+#    在受控 Skill/Ability 适配层把选定动作转发到 bridge）→ 端到端联调
+```
+
+验收（12/12 前）：Studio 发 `move_target` → guest Edge Agent 日志显示收到 task_id → guest 回 `result` → Studio 显示完成。断网重连、重复命令去重行为正确（方案 §11.4）。
+
+> 时间不够时的降级：跳过 Studio/Agent，只做 Pilot → bridge → Edge Agent 的三段联调，报告标注"Studio 层未接"。**绝对禁止**在演示里用 host 脚本伪装 guest 反馈。
+
+### 步骤 1–4：CPU 后端 + 联动 + 消融（原计划不变）
 
 1. CPU worker 后端：低优先级 worker 执行固定数值块，**块间检查取消**；最大块时间作为测量指标上报。
 2. 接 hmb 的 HI 事件：拒绝新低关键 job（EAGAIN）+ 取消尚未运行的低关键 job。

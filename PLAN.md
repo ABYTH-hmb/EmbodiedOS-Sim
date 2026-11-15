@@ -27,7 +27,7 @@
 | **P0 基座** | 11/15–11/21 | G0：底座可复现 | QEMU 启动串口日志、`--list` 测试清单、四类用户负载（A/Fair + B/原生Deadline）可运行、相同种子可回放 |
 | **P1 调度核心** | 11/22–11/28 | G1a：注册准入闭环 | `EMB_IOC_REGISTER/UNREGISTER` 全链路；参数校验/越权/超额/并发注册测试通过；`embodied-sched` 用例可跑 |
 | **P2 调度收尾 + 缓冲核心** | 11/29–12/5 | G1b+G2a：LO/HI 与配额生效 | 过载触发 HI、检测时延有日志；buffer 导入/seal/配额/预填充测试通过；`embodied-buffer` 用例可跑 |
-| **P3 缓冲收尾 + AI 管理 + 联动** | 12/6–12/12 | G2b+G3：三模块联动 | accel 排序/满队列/取消/唯一终态测试通过；`embodied-e2e` 过载→HI→降级→恢复闭环；三项消融（C-S/C-M/C-A）可运行 |
+| **P3 缓冲收尾 + AI 管理 + 联动** | 12/6–12/12 | G2b+G3：三模块联动 + G4 及格线：Semantic 在线闭环 | accel 排序/满队列/取消/唯一终态测试通过；`embodied-e2e` 过载→HI→降级→恢复闭环；三项消融（C-S/C-M/C-A）可运行；**Semantic-Framework 最小部署上线**：Studio/Agent → Pilot → bridge → guest Edge Agent 任务与反馈连通（MuJoCo 增强仍不做，guest 收到的观测来自离线 trace） |
 | **P4 冻结与交付** | 12/13–12/19 | G5：交付齐备 | A/B/C 对照实验数据（每配置 ≥10 run）、报告、三条演示 trace、干净环境复现说明；**12/20 提交** |
 
 缓冲余量：P3 结束时如果 e2e 联动没闭环，**砍 accel 的故障注入细节**（保留定时后端最小状态机），保 e2e——演示链路比单模块完整性分值高。
@@ -40,9 +40,9 @@
 
 | 成员 | 分支 | 角色 | 负责创新 | 同时承担 |
 |---|---|---|---|---|
-| **hmb** | `hmb` | 队长 / 内核集成 | 创新一：混合关键性调度（P0，最高优先级） | 共享模块（abi/manager/stats/mod）、`/dev/embodied` 设备、root.rs 注册、main 合并、进度把关 |
-| **lcr** | `lcr` | 内核开发 | 创新二：共享内存与实时缓冲区（P1） | guest 用户态负载程序（sensor/perception/controller/背景负载）、memfd/mlock 相关内核对接 |
-| **xmj** | `xmj` | 内核开发 / 实验工程 | 创新三：AI job 与异构资源管理（P2） | 实验自动化脚本、数据采集与分析（analyze 工具）、图表、**报告与提交材料主笔** |
+| **hmb** | `hmb` | 队长 / 内核集成 | 创新一：混合关键性调度（P0，最高优先级） | 共享模块（abi/manager/stats/mod）、`/dev/embodied` 设备、root.rs 注册、main 合并、进度把关、**bridge 协议契约定义（P3）** |
+| **lcr** | `lcr` | 内核开发 | 创新二：共享内存与实时缓冲区（P1） | guest 用户态负载程序（sensor/perception/controller/背景负载）、**guest 侧 Edge Agent（P3）**、memfd/mlock 相关内核对接 |
+| **xmj** | `xmj` | 内核开发 / 实验工程 | 创新三：AI job 与异构资源管理（P2） | 实验自动化脚本、数据采集与分析（analyze 工具）、图表、**报告与提交材料主笔**、**Semantic-Framework host 侧部署与接入（P3）** |
 
 > 分工理由：调度是 P0 且文件最多（sched/ 4 个文件 + task/ 对接），给队长兼集成者；buffer 和 accel 文件独立、接口面窄，适合并行；报告必须有人从第一天就跟着实验攒数据，不能最后三天赶——给负责实验自动化的 xmj 最合适。
 
@@ -100,7 +100,7 @@
 | P0 11/15–21 | 搭实验框架：`run-exp.sh`（固定参数跑 N 次独立 run、随机化组序、原始 CSV/日志按 run 编号保存）；analyze 工具雏形（分位数 P50/95/99、违约率、AoI 统计）；**同时读方案 §13/§14 起草报告骨架** | 一次基线 run 的 manifest + raw + summary 三件套齐全 |
 | P1 11/22–28 | accel 骨架：`AcceleratorJob` 结构 + 状态机（NEW/QUEUED/RUNNING/COMPLETED/CANCELED/EXPIRED/FAILED，唯一终态）+ `AcceleratorBackend` trait + 定时后端 | 纯逻辑单测（host 可跑部分）通过；排序规则（受信关键性→类内 deadline→提交序号）测试通过 |
 | P2 11/29–12/5 | 有界队列 + 满/超时/取消语义（QUEUED 可取消、RUNNING 仅排队取消、迟到完成用 generation 去重）+ 配额（owner + 全局） | embodied-accel 的 10.4 节用例清单覆盖 |
-| P3 12/6–12/12 | CPU worker 后端（固定块间检查取消）；故障注入（延迟/永不/重复完成）；接 manager 联动（HI 拒绝低关键 job）；消融开关（C-A） | 唯一终态断言全过；阻塞时间可报告 |
+| P3 12/6–12/12 | CPU worker 后端（固定块间检查取消）；故障注入（延迟/永不/重复完成）；接 manager 联动（HI 拒绝低关键 job）；消融开关（C-A）；**部署 Semantic-Framework（Go 1.23+ tarball）+ 写 tools/bridge + 注册执行 Ability** | 唯一终态断言全过；阻塞时间可报告；**Studio 下发任务经 bridge 到 guest Edge Agent 并收到反馈** |
 | P4 12/13–19 | **报告主笔**（动机/架构/实验/代价/限制全章）；演示 trace 三条剪辑（正常闭环/过载降级恢复/故障保持）；数据图表定稿；材料合规自查（对照方案 §16 清单） | 报告全文 + 三条 trace + 交付清单逐项打勾 |
 
 ---

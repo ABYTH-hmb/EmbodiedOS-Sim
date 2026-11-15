@@ -29,9 +29,11 @@ SHA="$(sed -n 's/^commit=//p' "$RECORD")"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "取上游 $SHA 快照 ..." >&2
-git clone --quiet --no-checkout --filter=blob:none "$URL" "$TMP/up"
-git -C "$TMP/up" checkout --quiet "$SHA"
+SLUG="$(printf '%s' "$URL" | sed -E 's#https://github.com/##; s#\.git$##')"
+echo "取上游 $SLUG@${SHA:0:12} 快照 ..." >&2
+mkdir -p "$TMP/up"
+curl -fsSL --retry 3 "https://codeload.github.com/$SLUG/tar.gz/$SHA" -o "$TMP/up.tar.gz"
+tar -xzf "$TMP/up.tar.gz" -C "$TMP/up" --strip-components=1
 mkdir -p "$TMP/base" "$TMP/cur"
 rsync -a --exclude '.git' --exclude 'target' "$TMP/up/" "$TMP/base/"
 rsync -a --exclude '.git' --exclude 'target' "$DEST/" "$TMP/cur/"

@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # 基线构建：冻结提交的 StarryOS，目标 QEMU RISC-V64。
-# 用法：
-#   bash scripts/build-baseline.sh
-# 产出：
-#   source/tgoskits/target/ 下的镜像与 rootfs
-#   experiments/raw/baseline-build/<UTC 时间戳>.log
+# 用法：bash scripts/build-baseline.sh
+# 产出：source/tgoskits/target/ 下的镜像与 rootfs；日志落 build/logs/（不入库）
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/source/tgoskits"
-LOG_DIR="$ROOT/experiments/raw/baseline-build"
+LOG_DIR="$ROOT/build/logs"
 ARCH="${ARCH:-riscv64}"
 
 export PATH="$HOME/.local/bin:$HOME/toolchains/riscv64-linux-musl-cross/bin:$PATH"
@@ -32,7 +29,7 @@ command -v riscv64-unknown-elf-gcc >/dev/null 2>&1 \
 
 mkdir -p "$LOG_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-LOG="$LOG_DIR/$STAMP.log"
+LOG="$LOG_DIR/$STAMP-build.log"
 
 {
   echo "== 基线构建记录 =="

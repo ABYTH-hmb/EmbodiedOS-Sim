@@ -11,7 +11,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/source/tgoskits"
-LOG_DIR="$ROOT/experiments/raw/baseline-run"
+LOG_DIR="$ROOT/build/logs"
 ARCH="${ARCH:-riscv64}"
 TIMEOUT="${1:-${BOOT_TIMEOUT:-300}}"
 
@@ -22,7 +22,7 @@ command -v qemu-system-riscv64 >/dev/null 2>&1 || { echo "缺少 qemu-system-ris
 
 mkdir -p "$LOG_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-LOG="$LOG_DIR/$STAMP.log"
+LOG="$LOG_DIR/$STAMP-run.log"
 
 {
   echo "== 基线启动记录 =="

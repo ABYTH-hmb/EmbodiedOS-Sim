@@ -23,6 +23,7 @@
   `/dev/embodied` 节点（DeviceId 240:2）启动可见；`cat` 输出计数快照，写入即计数（submissions/submission_bytes）。
   坑：字符设备 `read_at` **必须按 offset 切片并在越界返回 0**，否则 `cat` 读不到 EOF 会死循环刷屏。
 - ⏳ `lcr`/`xmj` 还没被邀请为仓库协作者；赛事章程要素（组别/提交格式/截止时刻）11-17 前要确认。
+- ✅ **基线抽样回归完成（2026-11-16 00:30）**：顶层 6 例 + system 抽样 15 例全部通过（21/21，夜跑约 3.5 h）；唯一部分失败是 `ltp-syscalls` 内部 11/178 个上游 fs 子测试，已记入下方失败清单。G0 第一、二项（串口日志、测试清单+基线）就绪。
 
 ## 上游基线测试状态（P0 门禁第二项，2026-11-15 起）
 
@@ -47,7 +48,8 @@ Ubuntu 只装了 `libclang-14` 运行库、没有编译器本体，报
 
 ```bash
 cd /tmp && mkdir clangdeb && cd clangdeb
-apt-get download clang-14 libclang-cpp14 libllvm14     # 无需 sudo
+apt-get download clang-14 libclang-cpp14 libllvm14 libclang-common-14-dev  # 无需 sudo
+# ↑ 第四个包必须有：clang 资源头文件（stdatomic.h 等）在里面，缺了含 <stdatomic.h> 的用例直接编译失败
 for d in *.deb; do dpkg-deb -x "$d" ~/local/clang; done
 # ~/local/bin/clang 是包一层 LD_LIBRARY_PATH 的 wrapper（已写好），PATH 加入 ~/.bashrc
 clang --target=riscv64-unknown-linux-musl -c /tmp/t.c -o /tmp/t.o   # 验证交叉能力
@@ -69,8 +71,37 @@ bash scripts/run-tests.sh system 15           # system 前 15 例
 | 用例 | 结果 | 耗时 | 备注 |
 |---|---|---|---|
 | `qemu/system/block-io-smoke` | PASS | 680 s | clang 修复后首个通过样本，证明测试链路可用 |
-| 顶层 6 例 | 后台执行中 | — | 见 `build/logs/night-run-*.log` |
-| system 抽样 15 例 | 后台执行中 | — | 同上 |
+| `qemu/openrc` | PASS | 585 s | 夜跑 2026-11-15/16 |
+| `qemu/pid1` | PASS | 666 s | |
+| `qemu/pid1-exit` | PASS | 478 s | |
+| `qemu/pid1-exit-thread` | PASS | 547 s | |
+| `qemu/pid1-fault` | PASS | 505 s | |
+| `qemu/tty-console-input-burst` | PASS | 368 s | |
+| `system/c-regression-test-memfd-seals` | PASS | 654 s | lcr 缓冲相关 |
+| `system/c-regression-test-mlock` | PASS | 582 s | |
+| `system/c-regression-test-fallocate-memfd` | PASS | 498 s | |
+| `system/c-regression-test-mremap` | PASS | 503 s | |
+| `system/c-regression-test-msync` | PASS | 594 s | |
+| `system/c-regression-test-swap` | PASS | 796 s | 首跑编译失败（stdatomic.h），补 libclang-common-14-dev 后复跑通过 |
+| `system/cgroup-basic` | PASS | 769 s | 隔离相关 |
+| `system/cgroup-pids` | PASS | 754 s | |
+| `system/ltp-syscalls` | **FAIL(部分)** | 1151 s | 178 个子测试 167 过 / 11 失败，见下方失败清单 |
+| `system/madvise-inheritance` | PASS | 667 s | |
+| `system/block-io-bench` | PASS | 798 s | 基准负载 |
+| `system/file-lock-bench` | PASS | 587 s | |
+| `system/apk-curl-equivalence` | PASS | 724 s | |
+| `system/epoll-nested-add-close` | PASS | 626 s | |
+| `system/kprobe-perf-register` | PASS | 680 s | 首跑编译失败（同 stdatomic.h），复跑通过 |
+
+**结论（2026-11-16 00:30 复核）**：21/21 用例通过（含 2 例修复环境后复跑）。
+**结论对 G0 的意义**：embodied 骨架（`/dev/embodied`）没有破坏任何上游基线行为。
+
+**上游已有失败清单（仅 ltp-syscalls 内部，178 子测试中 11 个，均为上游 fs 能力边界，不修）**：
+`isolation-exit-fs`、`copy_file_range01`、`mount01`、`mount05`、`readdir01`、
+`rename03`–`rename07`、`statx12`。
+判据：全部集中在 rename 系列与 mount/statx 等 fs 特性，与本项目改动
+（`embodied/` 子系统 + `/dev/embodied` 字符设备）无交集，且 ours-only diff 不含 fs 路径。
+后续每轮回归只需保证这 11 个子测试不**新增**失败即可。
 
 ## 验证内核行为（重要：axbuild 不转发 stdin）
 

@@ -8,8 +8,6 @@ build/
 *.img
 *.iso
 
-# 上游源码本体（由 scripts/sync-upstream.sh 克隆，SHA 记录在 source/UPSTREAM_COMMIT.txt）
-source/tgoskits/
 
 # 实验原始数据与图表（体积大，用 manifest + 校验和入库）
 experiments/raw/*
@@ -35,3 +33,8 @@ __pycache__/
 *.key
 id_*
 .env
+
+# 上游源码以 vendor 形式入库。此规则必须位于文件末尾：
+# 前面的 *.o/*.img/id_*/.vscode/ 等规则会误伤上游源码（例如 id_allocator.rs）
+!source/tgoskits/**
+source/tgoskits/target/

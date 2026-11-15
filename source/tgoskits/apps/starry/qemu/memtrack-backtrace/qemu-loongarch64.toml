@@ -1,0 +1,31 @@
+args = [
+    "-machine",
+    "virt",
+    "-cpu",
+    "la464",
+    "-nographic",
+    "-m",
+    "512M",
+    "-device",
+    "nvme,drive=disk0,serial=tgoskits,max_ioqpairs=64,msix_qsize=65",
+    "-drive",
+    "id=disk0,if=none,format=raw,file=${workspace}/target/axbuild/rootfs/rootfs-loongarch64-alpine.img",
+    "-device",
+    "virtio-net-pci,netdev=net0",
+    "-netdev",
+    "user,id=net0",
+]
+uefi = true
+to_bin = true
+fail_regex = ['(?i)\bpanic(?:ked)?\b']
+timeout = 180
+
+[[shell_check_steps]]
+shell_prefix = "root@starry:"
+shell_cmd = "printf 'start\\n' > /dev/memtrack && printf 'sample\\n' > /dev/memtrack && printf 'sample_hard\\n' > /dev/memtrack && printf 'symbolize\\n' > /dev/memtrack && printf 'end\\n' > /dev/memtrack && echo STARRY_MEMTRACK_BACKTRACE_OK"
+success_regex = [
+    "(?m)^Memory allocation sample recorded\\s*$",
+    "(?m)^Hard memory allocation sample recorded\\s*$",
+    "(?ms)^BACKTRACE_BEGIN(?-u:\\b).*(?-u:\\b)kind=alloc(?-u:\\b).*^BT\\s+0\\s+ip=0x[0-9a-fA-F]+\\s+fp=0x[0-9a-fA-F]+.*symbol=[^ \\n]+ at .+:[0-9]+.*^BACKTRACE_END(?-u:\\b)",
+    "(?m)^STARRY_MEMTRACK_BACKTRACE_OK\\s*$",
+]

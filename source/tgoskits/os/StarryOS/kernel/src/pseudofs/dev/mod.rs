@@ -8,6 +8,7 @@ pub(crate) mod card1;
 mod dmaheap;
 mod drm;
 mod drm_kapi;
+mod embodied;
 pub mod event;
 mod fb;
 #[cfg(feature = "sg2002")]
@@ -518,6 +519,8 @@ fn builder(fs: Arc<SimpleFs>, root_mount_device: u64) -> DirMaker {
             Arc::new(Random::new()),
         ),
     );
+    // EmbodiedOS 比赛增量：/dev/embodied 控制面（见 dev/embodied.rs 与 embodied/ 模块）。
+    embodied::register(&mut root, fs.clone());
     // Root block device node. Its rdev must equal the root filesystem's st_dev
     // so that tools resolving the root device by scanning /dev (e.g. busybox
     // `rdev`, which stats "/" then looks for a block node with a matching

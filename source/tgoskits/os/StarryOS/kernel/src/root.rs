@@ -32,6 +32,8 @@ mod cgroup;
 mod config;
 mod cpu_capabilities;
 mod ebpf;
+/// EmbodiedOS 比赛增量子系统（详见 embodied/mod.rs）。
+mod embodied;
 mod error;
 mod file;
 mod ipc;

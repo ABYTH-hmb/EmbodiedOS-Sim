@@ -24,6 +24,25 @@
   坑：字符设备 `read_at` **必须按 offset 切片并在越界返回 0**，否则 `cat` 读不到 EOF 会死循环刷屏。
 - ⏳ `lcr`/`xmj` 还没被邀请为仓库协作者；赛事章程要素（组别/提交格式/截止时刻）11-17 前要确认。
 
+## 验证内核行为（重要：axbuild 不转发 stdin）
+
+`cargo xtask starry qemu` 拉起 QEMU 时**不转发标准输入**，管道喂命令进不去，只能看启动日志。
+要在 guest 里跑命令，手动起 QEMU（参数照抄 axbuild 打印的那条）：
+
+```bash
+REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release
+{ sleep 540                       # TCG 下启动到 shell 约 9 分钟
+  printf "ls -l /dev/embodied\n"; sleep 5
+  printf "cat /dev/embodied\n"; sleep 5
+} | timeout 1200 /usr/bin/qemu-system-riscv64 -machine virt -m 512M -nographic -cpu rv64 \
+  -device nvme,drive=disk0,serial=tgoskits,max_ioqpairs=64,msix_qsize=65 \
+  -drive id=disk0,if=none,format=raw,file=$HOME/rust/EmbodiedOS-Sim/source/tgoskits/target/axbuild/rootfs/rootfs-riscv64-alpine.img,snapshot=on \
+  -device virtio-net-pci,netdev=net0 -netdev user,id=net0 \
+  -kernel "$REL/starryos.bin" -initrd "$REL/starryos.initramfs.cpio"
+```
+
+改内核后编译约 1.5 分钟（增量），启动验证约 10 分钟。`pkill -f 'qemu-system-[r]iscv64'` 可清理残留（方括号写法避免误杀自己的 shell）。
+
 ## 写报告的表述红线（防止答辩翻车）
 
 - EDF、CBS、memfd、KPU 驱动都是上游已有的，**不能当原创**；我们的增量是 embodied 画像/准入/LO-HI、缓冲配额/在途引用、AI job 仲裁/取消。

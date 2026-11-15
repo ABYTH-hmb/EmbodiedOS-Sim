@@ -24,6 +24,54 @@
   坑：字符设备 `read_at` **必须按 offset 切片并在越界返回 0**，否则 `cat` 读不到 EOF 会死循环刷屏。
 - ⏳ `lcr`/`xmj` 还没被邀请为仓库协作者；赛事章程要素（组别/提交格式/截止时刻）11-17 前要确认。
 
+## 上游基线测试状态（P0 门禁第二项，2026-11-15 起）
+
+**用例清单**（`bash scripts/run-tests.sh list`，7 组）：
+
+| 组 | 内容 |
+|---|---|
+| `qemu/openrc`、`qemu/pid1`、`qemu/pid1-exit`、`qemu/pid1-exit-thread`、`qemu/pid1-fault`、`qemu/tty-console-input-burst` | 各 1 例，启动/退出/故障/控制台冒烟 |
+| `qemu/system` | **358 个 C 子用例**（fs/net/mm/ipc/driver/cgroup/bpf…，含 105 个 `bugfix-bug-*` 回归） |
+
+**实测耗时**：单用例 680 s（TCG）。构成 = 资产准备 217 s + 内核启动约 9 min + 用例执行。
+首次跑需重建 test 配置 811 s（`test-suit/starryos/qemu/build-*.toml` 独立配置，与普通构建不共享缓存），之后命中缓存。
+
+> 结论：358 例全量约 **67 小时**，35 天冲刺里不可行。策略是**顶层 6 例全跑 + system 抽样**，
+> 抽样按本项目相关性选（memfd/mlock/fallocate/mremap/msync/swap 对应 lcr 缓冲；cgroup 对应隔离；
+> ltp/sched 对应调度；block-io/file-lock 对应基准负载），共 15 例。抽样清单与理由在 `~/night-run.sh` 与本节记录。
+
+**环境要求（新坑，已解决）**：axbuild 用 **host `clang`** 交叉编译 C 子用例与 initramfs。
+Ubuntu 只装了 `libclang-14` 运行库、没有编译器本体，报
+`required host binary was not found in PATH; tried: clang`。
+无 sudo 解法（已在 101 机落地，三人新机器照抄）：
+
+```bash
+cd /tmp && mkdir clangdeb && cd clangdeb
+apt-get download clang-14 libclang-cpp14 libllvm14     # 无需 sudo
+for d in *.deb; do dpkg-deb -x "$d" ~/local/clang; done
+# ~/local/bin/clang 是包一层 LD_LIBRARY_PATH 的 wrapper（已写好），PATH 加入 ~/.bashrc
+clang --target=riscv64-unknown-linux-musl -c /tmp/t.c -o /tmp/t.o   # 验证交叉能力
+```
+
+（等价做法：`sudo apt install -y clang`。脚本 `scripts/run-tests.sh` 已把 `~/local/bin` 加进 PATH。）
+
+**使用**：
+
+```bash
+bash scripts/run-tests.sh list                # 列用例
+bash scripts/run-tests.sh top                 # 顶层 6 例（约 70 分钟）
+bash scripts/run-tests.sh case qemu/pid1      # 单例
+bash scripts/run-tests.sh system 15           # system 前 15 例
+```
+
+**结果（滚动更新）**：
+
+| 用例 | 结果 | 耗时 | 备注 |
+|---|---|---|---|
+| `qemu/system/block-io-smoke` | PASS | 680 s | clang 修复后首个通过样本，证明测试链路可用 |
+| 顶层 6 例 | 后台执行中 | — | 见 `build/logs/night-run-*.log` |
+| system 抽样 15 例 | 后台执行中 | — | 同上 |
+
 ## 验证内核行为（重要：axbuild 不转发 stdin）
 
 `cargo xtask starry qemu` 拉起 QEMU 时**不转发标准输入**，管道喂命令进不去，只能看启动日志。

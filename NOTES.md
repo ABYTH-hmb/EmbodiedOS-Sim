@@ -24,6 +24,7 @@
   坑：字符设备 `read_at` **必须按 offset 切片并在越界返回 0**，否则 `cat` 读不到 EOF 会死循环刷屏。
 - ⏳ `lcr`/`xmj` 还没被邀请为仓库协作者；赛事章程要素（组别/提交格式/截止时刻）11-17 前要确认。
 - ✅ **基线抽样回归完成（2026-11-16 00:30）**：顶层 6 例 + system 抽样 15 例全部通过（21/21，夜跑约 3.5 h）；唯一部分失败是 `ltp-syscalls` 内部 11/178 个上游 fs 子测试，已记入下方失败清单。G0 第一、二项（串口日志、测试清单+基线）就绪。
+- ✅ **embodied feature 开关落地（2026-11-16 上午，提前完成 11/18-19 任务）**：双端编译通过 + QEMU 双端冒烟（开=设备在/计数正常，关=DEV_ABSENT/启动正常）。sched/buffer/accel 占位目录树就绪，P1 可直接开工。
 
 ## 上游基线测试状态（P0 门禁第二项，2026-11-15 起）
 
@@ -102,6 +103,32 @@ bash scripts/run-tests.sh system 15           # system 前 15 例
 判据：全部集中在 rename 系列与 mount/statx 等 fs 特性，与本项目改动
 （`embodied/` 子系统 + `/dev/embodied` 字符设备）无交集，且 ours-only diff 不含 fs 路径。
 后续每轮回归只需保证这 11 个子测试不**新增**失败即可。
+
+## embodied feature 开关（2026-11-16 落地并双端验证）
+
+内核增量子系统挂在 `embodied` feature 后面，**默认关闭**（保证上游基线不受影响）。
+
+```bash
+# 开启（FEATURES 环境变量，axbuild 原生支持）
+FEATURES="starry-kernel/embodied" cargo xtask starry build --arch riscv64
+# 关闭（默认）
+cargo xtask starry build --arch riscv64
+```
+
+实现细节：
+- `os/StarryOS/kernel/Cargo.toml` `[features] embodied = []`
+- `os/StarryOS/starryos/Cargo.toml` 顶层转发 `embodied = ["starry-kernel/embodied"]`
+- `root.rs` / `pseudofs/dev/mod.rs` 的模块声明与设备注册都套 `#[cfg(feature = "embodied")]`
+- 目录树：`embodied/{mod,abi,manager,stats}.rs + sched/{profile,admission,mode,accounting}.rs
+  + buffer/{object,pool,policy,stats}.rs + accel/{job,queue,backend,software}.rs`
+  （sched=hmb、buffer=lcr、accel=xmj 的占位边界，各文件带职责注释）
+- 坑：内核 `-D warnings`，mod.rs 的 `pub use stats::account_completion` 因无调用方会
+  编译失败（unused_imports），先留在 `stats` 内不 re-export。
+
+双向验证（2026-11-16 QEMU 实测）：
+- 开：`/dev/embodied` 存在（240:2），echo 写入计数、cat 出快照，行为与门控前一致。
+- 关：`ls /dev/embodied` → No such file or directory，`DEV_ABSENT`，启动正常无残留。
+- 注意：内核启动最初几秒 console 输入会吃首字符（"ls" 变 "s"），脚本先 sleep 20 再发命令。
 
 ## 验证内核行为（重要：axbuild 不转发 stdin）
 

@@ -16,6 +16,8 @@ version = "0.5.39"
 [features]
 default = []
 nixos = []
+# EmbodiedOS 比赛增量子系统（kernel/src/embodied/）
+embodied = ["starry-kernel/embodied"]
 # The profiling command selects this package-level preset; axbuild must not assemble the
 # individual driver feature list at runtime.
 qperf = ["ax-driver/nvme", "ax-driver/virtio-net", "ax-driver/virtio-socket"]

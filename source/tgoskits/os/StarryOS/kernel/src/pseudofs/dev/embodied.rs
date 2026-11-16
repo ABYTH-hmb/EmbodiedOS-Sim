@@ -12,7 +12,13 @@ use core::any::Any;
 use axfs_ng_vfs::{DeviceId, NodeFlags, NodeType, VfsError, VfsResult};
 
 use crate::{
-    embodied::{self, abi, sched::registry},
+    embodied::{
+        self,
+        abi,
+        accel,
+        buffer,
+        sched::{accounting, admission, mode, registry},
+    },
     mm::{VmMutPtr, VmPtr},
     pseudofs::{Device, DeviceOps, DirMapping, SimpleFs},
     task::UserTaskRef,
@@ -59,6 +65,9 @@ fn map_abi_error(error: abi::AbiError) -> VfsError {
         abi::AbiError::PermissionDenied => VfsError::PermissionDenied,
         abi::AbiError::AlreadyRegistered => VfsError::AlreadyExists,
         abi::AbiError::NotRegistered => VfsError::NotFound,
+        abi::AbiError::UnknownHandle => VfsError::NotFound,
+        abi::AbiError::UnknownJob => VfsError::NotFound,
+        abi::AbiError::AdmissionDenied => VfsError::QuotaExceeded,
         abi::AbiError::CapacityExhausted => VfsError::QuotaExceeded,
         _ => VfsError::InvalidInput,
     }
@@ -74,13 +83,26 @@ impl DeviceOps for EmbodiedDev {
         let info = embodied::snapshot();
         let text = format!(
             "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n\
-             registered {}\nregistration_rejects {}\n",
+             registered {}\nregistration_rejects {}\n\
+             admission_used_per_mille {}\nadmission_denied {}\n\
+             mode {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\n\
+             buffer_objects {}\nbuffer_quota_rejects {}\n\
+             accel_terminal {}\n",
             info.abi_version,
             info.submissions,
             info.submission_bytes,
             info.completions,
             registry::online(),
-            registry::rejected()
+            registry::rejected(),
+            admission::used_per_mille(),
+            admission::denied(),
+            mode::current(),
+            mode::overload_events(),
+            accounting::JOBS_COMPLETED.load(core::sync::atomic::Ordering::Relaxed),
+            accounting::JOBS_OVER_BUDGET.load(core::sync::atomic::Ordering::Relaxed),
+            buffer::pool::objects_online(),
+            buffer::stats::quota_rejects(),
+            accel::terminal_count()
         );
         let bytes = text.as_bytes();
         let start = (offset as usize).min(bytes.len());
@@ -138,6 +160,77 @@ impl DeviceOps for EmbodiedDev {
             abi::IoctlCommand::Unregister => {
                 // 只注销调用者自己：tid 取自当前任务，不接受用户传入。
                 registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::Update => {
+                let profile: abi::EmbProfileV1 = (arg as *const abi::EmbProfileV1)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let privileged = current.as_thread().cred().euid == 0;
+                registry::update_profile(current.id().as_u64(), &profile, privileged)
+                    .map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::JobBegin => {
+                accounting::job_begin(current.id().as_u64()).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::JobEnd => {
+                // 返回的执行量留给 P3 analyze 导出；此处只把错误映射成 errno。
+                accounting::job_end(current.id().as_u64()).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::GetMode => {
+                (arg as *mut u32)
+                    .vm_write(current, mode::current())
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::BufCreate => {
+                let mut spec: abi::EmbBufSpec = (arg as *const abi::EmbBufSpec)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                spec.out_handle = buffer::pool::create(&spec).map_err(map_abi_error)?;
+                (arg as *mut abi::EmbBufSpec)
+                    .vm_write(current, spec)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::BufDestroy => {
+                buffer::pool::destroy(arg as u64).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::BufQuery => {
+                let mut status: abi::EmbBufStatus = (arg as *const abi::EmbBufStatus)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                buffer::pool::fill_status(status.handle, &mut status)
+                    .map_err(map_abi_error)?;
+                (arg as *mut abi::EmbBufStatus)
+                    .vm_write(current, status)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::AccSubmit => {
+                let mut spec: abi::EmbAccSpec = (arg as *const abi::EmbAccSpec)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let (job_id, _submitted_ns) =
+                    accel::submit(spec.task_class, spec.deadline_ns, spec.duration_ns)
+                        .map_err(map_abi_error)?;
+                spec.out_job_id = job_id;
+                (arg as *mut abi::EmbAccSpec)
+                    .vm_write(current, spec)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::AccCancel => {
+                accel::cancel(arg as u64).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::AccQuery => {
+                let mut status: abi::EmbAccStatus = (arg as *const abi::EmbAccStatus)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let (state, cancel_requested, submitted_ns, finished_ns) =
+                    accel::query(status.job_id).map_err(map_abi_error)?;
+                status.state = state;
+                status.flags = u32::from(cancel_requested);
+                status.submitted_ns = submitted_ns;
+                status.finished_ns = finished_ns;
+                (arg as *mut abi::EmbAccStatus)
+                    .vm_write(current, status)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
         }
         Ok(command.output_len())

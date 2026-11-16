@@ -1,1 +1,67 @@
-//! 缓冲统计（P1，lcr）。
+//! 配额占用统计（lcr）：每类已用字节 + 事务式增减。
+//!
+//! checked_add / commit 的两段式调用约定：先 checked 预检（不改状态），
+//! 后 commit 提交。这样调用方可以在预检与提交之间做其他校验，
+//! 失败路径绝不污染台账。
+
+use core::sync::atomic::{AtomicU64, Ordering};
+
+use crate::embodied::abi::{AbiError, BUF_CLASS_MAX};
+use crate::sync::RawSpinLock;
+
+/// 每类已用字节。
+static USED: RawSpinLock<[u64; (BUF_CLASS_MAX + 1) as usize]> =
+    RawSpinLock::new([0_u64; (BUF_CLASS_MAX + 1) as usize]);
+
+/// 配额拒绝次数（观测面）。
+static QUOTA_REJECTS: AtomicU64 = AtomicU64::new(0);
+
+/// 某类当前已用字节。
+pub fn used(class: u32) -> u64 {
+    let table = USED.lock();
+    table[(class as usize) % table.len()]
+}
+
+/// 配额拒绝次数。
+pub fn quota_rejects() -> u64 {
+    QUOTA_REJECTS.load(Ordering::Relaxed)
+}
+
+/// 配额预检：类别内 checked_add 不超上限且全局不超上限。
+/// 不修改任何状态；通过后调用 [`commit_add`] 提交。
+pub fn checked_add(class: u32, size: u64) -> Result<(), AbiError> {
+    let idx = (class as usize) % USED.lock().len();
+    let used_table = USED.lock();
+    let class_used = used_table[idx];
+    let new_class = class_used
+        .checked_add(size)
+        .ok_or(AbiError::InvalidBufferSize)?;
+    if new_class > crate::embodied::buffer::policy::limit_of(class) {
+        QUOTA_REJECTS.fetch_add(1, Ordering::Relaxed);
+        return Err(AbiError::AdmissionDenied);
+    }
+    let global = used_table.iter().sum::<u64>();
+    let new_global = global
+        .checked_add(size)
+        .ok_or(AbiError::InvalidBufferSize)?;
+    if new_global > crate::embodied::buffer::policy::GLOBAL_LIMIT {
+        QUOTA_REJECTS.fetch_add(1, Ordering::Relaxed);
+        return Err(AbiError::AdmissionDenied);
+    }
+    Ok(())
+}
+
+/// 提交一次配额记账（与 [`checked_add`] 成对）。
+pub fn commit_add(class: u32, size: u64) {
+    let idx = (class as usize) % USED.lock().len();
+    let mut used_table = USED.lock();
+    used_table[idx] = used_table[idx].saturating_add(size);
+    drop(used_table);
+}
+
+/// 退还配额（destroy 路径；saturating 下界保护）。
+pub fn commit_sub(class: u32, size: u64) {
+    let idx = (class as usize) % USED.lock().len();
+    let mut used_table = USED.lock();
+    used_table[idx] = used_table[idx].saturating_sub(size);
+}

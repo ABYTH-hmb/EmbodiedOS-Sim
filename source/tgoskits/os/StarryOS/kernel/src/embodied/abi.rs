@@ -26,6 +26,30 @@ pub const IOC_GET_INFO: u32 = 2;
 pub const IOC_REGISTER: u32 = 3;
 /// 注销当前线程。arg 必须为 0。
 pub const IOC_UNREGISTER: u32 = 4;
+/// 周期边界重准入：以新画像替换当前线程的已注册画像。arg = `*const EmbProfileV1`。
+pub const IOC_UPDATE: u32 = 5;
+/// 声明当前线程一个 job 实例开始（计账边界）。arg 必须为 0。
+pub const IOC_JOB_BEGIN: u32 = 6;
+/// 声明当前线程 job 实例结束；内核据此计账并做过载检测。arg 必须为 0。
+pub const IOC_JOB_END: u32 = 7;
+/// 读回当前调度模式（u32：0=LO / 1=HI / 2=RECOVERING）。arg = `*mut u32`。
+pub const IOC_GET_MODE: u32 = 8;
+
+// ---- 缓冲子系统（owner: lcr），命令号 16..31 ----
+/// 创建受管缓冲对象。arg = `*mut EmbBufSpec`（入参出参共用，out_handle 写回）。
+pub const IOC_BUF_CREATE: u32 = 16;
+/// 销毁缓冲对象并退还配额。arg = handle 值（非指针）。
+pub const IOC_BUF_DESTROY: u32 = 17;
+/// 查询缓冲对象与配额占用。arg = `*mut EmbBufStatus`。
+pub const IOC_BUF_QUERY: u32 = 18;
+
+// ---- 加速器子系统（owner: xmj），命令号 32..47 ----
+/// 提交 AI job。arg = `*mut EmbAccSpec`（out_job_id 写回）。
+pub const IOC_ACC_SUBMIT: u32 = 32;
+/// 取消 job。QUEUED 直接取消；RUNNING 置取消请求，完成时转 CANCELED。arg = job_id 值。
+pub const IOC_ACC_CANCEL: u32 = 33;
+/// 查询 job 状态（软件后端惰性推进：查询时判定超时/完成）。arg = `*mut EmbAccStatus`。
+pub const IOC_ACC_QUERY: u32 = 34;
 
 /// 全部 ABI 结构体的天然对齐（字段均为 u64）。
 pub const ABI_ALIGN: usize = 8;
@@ -134,6 +158,92 @@ impl EmbProfileV1 {
     }
 }
 
+// ---- 缓冲子系统 ABI（lcr）----
+
+/// 缓冲类别上界（与任务类别共用 0..=3 编号：HC 控制 / 传感流 / 推理输入 / 背景）。
+pub const BUF_CLASS_MAX: u32 = TASK_CLASS_MAX;
+
+/// 缓冲创建入参（arg 指针，内核写回 `out_handle`）。32 字节。
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbBufSpec {
+    pub abi_version: u32,
+    pub struct_size: u32,
+    /// 0..=3，配额按类别记账。
+    pub class: u32,
+    /// v1 必须为 0。
+    pub flags: u32,
+    /// 期望大小（字节），0 或超 [`MAX_SUBMISSION_BYTES`] 拒绝。
+    pub size: u64,
+    /// 内核写回的 handle（id + generation 高位打包）。
+    pub out_handle: u64,
+}
+
+/// 缓冲对象与配额状态查询出参。48 字节。
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbBufStatus {
+    pub abi_version: u32,
+    pub struct_size: u32,
+    pub class: u32,
+    pub flags: u32,
+    pub handle: u64,
+    pub size: u64,
+    /// 该类别当前已用配额（字节）。
+    pub quota_used: u64,
+    /// 该类别配额上限（字节）。
+    pub quota_limit: u64,
+}
+
+// ---- 加速器子系统 ABI（xmj）----
+
+/// job 状态编码（唯一终态：COMPLETED/CANCELED/EXPIRED/FAILED）。
+#[allow(dead_code)]
+pub const ACC_STATE_NEW: u32 = 0;
+pub const ACC_STATE_QUEUED: u32 = 1;
+pub const ACC_STATE_RUNNING: u32 = 2;
+pub const ACC_STATE_COMPLETED: u32 = 3;
+pub const ACC_STATE_CANCELED: u32 = 4;
+pub const ACC_STATE_EXPIRED: u32 = 5;
+pub const ACC_STATE_FAILED: u32 = 6;
+/// 终态下界：`state >= ACC_TERMINAL_MIN` 即不可再迁移。
+#[allow(dead_code)]
+pub const ACC_TERMINAL_MIN: u32 = ACC_STATE_COMPLETED;
+
+/// AI job 提交入参（内核写回 `out_job_id`）。40 字节。
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbAccSpec {
+    pub abi_version: u32,
+    pub struct_size: u32,
+    /// 受信关键性：0(HC) 最高，决定出队顺序。
+    pub task_class: u32,
+    /// v1 必须为 0。
+    pub flags: u32,
+    /// 相对截止期（从提交时刻计，超时未完成转 EXPIRED）。
+    pub deadline_ns: u64,
+    /// 软件后端的预计执行时长。
+    pub duration_ns: u64,
+    /// 内核写回的 job id（单调递增）。
+    pub out_job_id: u64,
+}
+
+/// AI job 状态查询出参。40 字节。
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbAccStatus {
+    pub abi_version: u32,
+    pub struct_size: u32,
+    /// [`ACC_STATE_*`] 之一。
+    pub state: u32,
+    /// 位 0：RUNNING 期间收到取消请求。
+    pub flags: u32,
+    pub job_id: u64,
+    pub submitted_ns: u64,
+    /// 到达终态的单调时刻；未终态为 0。
+    pub finished_ns: u64,
+}
+
 /// ioctl 命令分类（解码后的意图，设备层据此分发）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoctlCommand {
@@ -145,6 +255,26 @@ pub enum IoctlCommand {
     Register,
     /// 注销当前线程（无参数）。
     Unregister,
+    /// 读入 [`EmbProfileV1`]，替换当前线程画像并重走准入。
+    Update,
+    /// 计账边界：job 开始（无参数）。
+    JobBegin,
+    /// 计账边界：job 结束并做过载检测（无参数）。
+    JobEnd,
+    /// 写回当前调度模式（u32）。
+    GetMode,
+    /// 读入 [`EmbBufSpec`]，写回 handle（lcr）。
+    BufCreate,
+    /// handle 值参数：销毁缓冲并退还配额（lcr）。
+    BufDestroy,
+    /// 读入/写回 [`EmbBufStatus`]（lcr）。
+    BufQuery,
+    /// 读入 [`EmbAccSpec`]，写回 job id（xmj）。
+    AccSubmit,
+    /// job id 值参数：取消 job（xmj）。
+    AccCancel,
+    /// 读入/写回 [`EmbAccStatus`]，软件后端惰性推进（xmj）。
+    AccQuery,
 }
 
 impl IoctlCommand {
@@ -153,14 +283,21 @@ impl IoctlCommand {
         match self {
             Self::GetVersion => core::mem::size_of::<u64>(),
             Self::GetInfo => core::mem::size_of::<EmbodiedInfo>(),
-            Self::Register | Self::Unregister => 0,
+            Self::GetMode => core::mem::size_of::<u32>(),
+            Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
+            Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
+            _ => 0,
         }
     }
 
-    /// 该命令从用户态读入的长度（REGISTER 为画像结构体；其余 0）。
+    /// 该命令从用户态读入的长度（0 表示无指针输入）。
     pub const fn input_len(self) -> usize {
         match self {
-            Self::Register => core::mem::size_of::<EmbProfileV1>(),
+            Self::Register | Self::Update => core::mem::size_of::<EmbProfileV1>(),
+            Self::BufCreate => core::mem::size_of::<EmbBufSpec>(),
+            Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
+            Self::AccSubmit => core::mem::size_of::<EmbAccSpec>(),
+            Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
             _ => 0,
         }
     }
@@ -173,6 +310,16 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
         IOC_GET_INFO => Some(IoctlCommand::GetInfo),
         IOC_REGISTER => Some(IoctlCommand::Register),
         IOC_UNREGISTER => Some(IoctlCommand::Unregister),
+        IOC_UPDATE => Some(IoctlCommand::Update),
+        IOC_JOB_BEGIN => Some(IoctlCommand::JobBegin),
+        IOC_JOB_END => Some(IoctlCommand::JobEnd),
+        IOC_GET_MODE => Some(IoctlCommand::GetMode),
+        IOC_BUF_CREATE => Some(IoctlCommand::BufCreate),
+        IOC_BUF_DESTROY => Some(IoctlCommand::BufDestroy),
+        IOC_BUF_QUERY => Some(IoctlCommand::BufQuery),
+        IOC_ACC_SUBMIT => Some(IoctlCommand::AccSubmit),
+        IOC_ACC_CANCEL => Some(IoctlCommand::AccCancel),
+        IOC_ACC_QUERY => Some(IoctlCommand::AccQuery),
         _ => None,
     }
 }
@@ -218,6 +365,18 @@ pub enum AbiError {
     CapacityExhausted,
     /// 无权注册该类别（HC 仅管理员）。
     PermissionDenied,
+    /// 准入拒绝：Σ C/T 超出利用率上限（回滚后报告）。
+    AdmissionDenied,
+    /// JOB_END 无对应的 JOB_BEGIN。
+    NoActiveJob,
+    /// 缓冲 handle 不存在或代际过期。
+    UnknownHandle,
+    /// job id 不存在。
+    UnknownJob,
+    /// job 已在终态，不能再迁移/取消。
+    AlreadyTerminal,
+    /// 缓冲大小为 0 或超出上限。
+    InvalidBufferSize,
 }
 
 /// 版本兼容判定：guest 握手与快照自检共用同一判据。
@@ -247,7 +406,15 @@ pub const fn check_arg(arg: usize, len: usize) -> Result<(), AbiError> {
 /// - 其余命令的 arg 必须是非空、对齐、`arg + max(input, output)` 不溢出的用户指针
 pub const fn check_ioctl_arg(cmd: IoctlCommand, arg: usize) -> Result<(), AbiError> {
     match cmd {
-        IoctlCommand::Unregister => {
+        // 值参数（非指针）：句柄 / job id，必须非 0。
+        IoctlCommand::BufDestroy | IoctlCommand::AccCancel => {
+            if arg == 0 {
+                return Err(AbiError::UnexpectedArgument);
+            }
+            Ok(())
+        }
+        // 无参数命令：必须 arg == 0。
+        IoctlCommand::Unregister | IoctlCommand::JobBegin | IoctlCommand::JobEnd => {
             if arg != 0 {
                 return Err(AbiError::UnexpectedArgument);
             }
@@ -311,6 +478,16 @@ const _: () = {
     assert!(offset_of!(EmbProfileV1, period_ns) == 40);
     assert!(offset_of!(EmbProfileV1, cpu) == 48);
     assert!(offset_of!(EmbProfileV1, reserved0) == 52);
+
+    // 缓冲/加速器 ABI 布局。
+    assert!(size_of::<EmbBufSpec>() == 32);
+    assert!(offset_of!(EmbBufSpec, out_handle) == 24);
+    assert!(size_of::<EmbBufStatus>() == 48);
+    assert!(offset_of!(EmbBufStatus, quota_used) == 32);
+    assert!(size_of::<EmbAccSpec>() == 40);
+    assert!(offset_of!(EmbAccSpec, out_job_id) == 32);
+    assert!(size_of::<EmbAccStatus>() == 40);
+    assert!(offset_of!(EmbAccStatus, finished_ns) == 32);
 
     // 命令字不得重复、不得为 0（0 在部分驱动约定里表示无效命令）。
     assert!(IOC_GET_VERSION != 0 && IOC_GET_INFO != 0);

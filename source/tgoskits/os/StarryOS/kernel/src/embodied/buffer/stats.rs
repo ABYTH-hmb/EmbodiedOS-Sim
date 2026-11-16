@@ -27,6 +27,11 @@ pub fn quota_rejects() -> u64 {
     QUOTA_REJECTS.load(Ordering::Relaxed)
 }
 
+/// 记录一次降级联动拒绝（与配额不足共用同一个观测计数器）。
+pub fn note_quota_reject() {
+    QUOTA_REJECTS.fetch_add(1, Ordering::Relaxed);
+}
+
 /// 配额预检：类别内 checked_add 不超上限且全局不超上限。
 /// 不修改任何状态；通过后调用 [`commit_add`] 提交。
 pub fn checked_add(class: u32, size: u64) -> Result<(), AbiError> {

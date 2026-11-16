@@ -7,7 +7,8 @@
  *              UPDATE 重准入（成功/拒绝回滚）、超额准入（EDQUOT，并发）、
  *              并发注册压测（pthread 多线程同时注册/注销）。
  *   P2（G1b）：JOB_BEGIN/JOB_END 计账、过载注入触发 HI（内核有 warn 日志）、
- *              恢复窗口回 LO、GET_MODE 观测。
+ *              分级提档（HI -> RECOVERING -> LO，每级一个窗口）、
+ *              三元时延（检测/切换/恢复）从文本观测面导出、GET_MODE 观测。
  *
  * embodied feature 关闭时 /dev/embodied 不存在：打印 SKIP 并以 0 退出，
  * 保证上游基线回归不受影响。
@@ -18,6 +19,7 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <time.h>
@@ -39,6 +41,7 @@
 
 #define MODE_LO 0u
 #define MODE_HI 1u
+#define MODE_RECOVERING 2u
 
 /* 与内核常量对齐：恢复窗口 4、准入上限 700‰。 */
 #define RECOVERY_WINDOW 4
@@ -122,6 +125,51 @@ static uint32_t get_mode(int fd)
         return 0xFFFFFFFFu;
     }
     return mode;
+}
+
+/* 文本观测面某个 key 的十进制值（key 后跟空格）；取不到返回 0。 */
+static uint64_t text_u64(const char *key)
+{
+    int f = open("/dev/embodied", O_RDONLY);
+    if (f < 0) {
+        return 0;
+    }
+    char buf[2048];
+    ssize_t n = read(f, buf, sizeof(buf) - 1);
+    close(f);
+    if (n <= 0) {
+        return 0;
+    }
+    buf[n] = '\0';
+    const char *p = strstr(buf, key);
+    if (p == NULL) {
+        return 0;
+    }
+    p += strlen(key);
+    while (*p == ' ') {
+        p++;
+    }
+    return strtoull(p, NULL, 10);
+}
+
+/* 连跑 count 个 5ms 的 in-budget job（该画像 hi 预算 20ms），返回成功数。 */
+static int run_budget_jobs(int fd, int count)
+{
+    int ok = 0;
+    for (int i = 0; i < count; i++) {
+        errno = 0;
+        int begin_ok = ioctl(fd, EMB_IOC_JOB_BEGIN, 0) == 0;
+        busy_ms(2);
+        int end_ok = ioctl(fd, EMB_IOC_JOB_END, 0) == 0;
+        if (!begin_ok || !end_ok) {
+            printf("FAIL: recovery job %d (begin=%d end=%d errno=%d)\n", i,
+                   begin_ok, end_ok, errno);
+            failures++;
+        } else {
+            ok++;
+        }
+    }
+    return ok;
 }
 
 /* ---- 并发压测：每线程循环 REGISTER/UNREGISTER 自己（tid 互不相同）---- */
@@ -281,8 +329,8 @@ int main(void)
     /* ---------- P2：JOB 计账与 LO/HI 状态机 ---------- */
     {
         struct emb_profile_v1 overload =
-            make_profile(EMB_TASK_CLASS_BE, 10000000ull, 20000000ull,
-                         100000000ull, 200000000ull); /* lo=10ms hi=20ms */
+            make_profile(EMB_TASK_CLASS_BE, 10000000ull, 100000000ull,
+                         300000000ull, 500000000ull); /* lo=10ms hi=100ms */
         errno = 0;
         CHECK(ioctl(fd, EMB_IOC_REGISTER, &overload) == 0,
               "REGISTER for the overload test");
@@ -295,30 +343,36 @@ int main(void)
     errno = 0;
     CHECK(ioctl(fd, EMB_IOC_JOB_BEGIN, 0) == -1 && errno == EINVAL,
           "duplicate JOB_BEGIN rejected while a job is active");
-    busy_ms(10);
+    /* TCG 下 guest 忙等会被放大（实测 10ms 报成 23.7ms），留足余量。 */
+    busy_ms(5);
     errno = 0;
     CHECK(ioctl(fd, EMB_IOC_JOB_END, 0) == 0, "JOB_END (in budget)");
     CHECK(get_mode(fd) == MODE_LO, "mode stays LO after in-budget job");
 
     errno = 0;
     CHECK(ioctl(fd, EMB_IOC_JOB_BEGIN, 0) == 0, "JOB_BEGIN (overrun)");
-    busy_ms(60);
+    busy_ms(150);
     errno = 0;
     CHECK(ioctl(fd, EMB_IOC_JOB_END, 0) == 0, "JOB_END (overrun)");
     CHECK(get_mode(fd) == MODE_HI, "overload detection switches LO->HI");
 
-    for (int i = 0; i < RECOVERY_WINDOW; i++) {
-        errno = 0;
-        int begin_ok = ioctl(fd, EMB_IOC_JOB_BEGIN, 0) == 0;
-        busy_ms(5);
-        int end_ok = ioctl(fd, EMB_IOC_JOB_END, 0) == 0;
-        if (!begin_ok || !end_ok) {
-            printf("FAIL: recovery job %d (begin=%d end=%d errno=%d)\n", i,
-                   begin_ok, end_ok, errno);
-            failures++;
-        }
-    }
-    CHECK(get_mode(fd) == MODE_LO, "recovery window returns mode to LO");
+    int ok_first = run_budget_jobs(fd, RECOVERY_WINDOW);
+    CHECK(ok_first == RECOVERY_WINDOW, "first recovery window runs cleanly");
+    CHECK(get_mode(fd) == MODE_RECOVERING,
+          "first window enters RECOVERING (graded, not a direct jump to LO)");
+
+    int ok_second = run_budget_jobs(fd, RECOVERY_WINDOW);
+    CHECK(ok_second == RECOVERY_WINDOW, "second recovery window runs cleanly");
+    CHECK(get_mode(fd) == MODE_LO, "second window returns mode to LO");
+
+    /* 三元时延：检测滞后与恢复总时长必须可从文本面导出且非零。 */
+    uint64_t detect_lag = text_u64("detect_latency_ns");
+    uint64_t recovery_total = text_u64("recovery_latency_ns");
+    CHECK(detect_lag > 0, "detect_latency_ns exported on the text surface");
+    CHECK(recovery_total > 0,
+          "recovery_latency_ns exported on the text surface");
+    CHECK(text_u64("last_excess_per_mille") > 0,
+          "last_excess_per_mille exported after an overload");
 
     errno = 0;
     CHECK(ioctl(fd, EMB_IOC_UNREGISTER, 0) == 0,

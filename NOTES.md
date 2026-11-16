@@ -189,6 +189,74 @@ FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/emb
 3. 退出注销：进程退出路径调 `sched::registry::forget(tid)`（需 `task/` 三个文件对接）；
 4. 并发注册压测（多线程同时 register 同一/不同 tid）。
 
+## ABI v1 全命令表（2026-11-16 扩充）
+
+编号冻结、只追加，跨分支共用同一份契约（`kernel/src/embodied/abi.rs`）。
+**有输出命令返回写回字节数，无输出命令返回 0**；guest 侧判成功一律用 `>= 0`。
+
+| 命令 | 值 | arg | 返回值 | 语义 |
+|---|---|---|---|---|
+| `IOC_GET_VERSION` | 1 | `*mut u64` | 8 | 版本握手（v1） |
+| `IOC_GET_INFO` | 2 | `*mut EmbodiedInfo` | 32 | 计数快照 |
+| `IOC_REGISTER` | 3 | `*const EmbProfileV1` | 0 | 注册当前线程画像 |
+| `IOC_UNREGISTER` | 4 | 必须 0 | 0 | 注销当前线程 |
+| `IOC_UPDATE` | 5 | `*const EmbProfileV1` | 0 | 周期边界重准入（未注册 → ENOENT） |
+| `IOC_JOB_BEGIN` | 6 | 必须 0 | 0 | 作业序号递增、预算计时开始 |
+| `IOC_JOB_END` | 7 | 必须 0 | 0 | 结账，超预算计入 over_budget |
+| `IOC_GET_MODE` | 8 | `*mut u32` | 4 | 当前 LO/HI/RECOVERING |
+| `IOC_BUF_CREATE` | 16 | `*mut EmbBufSpec`（in/out） | 0 | 建缓冲对象，写回 handle |
+| `IOC_BUF_DESTROY` | 17 | handle（非 0） | 0 | 释放对象，幂等性由 generation 保证 |
+| `IOC_BUF_QUERY` | 18 | `*mut EmbBufStatus` | 48 | 查询对象状态 |
+| `IOC_ACC_SUBMIT` | 32 | `*mut EmbAccSpec`（in/out） | 0 | 提交加速作业，写回 job_id |
+| `IOC_ACC_CANCEL` | 33 | job_id（非 0） | 0 | 取消；RUNNING 转 cancel-requested |
+| `IOC_ACC_QUERY` | 34 | `*mut EmbAccStatus` | 40 | 查询作业终态 |
+
+结构体尺寸（编译期断言 + C 侧 `_Static_assert` 双侧锁定）：
+`EmbodiedInfo` 32、`EmbProfileV1` 56、`EmbBufSpec` 32、`EmbBufStatus` 48、
+`EmbAccSpec` 40、`EmbAccStatus` 40。全部 `#[repr(C)]` + bytemuck `NoUninit`/`AnyBitPattern`。
+
+**句柄方案**：`handle = (id << 8) | generation`，id 复用后 generation 递增，
+旧句柄自然失效返回 `ENOENT`，不需要维护墓碑表。
+
+**errno 映射**（`pseudofs/dev/embodied.rs::map_abi_error`）——踩过的坑：
+`AdmissionDenied → EDQUOT`、`UnknownHandle/UnknownJob/NotRegistered → ENOENT`、
+`AlreadyRegistered → EEXIST`、其余参数类 → `EINVAL`。
+初版把前三类都落进默认分支返回 `EINVAL`，用例里"重复注册"和"未知句柄"区分不开。
+
+## P2 缓冲对象（lcr 领地，hmb 先落最小闭环）
+
+- 定长对象池（`buffer/pool.rs`），创建即预占配额，销毁即归还，锁内不分配内存；
+- 配额按 task_class 分档（`buffer/policy.rs`），超额 `EDQUOT`，计入 `quota_rejects`；
+- `BUF_CREATE` 的 `size` 必须是页大小整数倍且 ≤ 单对象上限，否则 `EINVAL`。
+
+## P3 加速作业（xmj 领地，hmb 先落最小闭环）
+
+- 状态机 `NEW → QUEUED → RUNNING → {COMPLETED|CANCELED|EXPIRED|FAILED}`，
+  **终态不可再迁移**，`QUERY` 幂等；
+- 定长队列 + 有序键（`ordering_key` = 关键级优先、同级 FIFO），满队列 `EDQUOT`；
+- 关键级排序实测：三个作业同批提交，完成顺序 `BE < HC < SC`；
+- RUNNING 期间取消是"请求取消"，作业自行观察到后转 `CANCELED`，不强行杀；
+- 软件定时后端 `software.rs` 负责推进时钟与超期判定，`backend.rs` 的 trait 是 P3 真硬件接入点。
+
+## 用例结果（2026-11-16 实测，feature ON）
+
+| 用例 | 检查项 | 结果 | 证据 |
+|---|---|---|---|
+| `qemu/system/embodied-sched` | 29 | 全 PASS（含并发注册 barrier 用例） | `evidence/g1a-embodied-sched.log` |
+| `qemu/system/embodied-buffer` | 11 | 全 PASS | `evidence/g1b-embodied-buffer.log` |
+| `qemu/system/embodied-accel` | 24 | 全 PASS | `evidence/g1c-embodied-accel.log` |
+
+feature OFF 时三个用例都打印 `SKIP: /dev/embodied absent` 并以 0 退出，不污染上游 21/21 基线。
+
+**测试链耗时真相**（影响排期，别再误判成卡死）：
+`run-tests.sh case` 单次约 20 分钟，其中 6~10 分钟花在 rootfs 上——
+解压 287MB `tar.xz`（~122s）→ 复制 2.9GB `case-rootfs.img`（~197s）→
+`debugfs rdump` 展开整树（~200s）→ 再复制一份进 cache。
+期间进程 CPU 不过 100%、`rustc` 计数为 0 都是正常的，**不要 kill**。
+真正的用例执行只有 4 秒（`elapsed_s=3.922`）。
+教训：同时起两个 `run-tests.sh` 会抢构建锁，第二个会卡在 `futex` 上，
+反而更慢；先 `pgrep -af run-tests` 确认没有残留再启动。
+
 ## 验证内核行为（重要：axbuild 不转发 stdin）
 
 `cargo xtask starry qemu` 拉起 QEMU 时**不转发标准输入**，管道喂命令进不去，只能看启动日志。

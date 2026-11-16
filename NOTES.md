@@ -104,6 +104,19 @@ bash scripts/run-tests.sh system 15           # system 前 15 例
 （`embodied/` 子系统 + `/dev/embodied` 字符设备）无交集，且 ours-only diff 不含 fs 路径。
 后续每轮回归只需保证这 11 个子测试不**新增**失败即可。
 
+## ABI 固定宽度 + 校验逻辑（2026-11-16，提前完成 11/20 任务）
+
+`embodied/abi.rs` 现在是"机器守卫的稳定契约"：
+- 布局断言：size=32/align=8/字段偏移，编译期失败（改 ABI 必须递增版本并通知队友）。
+- ioctl 白名单 `decode_ioctl` + 参数校验 `check_arg`（空指针→EFAULT，未对齐/溢出→EINVAL）。
+- 快照自检 `EmbodiedInfo::validate`：版本匹配 + completions ≤ submissions + 零提交零字节。
+  设备写回前调用；自检失败宁可 EINVAL。
+- `MAX_SUBMISSION_BYTES=16MiB` 超限拒绝；空写入不计提交（shell 重定向会产生零长度 write）。
+- 坑：`-D warnings` 下枚举变体必须有构造点——`PayloadTooLarge` 最初直接返回 FileTooLarge
+  导致 dead_code 编译失败，改为统一走 `map_abi_error` 映射。
+
+G0 门禁自查文档见 `G0.md`（四项标准、证据索引、复现命令、给 lcr/xmj 的交接清单）。
+
 ## embodied feature 开关（2026-11-16 落地并双端验证）
 
 内核增量子系统挂在 `embodied` feature 后面，**默认关闭**（保证上游基线不受影响）。

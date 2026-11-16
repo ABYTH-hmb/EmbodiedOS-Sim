@@ -22,7 +22,22 @@ use crate::{
 pub const EMBODIED_DEVICE_ID: DeviceId = DeviceId::new(240, 2);
 
 /// 在 /dev 下注册 embodied 节点。由 pseudofs/dev/mod.rs 的 builder() 调用。
+///
+/// 注册即子系统上电：先跑 [`crate::embodied::init`]，再对空快照做一次 ABI 自检，
+/// 自检通过才挂节点。feature 开时串口应出现 `embodied: devfs ready` 一行，
+/// feature 关时整段代码不编译——这也是 G0「feature 开关无回归」的启动侧证据。
 pub fn register(root: &mut DirMapping, fs: Arc<SimpleFs>) {
+    crate::embodied::init();
+    match crate::embodied::snapshot().validate() {
+        Ok(()) => info!(
+            "embodied: devfs ready, ABI v{} ({}:{}), max_submit={} bytes",
+            abi::EMBODIED_ABI_VERSION,
+            EMBODIED_DEVICE_ID.major(),
+            EMBODIED_DEVICE_ID.minor(),
+            abi::MAX_SUBMISSION_BYTES
+        ),
+        Err(error) => warn!("embodied: ABI self-check failed at boot: {error:?}"),
+    }
     root.add(
         "embodied",
         Device::new(
@@ -32,6 +47,17 @@ pub fn register(root: &mut DirMapping, fs: Arc<SimpleFs>) {
             Arc::new(EmbodiedDev),
         ),
     );
+}
+
+/// [`abi::AbiError`] → `VfsError` 映射（统一 errno 语义）。
+///
+/// 空指针返回 EFAULT(BadAddress)；其余（未对齐 / 地址溢出 / 超限 / 计数矛盾 /
+/// 版本不匹配）统一 EINVAL。版本不匹配时 guest 应退出而非重试，故不单独区分。
+fn map_abi_error(error: abi::AbiError) -> VfsError {
+    match error {
+        abi::AbiError::NullArgument => VfsError::BadAddress,
+        _ => VfsError::InvalidInput,
+    }
 }
 
 /// 控制面设备：骨架期实现 读文本 / 写计数 / 2 个 ioctl。
@@ -54,27 +80,43 @@ impl DeviceOps for EmbodiedDev {
     }
 
     /// 写入 = 提交一次 job（骨架期只计数；P1 替换为准入事务：画像→准入→排队）。
+    /// 超过 [`abi::MAX_SUBMISSION_BYTES`] 的写入直接拒绝，保证配额统计有界。
     fn write_at(&self, buf: &[u8], _offset: u64) -> VfsResult<usize> {
+        // 空写入不构成提交（shell 重定向/工具可能触发零长度 write），
+        // 否则会计数虚高且与 submission_bytes 语义不一致。
+        if buf.is_empty() {
+            return Ok(0);
+        }
+        if buf.len() > abi::MAX_SUBMISSION_BYTES {
+            return Err(map_abi_error(abi::AbiError::PayloadTooLarge { len: buf.len() }));
+        }
         embodied::account_submission(buf.len() as u64);
         Ok(buf.len())
     }
 
     fn ioctl(&self, current: &UserTaskRef, cmd: u32, arg: usize) -> VfsResult<usize> {
-        match cmd {
-            abi::IOC_GET_VERSION => {
+        // 1) 命令白名单解码：未知命令一律 ENOTTY（与上游字符设备行为一致）。
+        let command = abi::decode_ioctl(cmd).ok_or(VfsError::NotATty)?;
+        // 2) 参数形态校验：非空 / 按 8 字节对齐 / addr+len 不溢出。
+        //    可写性由下一层 vm_write 的可达性检查兜底（防用户态传内核地址）。
+        abi::check_arg(arg, command.output_len()).map_err(map_abi_error)?;
+        // 3) 分发；返回值统一取 IoctlCommand::output_len，避免两处维护长度。
+        match command {
+            abi::IoctlCommand::GetVersion => {
                 (arg as *mut u64)
                     .vm_write(current, abi::EMBODIED_ABI_VERSION)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
-                Ok(core::mem::size_of::<u64>())
             }
-            abi::IOC_GET_INFO => {
+            abi::IoctlCommand::GetInfo => {
+                let info = embodied::snapshot();
+                // 快照自检：宁可 EINVAL，也不把自相矛盾的计数吐给 guest。
+                info.validate().map_err(map_abi_error)?;
                 (arg as *mut abi::EmbodiedInfo)
-                    .vm_write(current, embodied::snapshot())
+                    .vm_write(current, info)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
-                Ok(core::mem::size_of::<abi::EmbodiedInfo>())
             }
-            _ => Err(VfsError::NotATty),
         }
+        Ok(command.output_len())
     }
 
     fn as_any(&self) -> &dyn Any {

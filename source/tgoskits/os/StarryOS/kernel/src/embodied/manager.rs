@@ -5,8 +5,10 @@
 //! 各自的 init 在此按 owner 顺序挂接（顺序：buffer → sched → accel，
 //! 保证 sched 的准入能看到 buffer 的配额）。
 
-/// 子系统初始化。内核初始化尾部调用（P1 接入后生效）。
+/// 子系统初始化。设备注册时调用（P2 起）。
 #[allow(dead_code)]
 pub fn init() {
-    // P1: super::buffer::init(); super::sched::init(); super::accel::init();
+    // buffer 预填充（lcr）：HC 控制对象保留。
+    super::buffer::pool::init();
+    // accel（xmj）：软件后端零初始化即可，无预填充。
 }

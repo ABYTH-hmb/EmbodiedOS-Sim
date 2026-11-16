@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(test-embodied-runtime C)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+add_executable(test-embodied-runtime src/main.c)
+target_compile_options(test-embodied-runtime PRIVATE -Wall -Wextra -Werror)
+install(TARGETS test-embodied-runtime RUNTIME DESTINATION usr/bin/starry-test-suit)

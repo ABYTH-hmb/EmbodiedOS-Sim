@@ -563,6 +563,11 @@ pub fn do_exit(exit_code: i32, group_exit: bool) {
     info!("{} exit with code: {}", curr.id_name(), exit_code);
     emit_sched_process_exit(thr.tid(), exit_code);
 
+    // EmbodiedOS（hmb，P1）：受管线程退出时注销注册、释放准入预算与配额。
+    // 未注册线程是 no-op；feature 关闭时整段不编译（基线行为不变）。
+    #[cfg(feature = "embodied")]
+    crate::embodied::sched::registry::forget(thr.tid().get() as u64);
+
     // Free any per-task perf HW counters attached to this thread before the fd
     // table is torn down, so the PMU slots are released even if a perf fd
     // outlives the task (its own `Drop::free_hw` is idempotent). Runs for every

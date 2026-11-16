@@ -7,4 +7,8 @@
 //! - [`mode`]：LO/HI 双关键模式与超时切换
 //! - [`accounting`]：每负载运行时账目（供 A 数据三件套）
 //! - [`registry`]：已准入画像的注册表（P1 已落地：REGISTER/UNREGISTER 全链路）
+pub mod accounting;
+pub mod admission;
+pub mod mode;
+pub mod profile;
 pub mod registry;

@@ -144,6 +144,51 @@ cargo xtask starry build --arch riscv64
 - 关：`ls /dev/embodied` → No such file or directory，`DEV_ABSENT`，启动正常无残留。
 - 注意：内核启动最初几秒 console 输入会吃首字符（"ls" 变 "s"），脚本先 sleep 20 再发命令。
 
+## P1 注册准入（2026-11-16 起，hmb）
+
+**ABI v1 命令表**（`kernel/src/embodied/abi.rs`，编号冻结、只追加）：
+
+| 命令 | 值 | arg | 返回值 | 语义 |
+|---|---|---|---|---|
+| `IOC_GET_VERSION` | 1 | `*mut u64` | 8 | 版本握手 |
+| `IOC_GET_INFO` | 2 | `*mut EmbodiedInfo` | 32 | 计数快照（自检后写回） |
+| `IOC_REGISTER` | 3 | `*const EmbProfileV1` | 0 | 注册**当前线程**画像 |
+| `IOC_UNREGISTER` | 4 | 必须 0 | 0 | 注销当前线程 |
+
+`EmbProfileV1` 56 字节（`abi_version/struct_size/task_class/flags` + 4×u64 时间参数 + `cpu/reserved0`），
+约束链 `runtime_lo <= runtime_hi <= deadline <= period`，`flags`/`reserved0` v1 必须为 0。
+布局由编译期断言守卫（size/align/10 个字段 offset），C 侧 `_Static_assert` 对齐。
+
+**注册语义**（`embodied/sched/registry.rs`）：
+- 只允许当前线程注册自己（tid 取自 `UserTaskRef::id()`，不接受用户传入）；
+- HC（task_class=0）要求 `euid == 0`，其余类别任何线程可注册；
+- 重复注册 → `EEXIST`；重复注销 → `ENOENT`（不静默成功，重试语义明确）；
+- 定长表 64 槽，满了返回 `EDQUOT`，锁内不分配内存；
+- 观测面：`/dev/embodied` 文本新增 `registered` / `registration_rejects` 两行。
+
+**坑（新增）**：
+- ioctl 返回值是"写回字节数"，GET_VERSION 返回 8、GET_INFO 返回 32，
+  guest 侧必须用 `>= 0` 判定成功；写成 `== 0` 会把成功判成失败（用例首次跑就踩了）。
+- `-D warnings` 连续两次卡在"未使用常量/变体"：TASK_CLASS_SC/AI、PayloadTooLarge，
+  加 `#[allow(dead_code)]` 或增加构造点后再提交。
+
+**验收用例**：`test-suit/starryos/qemu/system/embodied-sched`（新，自动被发现）。
+9 项检查：版本握手、快照自洽、合法注册、重复注册 EEXIST、未知 flag EINVAL、
+预算倒置 EINVAL、注销、重复注销 ENOENT、注销后观测面可用。
+feature 关闭时打印 `SKIP: /dev/embodied absent` 并以 0 退出，不污染上游基线。
+
+运行方式（注意必须带 FEATURES，否则用例 SKIP）：
+
+```bash
+FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-sched
+```
+
+**P1 待做**（后续几天）：
+1. 准入事务：预占 → 底层 Deadline 可行性 → 提交/回滚（当前只做参数与权限校验）；
+2. `update`（周期边界重准入）、`job_begin/job_end` 序号单调；
+3. 退出注销：进程退出路径调 `sched::registry::forget(tid)`（需 `task/` 三个文件对接）；
+4. 并发注册压测（多线程同时 register 同一/不同 tid）。
+
 ## 验证内核行为（重要：axbuild 不转发 stdin）
 
 `cargo xtask starry qemu` 拉起 QEMU 时**不转发标准输入**，管道喂命令进不去，只能看启动日志。

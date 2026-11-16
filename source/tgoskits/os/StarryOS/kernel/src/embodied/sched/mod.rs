@@ -6,3 +6,5 @@
 //! - [`admission`]：准入测试（B 组强基线 = 原生 Deadline + HI 预留，见 NOTES.md 表述红线）
 //! - [`mode`]：LO/HI 双关键模式与超时切换
 //! - [`accounting`]：每负载运行时账目（供 A 数据三件套）
+//! - [`registry`]：已准入画像的注册表（P1 已落地：REGISTER/UNREGISTER 全链路）
+pub mod registry;

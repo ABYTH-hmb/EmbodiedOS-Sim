@@ -1,0 +1,15 @@
+=== G1a embodied-sched (feature ON) 2026年 11月 16日 星期一 08:26:11 UTC ===
+PASS: GET_VERSION reports ABI v1
+PASS: GET_INFO returns a self-consistent snapshot
+PASS: REGISTER accepts a valid BE profile
+PASS: duplicate REGISTER is rejected with EEXIST
+PASS: REGISTER rejects unknown flags with EINVAL
+PASS: REGISTER rejects runtime_lo > runtime_hi with EINVAL
+PASS: UNREGISTER removes the registration
+PASS: duplicate UNREGISTER reports ENOENT
+PASS: GET_INFO still works after unregister
+embodied-sched: all registration checks passed
+
+=== same case, feature OFF (SKIP path) ===
+SKIP: /dev/embodied absent (embodied feature disabled)
+result: 1/1 case(s) passed

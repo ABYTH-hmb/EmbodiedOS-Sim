@@ -13,9 +13,19 @@
 /// ABI 版本。guest 启动时先 GET_VERSION，不匹配即报错退出，防止误读内存。
 pub const EMBODIED_ABI_VERSION: u64 = 1;
 
-/// ioctl 命令字。白名单制：P1 协议冻结后编号含义不再变动，只允许追加。
+/// ioctl 命令字。白名单制：编号含义不再变动，只允许追加。
+///
+/// 返回值约定：成功时返回**写回用户态的字节数**（GET_VERSION=8、GET_INFO=32），
+/// 无输出的命令（REGISTER/UNREGISTER）返回 0；失败返回 -1 并置 errno。
+/// guest 侧一律用 `>= 0` 判定成功，不要写成 `== 0`。
+///
+/// 编号是项目私有 ABI（方案 §9.1），不与 Linux 通用 ioctl 的 _IOW 编码混用。
 pub const IOC_GET_VERSION: u32 = 1;
 pub const IOC_GET_INFO: u32 = 2;
+/// 注册当前线程的负载画像。arg = `*const EmbProfileV1`（只读，56 字节）。
+pub const IOC_REGISTER: u32 = 3;
+/// 注销当前线程。arg 必须为 0。
+pub const IOC_UNREGISTER: u32 = 4;
 
 /// 全部 ABI 结构体的天然对齐（字段均为 u64）。
 pub const ABI_ALIGN: usize = 8;
@@ -38,6 +48,92 @@ pub struct EmbodiedInfo {
     pub completions: u64,
 }
 
+/// 负载画像结构体长度（方案 §9.2 `emb_profile_v1`）。
+pub const PROFILE_STRUCT_SIZE: u32 = 56;
+
+/// 任务关键类别（内核显式校验，不使用未校验的 enum 直传）。
+///
+/// HC=0 / SC=1 / AI=2 / BE=3。当前校验只用到 HC（权限）与 BE（上界），
+/// SC/AI 供 P1 后段的准入与计账逻辑使用，故暂标 allow(dead_code)。
+pub const TASK_CLASS_HC: u32 = 0;
+#[allow(dead_code)]
+pub const TASK_CLASS_SC: u32 = 1;
+#[allow(dead_code)]
+pub const TASK_CLASS_AI: u32 = 2;
+pub const TASK_CLASS_BE: u32 = 3;
+/// 合法类别上界（含）。
+pub const TASK_CLASS_MAX: u32 = TASK_CLASS_BE;
+
+/// 负载画像 v1（**只读输入**，由 guest 用户态构造后经 IOC_REGISTER 提交）。
+///
+/// 语义：
+/// - `runtime_lo_ns`：LO 模式预算（悲观执行时间）；`runtime_hi_ns`：HI 模式预算
+/// - 约束链 `runtime_lo <= runtime_hi <= deadline <= period`，任一违反即 EINVAL
+/// - `flags` / `reserved0` v1 必须为 0（未知位一律拒绝，不做静默忽略）
+/// - `struct_size` 允许大于 v1（向前兼容的尾部扩展必须全零，由 guest 保证）
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbProfileV1 {
+    pub abi_version: u32,
+    pub struct_size: u32,
+    pub task_class: u32,
+    pub flags: u32,
+    pub runtime_lo_ns: u64,
+    pub runtime_hi_ns: u64,
+    pub deadline_ns: u64,
+    pub period_ns: u64,
+    pub cpu: u32,
+    pub reserved0: u32,
+}
+
+impl EmbProfileV1 {
+    /// 画像校验（全部为纯函数，可在 host 单测直接调用）。
+    ///
+    /// 顺序刻意从"结构完整性"到"语义合理性"：先确认版本/长度/保留位，
+    /// 再看时间参数，保证错误码对 guest 有诊断价值。
+    pub const fn validate(&self) -> Result<(), AbiError> {
+        if self.abi_version != EMBODIED_ABI_VERSION as u32 {
+            return Err(AbiError::ProfileVersionMismatch {
+                found: self.abi_version,
+            });
+        }
+        if self.struct_size < PROFILE_STRUCT_SIZE {
+            return Err(AbiError::StructSizeTooSmall {
+                found: self.struct_size,
+            });
+        }
+        if self.flags != 0 {
+            return Err(AbiError::UnsupportedFlags { found: self.flags });
+        }
+        if self.reserved0 != 0 {
+            return Err(AbiError::ReservedNotZero);
+        }
+        if self.task_class > TASK_CLASS_MAX {
+            return Err(AbiError::UnknownTaskClass {
+                found: self.task_class,
+            });
+        }
+        if self.period_ns == 0 {
+            return Err(AbiError::InvalidPeriod);
+        }
+        if self.deadline_ns == 0 || self.deadline_ns > self.period_ns {
+            return Err(AbiError::InvalidDeadline);
+        }
+        if self.runtime_lo_ns == 0
+            || self.runtime_lo_ns > self.runtime_hi_ns
+            || self.runtime_hi_ns > self.deadline_ns
+        {
+            return Err(AbiError::InvalidRuntime);
+        }
+        Ok(())
+    }
+
+    /// HC 类别标记（准入时用于权限判定）。
+    pub const fn is_hard_critical(&self) -> bool {
+        self.task_class == TASK_CLASS_HC
+    }
+}
+
 /// ioctl 命令分类（解码后的意图，设备层据此分发）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoctlCommand {
@@ -45,6 +141,10 @@ pub enum IoctlCommand {
     GetVersion,
     /// 写回 [`EmbodiedInfo`] 快照。
     GetInfo,
+    /// 读入 [`EmbProfileV1`]，注册当前线程。
+    Register,
+    /// 注销当前线程（无参数）。
+    Unregister,
 }
 
 impl IoctlCommand {
@@ -53,6 +153,15 @@ impl IoctlCommand {
         match self {
             Self::GetVersion => core::mem::size_of::<u64>(),
             Self::GetInfo => core::mem::size_of::<EmbodiedInfo>(),
+            Self::Register | Self::Unregister => 0,
+        }
+    }
+
+    /// 该命令从用户态读入的长度（REGISTER 为画像结构体；其余 0）。
+    pub const fn input_len(self) -> usize {
+        match self {
+            Self::Register => core::mem::size_of::<EmbProfileV1>(),
+            _ => 0,
         }
     }
 }
@@ -62,6 +171,8 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
     match cmd {
         IOC_GET_VERSION => Some(IoctlCommand::GetVersion),
         IOC_GET_INFO => Some(IoctlCommand::GetInfo),
+        IOC_REGISTER => Some(IoctlCommand::Register),
+        IOC_UNREGISTER => Some(IoctlCommand::Unregister),
         _ => None,
     }
 }
@@ -81,6 +192,32 @@ pub enum AbiError {
     PayloadTooLarge { len: usize },
     /// 计数快照自相矛盾（完成数 > 提交数等）。
     CounterInconsistent,
+    /// 该命令不接受参数（如 UNREGISTER 传了非 0 arg）。
+    UnexpectedArgument,
+    /// 画像 `struct_size` 小于 v1 尺寸。
+    StructSizeTooSmall { found: u32 },
+    /// 画像出现 v1 未定义的 flag 位。
+    UnsupportedFlags { found: u32 },
+    /// 画像保留字段非 0。
+    ReservedNotZero,
+    /// 画像类别超出 0..=3。
+    UnknownTaskClass { found: u32 },
+    /// 周期为 0。
+    InvalidPeriod,
+    /// 截止期为 0 或大于周期。
+    InvalidDeadline,
+    /// 预算非法：lo == 0，或 lo > hi，或 hi > deadline。
+    InvalidRuntime,
+    /// 画像版本与内核不一致。
+    ProfileVersionMismatch { found: u32 },
+    /// 当前线程已注册。
+    AlreadyRegistered,
+    /// 当前线程未注册。
+    NotRegistered,
+    /// 注册表已满。
+    CapacityExhausted,
+    /// 无权注册该类别（HC 仅管理员）。
+    PermissionDenied,
 }
 
 /// 版本兼容判定：guest 握手与快照自检共用同一判据。
@@ -102,6 +239,26 @@ pub const fn check_arg(arg: usize, len: usize) -> Result<(), AbiError> {
     match arg.checked_add(len) {
         Some(_) => Ok(()),
         None => Err(AbiError::ArgumentRangeOverflow),
+    }
+}
+
+/// 按命令语义校验 ioctl 参数：
+/// - `UNREGISTER` 必须 arg == 0（拒绝"带垃圾参数的成功"）
+/// - 其余命令的 arg 必须是非空、对齐、`arg + max(input, output)` 不溢出的用户指针
+pub const fn check_ioctl_arg(cmd: IoctlCommand, arg: usize) -> Result<(), AbiError> {
+    match cmd {
+        IoctlCommand::Unregister => {
+            if arg != 0 {
+                return Err(AbiError::UnexpectedArgument);
+            }
+            Ok(())
+        }
+        _ => {
+            let input = cmd.input_len();
+            let output = cmd.output_len();
+            let len = if input > output { input } else { output };
+            check_arg(arg, len)
+        }
     }
 }
 
@@ -141,7 +298,23 @@ const _: () = {
     assert!(offset_of!(EmbodiedInfo, submission_bytes) == 16);
     assert!(offset_of!(EmbodiedInfo, completions) == 24);
 
+    // 画像 v1 布局（C 侧 _Static_assert(sizeof == 56) 必须与此一致）。
+    assert!(size_of::<EmbProfileV1>() == PROFILE_STRUCT_SIZE as usize);
+    assert!(align_of::<EmbProfileV1>() == 8);
+    assert!(offset_of!(EmbProfileV1, abi_version) == 0);
+    assert!(offset_of!(EmbProfileV1, struct_size) == 4);
+    assert!(offset_of!(EmbProfileV1, task_class) == 8);
+    assert!(offset_of!(EmbProfileV1, flags) == 12);
+    assert!(offset_of!(EmbProfileV1, runtime_lo_ns) == 16);
+    assert!(offset_of!(EmbProfileV1, runtime_hi_ns) == 24);
+    assert!(offset_of!(EmbProfileV1, deadline_ns) == 32);
+    assert!(offset_of!(EmbProfileV1, period_ns) == 40);
+    assert!(offset_of!(EmbProfileV1, cpu) == 48);
+    assert!(offset_of!(EmbProfileV1, reserved0) == 52);
+
     // 命令字不得重复、不得为 0（0 在部分驱动约定里表示无效命令）。
     assert!(IOC_GET_VERSION != 0 && IOC_GET_INFO != 0);
+    assert!(IOC_REGISTER != 0 && IOC_UNREGISTER != 0);
     assert!(IOC_GET_VERSION != IOC_GET_INFO);
+    assert!(IOC_REGISTER != IOC_UNREGISTER);
 };

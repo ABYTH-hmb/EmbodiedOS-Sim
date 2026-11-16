@@ -12,8 +12,8 @@ use core::any::Any;
 use axfs_ng_vfs::{DeviceId, NodeFlags, NodeType, VfsError, VfsResult};
 
 use crate::{
-    embodied::{self, abi},
-    mm::VmMutPtr,
+    embodied::{self, abi, sched::registry},
+    mm::{VmMutPtr, VmPtr},
     pseudofs::{Device, DeviceOps, DirMapping, SimpleFs},
     task::UserTaskRef,
 };
@@ -56,6 +56,10 @@ pub fn register(root: &mut DirMapping, fs: Arc<SimpleFs>) {
 fn map_abi_error(error: abi::AbiError) -> VfsError {
     match error {
         abi::AbiError::NullArgument => VfsError::BadAddress,
+        abi::AbiError::PermissionDenied => VfsError::PermissionDenied,
+        abi::AbiError::AlreadyRegistered => VfsError::AlreadyExists,
+        abi::AbiError::NotRegistered => VfsError::NotFound,
+        abi::AbiError::CapacityExhausted => VfsError::QuotaExceeded,
         _ => VfsError::InvalidInput,
     }
 }
@@ -69,8 +73,14 @@ impl DeviceOps for EmbodiedDev {
     fn read_at(&self, buf: &mut [u8], offset: u64) -> VfsResult<usize> {
         let info = embodied::snapshot();
         let text = format!(
-            "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n",
-            info.abi_version, info.submissions, info.submission_bytes, info.completions
+            "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n\
+             registered {}\nregistration_rejects {}\n",
+            info.abi_version,
+            info.submissions,
+            info.submission_bytes,
+            info.completions,
+            registry::online(),
+            registry::rejected()
         );
         let bytes = text.as_bytes();
         let start = (offset as usize).min(bytes.len());
@@ -98,8 +108,8 @@ impl DeviceOps for EmbodiedDev {
         // 1) 命令白名单解码：未知命令一律 ENOTTY（与上游字符设备行为一致）。
         let command = abi::decode_ioctl(cmd).ok_or(VfsError::NotATty)?;
         // 2) 参数形态校验：非空 / 按 8 字节对齐 / addr+len 不溢出。
-        //    可写性由下一层 vm_write 的可达性检查兜底（防用户态传内核地址）。
-        abi::check_arg(arg, command.output_len()).map_err(map_abi_error)?;
+        //    可写性由 vm_write、可读性由 vm_read 的可达性检查兜底（防用户态传内核地址）。
+        abi::check_ioctl_arg(command, arg).map_err(map_abi_error)?;
         // 3) 分发；返回值统一取 IoctlCommand::output_len，避免两处维护长度。
         match command {
             abi::IoctlCommand::GetVersion => {
@@ -114,6 +124,20 @@ impl DeviceOps for EmbodiedDev {
                 (arg as *mut abi::EmbodiedInfo)
                     .vm_write(current, info)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::Register => {
+                // 先复制到内核本地结构，再校验——不直接解引用用户指针。
+                let profile: abi::EmbProfileV1 = (arg as *const abi::EmbProfileV1)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                // HC 类别要求管理员（euid == 0）；普通类别任何线程都可注册自己。
+                let privileged = current.as_thread().cred().euid == 0;
+                registry::register(current.id().as_u64(), &profile, privileged)
+                    .map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::Unregister => {
+                // 只注销调用者自己：tid 取自当前任务，不接受用户传入。
+                registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
             }
         }
         Ok(command.output_len())

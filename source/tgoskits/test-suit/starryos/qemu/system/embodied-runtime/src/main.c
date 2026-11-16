@@ -141,6 +141,8 @@ static int check_run(char *const argv[], const struct expectation *expected)
     return failed;
 }
 
+int runner_contract_tests(void);
+
 int main(void)
 {
     char *normal[] = {"/usr/bin/wl-controller", NULL};
@@ -166,6 +168,8 @@ int main(void)
         return 1;
     }
     puts("CONTROLLER_CASE_PASSED invalid_arguments");
+    if (runner_contract_tests())
+        return 1;
     puts("CONTROLLER_TEST_PASSED");
     return 0;
 }

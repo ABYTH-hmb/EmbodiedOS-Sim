@@ -7,6 +7,16 @@ import subprocess
 import sys
 
 
+RUNNER_INPUTS = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c",
+                 "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
+
+
+def runner_identity(app):
+    identity = "".join(name + ":" + hashlib.sha256((app / name).read_bytes()).hexdigest() + "\n"
+                       for name in RUNNER_INPUTS)
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--prepare-only", action="store_true")
@@ -16,7 +26,8 @@ def main():
     workspace = app.parents[2]
     case = workspace / "test-suit/starryos/qemu/system/embodied-runtime"
     inputs = [app / "CMakeLists.txt"] + sorted(
-        p for p in (app / "workloads").rglob("*") if p.suffix in (".c", ".h"))
+        p for directory in (app / "workloads", app / "tests")
+        for p in directory.rglob("*") if p.suffix in (".c", ".h", ".py"))
     fingerprint = hashlib.sha256()
     for path in inputs:
         fingerprint.update(str(path.relative_to(app)).encode() + b"\0")
@@ -34,6 +45,8 @@ def main():
     command = ["cargo", "xtask", "starry", "test", "qemu", "--arch", "riscv64",
                "-c", "qemu/system/embodied-runtime"]
     identities = []
+    runner_identities = []
+    expected_runner = runner_identity(app)
     with log.open("w") as output:
         process = subprocess.Popen(command, cwd=str(workspace), stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True)
@@ -44,12 +57,19 @@ def main():
             if line.startswith("CONTROLLER_CONFIG "):
                 fields = dict(item.split("=", 1) for item in line.split()[1:])
                 identities.append(fields.get("source_sha256"))
+            if line.startswith("RUNNER_CONFIG "):
+                fields = dict(item.split("=", 1) for item in line.split()[1:])
+                runner_identities.append(fields.get("source_sha256"))
         status = process.wait()
     if status:
         return status
     if not identities or any(identity != source_sha for identity in identities):
         print("controller guest source identity mismatch", file=sys.stderr)
         return 1
+    if not runner_identities or any(identity != expected_runner for identity in runner_identities):
+        print("runner guest source identity mismatch", file=sys.stderr)
+        return 1
+    print("RUNNER_GUEST_SOURCE_VERIFIED " + expected_runner)
     print("CONTROLLER_GUEST_SOURCE_VERIFIED " + source_sha)
     return 0
 

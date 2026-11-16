@@ -122,17 +122,29 @@ from pathlib import Path
 if str(Path.cwd()) != os.environ['EXPECTED_WORKSPACE']:
     sys.exit(9)
 print('CONTROLLER_CONFIG source_sha256=' + os.environ['FIXTURE_SHA'])
+print('RUNNER_CONFIG source_sha256=' + os.environ['FIXTURE_RUNNER_SHA'])
 sys.exit(int(os.environ['FIXTURE_EXIT']))
 """)
             cargo.chmod(0o755)
+            for name in ("shared.h", "shared.c", "wl-runner.c", "wl-sensor.c", "wl-perception.c"):
+                (app / "workloads" / name).write_text("fixture peer input\n")
+            names = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c",
+                     "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
+            identity = "".join(name + ":" + hashlib.sha256((app / name).read_bytes()).hexdigest() + "\n"
+                               for name in names)
+            runner_sha = hashlib.sha256(identity.encode()).hexdigest()
             expected = hashlib.sha256(source.read_bytes()).hexdigest()
             env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"],
-                       EXPECTED_WORKSPACE=str(workspace), FIXTURE_SHA=expected, FIXTURE_EXIT="0")
+                       EXPECTED_WORKSPACE=str(workspace), FIXTURE_SHA=expected, FIXTURE_RUNNER_SHA=runner_sha, FIXTURE_EXIT="0")
             log = workspace / "run.log"
             command = ["python3", str(helper), "--log", str(log)]
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(expected, log.read_text())
+            env["FIXTURE_RUNNER_SHA"] = "stale"
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            env["FIXTURE_RUNNER_SHA"] = runner_sha
             env["FIXTURE_SHA"] = "stale"
             result = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)

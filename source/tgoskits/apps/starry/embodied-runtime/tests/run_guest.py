@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Fingerprint external app inputs, run xtask, and reject a stale guest image."""
+import argparse
+import hashlib
+from pathlib import Path
+import subprocess
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--log", type=Path)
+    args = parser.parse_args()
+    app = Path(__file__).resolve().parents[1]
+    workspace = app.parents[2]
+    case = workspace / "test-suit/starryos/qemu/system/embodied-runtime"
+    inputs = [app / "CMakeLists.txt"] + sorted(
+        p for p in (app / "workloads").rglob("*") if p.suffix in (".c", ".h"))
+    fingerprint = hashlib.sha256()
+    for path in inputs:
+        fingerprint.update(str(path.relative_to(app)).encode() + b"\0")
+        fingerprint.update(path.read_bytes())
+    stamp = case / ".controller-inputs.sha256"
+    value = fingerprint.hexdigest() + "\n"
+    if not stamp.exists() or stamp.read_text() != value:
+        stamp.write_text(value)
+    print("CONTROLLER_INPUTS_SHA256 " + value.strip(), flush=True)
+    if args.prepare_only:
+        return 0
+    source_sha = hashlib.sha256((app / "workloads/wl-controller.c").read_bytes()).hexdigest()
+    log = args.log or workspace.parents[1] / "build/logs/controller-guest.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    command = ["cargo", "xtask", "starry", "test", "qemu", "--arch", "riscv64",
+               "-c", "qemu/system/embodied-runtime"]
+    identities = []
+    with log.open("w") as output:
+        process = subprocess.Popen(command, cwd=str(workspace), stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+        for line in process.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            output.write(line)
+            if line.startswith("CONTROLLER_CONFIG "):
+                fields = dict(item.split("=", 1) for item in line.split()[1:])
+                identities.append(fields.get("source_sha256"))
+        status = process.wait()
+    if status:
+        return status
+    if not identities or any(identity != source_sha for identity in identities):
+        print("controller guest source identity mismatch", file=sys.stderr)
+        return 1
+    print("CONTROLLER_GUEST_SOURCE_VERIFIED " + source_sha)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -305,3 +305,7 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - 上游入口：`ax_task` 侧不直接改，走 `task/scheduler_task.rs` 的策略设置路径（红线：`components/ax-task/` 一行不动）；
 - 旁路防护：`syscall/task/schedule.rs` 里判断线程是否在 `registry` 中，在册则拒绝直接改策略并返回 `EPERM`；
 - 验证方式：新增一条 sched 用例——注册前后同一线程的 `sched_getattr` 可见策略/参数差异，且旁路调用被拒。
+
+## e2e 联调暴露的两个 ABI 使用坑（2026-11-17）
+- 所有 ioctl 指针参数必须按 ABI_ALIGN=8 对齐：abi.rs 的 check_arg 对地址做 `% ABI_ALIGN` 检查。C 侧普通 `uint32_t` 栈变量只有 4 字节对齐，会得到 MisalignedArgument(EINVAL)；用 `_Alignas(8)` 声明。
+- 句柄是 u64 全量：`id | (generation << 32)`，generation 从 1 起。传参给 ioctl 时绝不能窄化成 `(int)`——代际位被截掉后内核按代际不匹配返回 UnknownHandle(ENOENT)。要传 `(unsigned long)`。

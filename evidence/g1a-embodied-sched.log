@@ -1,15 +1,39 @@
-=== G1a embodied-sched (feature ON) 2026年 11月 16日 星期一 08:26:11 UTC ===
+=== G1a/G1b embodied-sched (feature ON) 2026-11-16 23:15Z ===
+cmd: FEATURES=starry-kernel/embodied bash scripts/run-tests.sh case qemu/system/embodied-sched
 PASS: GET_VERSION reports ABI v1
 PASS: GET_INFO returns a self-consistent snapshot
 PASS: REGISTER accepts a valid BE profile
 PASS: duplicate REGISTER is rejected with EEXIST
 PASS: REGISTER rejects unknown flags with EINVAL
 PASS: REGISTER rejects runtime_lo > runtime_hi with EINVAL
+PASS: HC REGISTER while registered reports EEXIST (root passes authz)
+PASS: UPDATE re-admits a bigger budget
+PASS: UPDATE rejects an invalid profile with EINVAL
+PASS: UPDATE back to the original profile succeeds
 PASS: UNREGISTER removes the registration
 PASS: duplicate UNREGISTER reports ENOENT
-PASS: GET_INFO still works after unregister
-embodied-sched: all registration checks passed
-
-=== same case, feature OFF (SKIP path) ===
-SKIP: /dev/embodied absent (embodied feature disabled)
+PASS: REGISTER for the overload test
+PASS: initial mode is LO
+PASS: JOB_BEGIN (in budget)
+PASS: duplicate JOB_BEGIN rejected while a job is active
+PASS: JOB_END (in budget)
+PASS: mode stays LO after in-budget job
+PASS: JOB_BEGIN (overrun)
+PASS: JOB_END (overrun)
+PASS: overload detection switches LO->HI
+PASS: first recovery window runs cleanly
+PASS: first window enters RECOVERING (graded, not a direct jump to LO)
+PASS: second recovery window runs cleanly
+PASS: second window returns mode to LO
+PASS: detect_latency_ns exported on the text surface
+PASS: recovery_latency_ns exported on the text surface
+PASS: last_excess_per_mille exported after an overload
+PASS: UNREGISTER after the overload test
+PASS: JOB_BEGIN without registration reports ENOENT
+PASS: heavy profile #1 admitted (300 per mille)
+PASS: concurrent over-capacity REGISTER is capped by U_CAP
+PASS: heavy profile #1 unregistered
+PASS: 8-thread concurrent REGISTER/UNREGISTER stress passes
+PASS: GET_INFO still works after all tests
+---
 result: 1/1 case(s) passed

@@ -281,3 +281,27 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - EDF、CBS、memfd、KPU 驱动都是上游已有的，**不能当原创**；我们的增量是 embodied 画像/准入/LO-HI、缓冲配额/在途引用、AI job 仲裁/取消。
 - 强基线是"原生 Deadline + 同 HI 预留"（B 组），只有超过它的收益能归因本项目。
 - QEMU 结果只谈相对比较，禁止写"保证硬实时/真实 NPU 加速 X 倍"。
+
+## 11 月剩余项（2026-11-16 20:20 状态快照）
+
+按 `PLAN.md` §2.3 hmb 分工逐项核对：**hmb 可独立完成的 9 项已全部完成并推送**（见下方证据索引）。
+剩余 5 项，均非"hmb 一个人能直接结项"，列表如下，避免后续误判为遗漏：
+
+| # | 剩余项 | 归属 | 状态 / 原因 |
+|---|---|---|---|
+| 1 | **底层 Deadline 准入接线**：把准入了的画像真正下发给上游 EDF/CBS（当前 `admission.rs` 只做项目级 `Σ C/T ≤ 0.7` 判定，注册后线程的调度行为未改变） | hmb | **有意搁置（2026-11-16 决定）**。需改 `task/*` 与 ax-task 调用点，属高回归风险改动，等有完整回归窗口时单独做。影响：C 组与 A 组实验数据当前会无差异，P4 跑数前必须补上 |
+| 2 | `task/thread.rs`（线程↔注册句柄关联）、`task/scheduler_task.rs`（代际身份适配）、`syscall/task/schedule.rs`（策略旁路防护） | hmb | 同上，与第 1 项同一批做。当前只完成 `task/ops.rs` 的退出注销（1/3）。旁路防护缺失意味着用户态 `sched_setscheduler` 可绕过准入 |
+| 3 | G0 标准 3：A/B 两组基线 CSV 各 ≥1 run | lcr / xmj | 卡在 lcr 的 workloads 落地与 xmj 的数据接入（`G0.md` 交接清单）。hmb 侧回归与骨架已就绪 |
+| 4 | 赛事章程要素确认（组别 / 提交格式 / 截止时刻） | hmb（对外） | `NOTES.md` 原记录要求 11-17 前确认，截至本快照未完成，需线下确认后回填 |
+| 5 | 邀请 lcr / xmj 为仓库协作者 | hmb（对外） | GitHub 仓库设置操作，未执行 |
+
+**已完成项的证据索引**：
+`evidence/g0-feature-off-on.log`（feature 双模式 8/8）、`evidence/g1a-embodied-sched.log`（29/29）、
+`evidence/g1b-embodied-buffer.log`（11/11）、`evidence/g1c-embodied-accel.log`（24/24）、
+`G0.md`（门禁四项 3/4 绿）、提交 `c68251e`→`6fa9a54`→`c41f116`→`82eca27`→`c272f2b`→`7424313`。
+
+**做第 1、2 项时的入口提示**（避免下次重新摸索）：
+- 画像下发点：`embodied/sched/registry.rs` 的 `register/update` 成功后，需要把 `(period, deadline, runtime)` 转成上游调度参数；
+- 上游入口：`ax_task` 侧不直接改，走 `task/scheduler_task.rs` 的策略设置路径（红线：`components/ax-task/` 一行不动）；
+- 旁路防护：`syscall/task/schedule.rs` 里判断线程是否在 `registry` 中，在册则拒绝直接改策略并返回 `EPERM`；
+- 验证方式：新增一条 sched 用例——注册前后同一线程的 `sched_getattr` 可见策略/参数差异，且旁路调用被拒。

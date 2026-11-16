@@ -34,6 +34,8 @@ pub const IOC_JOB_BEGIN: u32 = 6;
 pub const IOC_JOB_END: u32 = 7;
 /// 读回当前调度模式（u32：0=LO / 1=HI / 2=RECOVERING）。arg = `*mut u32`。
 pub const IOC_GET_MODE: u32 = 8;
+/// 设置消融开关（P4 对照实验）。arg = `*const u32`（位掩码，见 `ABLATION_*`）。
+pub const IOC_SET_ABLATION: u32 = 9;
 
 // ---- 缓冲子系统（owner: lcr），命令号 16..31 ----
 /// 创建受管缓冲对象。arg = `*mut EmbBufSpec`（入参出参共用，out_handle 写回）。
@@ -50,6 +52,12 @@ pub const IOC_ACC_SUBMIT: u32 = 32;
 pub const IOC_ACC_CANCEL: u32 = 33;
 /// 查询 job 状态（软件后端惰性推进：查询时判定超时/完成）。arg = `*mut EmbAccStatus`。
 pub const IOC_ACC_QUERY: u32 = 34;
+
+// ---- 消融开关位（IOC_SET_ABLATION 的入参）----
+/// 关闭调度模式对 buffer/accel 的降级联动（C-S 对照：只有模式，没有联动）。
+pub const ABLATION_SCHED_LINK: u32 = 1 << 0;
+/// 全部已定义位。未定义位由 set_ablation 拒绝，防止拼写错误静默生效。
+pub const ABLATION_ALL: u32 = ABLATION_SCHED_LINK;
 
 /// 全部 ABI 结构体的天然对齐（字段均为 u64）。
 pub const ABI_ALIGN: usize = 8;
@@ -275,6 +283,8 @@ pub enum IoctlCommand {
     AccCancel,
     /// 读入/写回 [`EmbAccStatus`]，软件后端惰性推进（xmj）。
     AccQuery,
+    /// 读入消融位图（hmb，P4 对照实验）。
+    SetAblation,
 }
 
 impl IoctlCommand {
@@ -294,6 +304,7 @@ impl IoctlCommand {
     pub const fn input_len(self) -> usize {
         match self {
             Self::Register | Self::Update => core::mem::size_of::<EmbProfileV1>(),
+            Self::SetAblation => core::mem::size_of::<u32>(),
             Self::BufCreate => core::mem::size_of::<EmbBufSpec>(),
             Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
             Self::AccSubmit => core::mem::size_of::<EmbAccSpec>(),
@@ -320,6 +331,7 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
         IOC_ACC_SUBMIT => Some(IoctlCommand::AccSubmit),
         IOC_ACC_CANCEL => Some(IoctlCommand::AccCancel),
         IOC_ACC_QUERY => Some(IoctlCommand::AccQuery),
+        IOC_SET_ABLATION => Some(IoctlCommand::SetAblation),
         _ => None,
     }
 }

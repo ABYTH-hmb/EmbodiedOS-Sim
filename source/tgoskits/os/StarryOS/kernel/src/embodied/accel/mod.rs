@@ -26,6 +26,10 @@ pub fn submit(task_class: u32, deadline_ns: u64, duration_ns: u64) -> Result<(u6
     if deadline_ns == 0 {
         return Err(AbiError::InvalidDeadline);
     }
+    // 降级联动：HI 下只接受 HC/SC 作业，RECOVERING 下拒绝 BE。
+    if !crate::embodied::manager::class_allowed(task_class) {
+        return Err(AbiError::AdmissionDenied);
+    }
     let jobs = queue::JOBS.lock();
     if jobs.iter().all(|slot| slot.is_some()) {
         return Err(AbiError::CapacityExhausted);

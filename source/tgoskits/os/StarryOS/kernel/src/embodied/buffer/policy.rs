@@ -17,8 +17,10 @@ pub const QUOTA_LIMITS: [u64; (BUF_CLASS_MAX + 1) as usize] = [
 /// 全局配额上限（所有类合计）。
 pub const GLOBAL_LIMIT: u64 = 16 * 1024 * 1024;
 
-/// 查某类配额上限。
+/// 查某类配额上限。降级期间按 [`crate::embodied::manager::quota_scale_per_mille`]
+/// 收紧（HI 500‰ / RECOVERING 750‰），正常期为满额。
 pub fn limit_of(class: u32) -> u64 {
-    QUOTA_LIMITS[class as usize % QUOTA_LIMITS.len()]
+    let base = QUOTA_LIMITS[class as usize % QUOTA_LIMITS.len()];
+    base.saturating_mul(crate::embodied::manager::quota_scale_per_mille()) / 1000
 }
 

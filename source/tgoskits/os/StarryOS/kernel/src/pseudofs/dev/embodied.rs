@@ -85,7 +85,7 @@ impl DeviceOps for EmbodiedDev {
             "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n\
              registered {}\nregistration_rejects {}\n\
              admission_used_per_mille {}\nadmission_denied {}\n\
-             mode {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\n\
+             mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
              buffer_objects {}\nbuffer_quota_rejects {}\n\
              accel_terminal {}\n",
             info.abi_version,
@@ -97,9 +97,17 @@ impl DeviceOps for EmbodiedDev {
             admission::used_per_mille(),
             admission::denied(),
             mode::current(),
+            mode::streak(),
             mode::overload_events(),
             accounting::JOBS_COMPLETED.load(core::sync::atomic::Ordering::Relaxed),
             accounting::JOBS_OVER_BUDGET.load(core::sync::atomic::Ordering::Relaxed),
+            mode::detect_latency_ns(),
+            mode::switch_latency_ns(),
+            mode::recovery_latency_ns(),
+            mode::last_switch_ns(),
+            mode::last_excess_per_mille(),
+            embodied::manager::degrade_level(),
+            embodied::manager::ablation(),
             buffer::pool::objects_online(),
             buffer::stats::quota_rejects(),
             accel::terminal_count()
@@ -175,6 +183,12 @@ impl DeviceOps for EmbodiedDev {
             abi::IoctlCommand::JobEnd => {
                 // 返回的执行量留给 P3 analyze 导出；此处只把错误映射成 errno。
                 accounting::job_end(current.id().as_u64()).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::SetAblation => {
+                let flags: u32 = (arg as *const u32)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                embodied::manager::set_ablation(flags).map_err(map_abi_error)?;
             }
             abi::IoctlCommand::GetMode => {
                 (arg as *mut u32)

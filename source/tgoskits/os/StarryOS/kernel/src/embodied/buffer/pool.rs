@@ -26,6 +26,11 @@ pub fn create(spec: &EmbBufSpec) -> Result<u64, AbiError> {
     if spec.size == 0 || spec.size as usize > MAX_SUBMISSION_BYTES {
         return Err(AbiError::InvalidBufferSize);
     }
+    // 降级联动：过载期间低关键类别不再获得新缓冲（已持有对象不受影响）。
+    if !crate::embodied::manager::class_allowed(spec.class) {
+        stats::note_quota_reject();
+        return Err(AbiError::AdmissionDenied);
+    }
     // 配额预检（checked_add，防溢出）。
     stats::checked_add(spec.class, spec.size)?;
 

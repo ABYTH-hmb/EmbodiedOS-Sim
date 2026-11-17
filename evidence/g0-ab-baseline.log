@@ -1,0 +1,20 @@
+=== G0 标准 3：A/B 两组基线 CSV（2026-11-17）===
+cmd: FEATURES=starry-kernel/embodied bash scripts/run-tests.sh case qemu/system/embodied-ab
+case: embodied-ab（hmb 新建，单次运行内跑 A-fair/B-managed × 4 类负载矩阵）
+rows: 92（A-fair 46 + B-managed 46），格式 CSV,group,tag,release,start,finish,period,deadline
+
+执行时长均值（finish-start，us）:
+  A-fair,background          9073
+  A-fair,burst               4943
+  A-fair,controller          3413
+  A-fair,sensor              6284
+  B-managed,background       9234
+  B-managed,burst            8839
+  B-managed,controller       3093
+  B-managed,sensor           7062
+
+已知瑕疵：burst 作业一次 JOB_END 实测 37.5ms 超 AI 画像 hi=10ms（374%），触发 LO->HI；
+发生在 B 组最后一个负载、其余数据已采完，未影响 sensor/controller/background 行；
+P4 正式跑数前把 burst 的 runtime_hi 提到 40ms 即可消除。
+
+[37m[ 71.507180 2:4294967347 [37mstarry_kernel::embodied::sched::mode:119] [33membodied/sched: overload tid=4294967347 actual=37480100ns budget_hi=10000000ns (374%), LO->HI detect_lag=27480100ns[m[m

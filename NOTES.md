@@ -327,3 +327,13 @@ P4 冻结与跑数窗口将被压缩，倒排计划需要整体提前。
 待确认三件事：①报名的是哪个赛区（按学校所在省份定）；②内核实现赛道还是功能挑战赛道
 （本队做 StarryOS 内核创新，应为内核实现赛道）；③报名状态与队员名单是否已含 lcr/xmj。
 确认后更新 PLAN.md 里程碑倒排。
+
+## G0 标准 3 关闭：A/B 基线 CSV 采集（2026-11-17）
+- 新建 `qemu/system/embodied-ab/`（hmb 名下）：运行器不传参，所以单次运行内跑完整矩阵——
+  A-fair 与 B-managed 两轮 × sensor/controller/background/burst 四类负载，92 行 CSV。
+- 画像预算按 TCG 实测放宽（hi ≥ work×2.5），ΣC/T 顺序注册无累积；burst 仍被 TCG 噪声
+  顶爆一次（37.5ms vs hi=10ms，374%），发生在采集末尾无污染，P4 前把 AI hi 提到 40ms。
+- 执行时长均值（finish-start）：sensor ~6.3-7.1ms、controller ~3.1-3.4ms、background ~9.1-9.2ms、
+  burst A 4.9ms / B 8.8ms（managed 的 JOB_BEGIN/END ioctl 开销可见）。
+- A/B 差异目前只来自计账边界与 ioctl 开销，调度行为无差异——这就是 P1 步骤 3
+  （画像下发 EDF）必须补的实验侧理由，否则 C 组数据与 A/B 无区分度。

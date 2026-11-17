@@ -193,6 +193,12 @@ int main(int argc, char **argv)
         }
         epoch = atomic_load_explicit(&peer.shared->epoch_ns, memory_order_acquire);
         deadline = peer.shared->deadline_ns;
+        policy = (int)syscall(SYS_sched_getscheduler, (long)0);
+        if (policy < 0) {
+            free(samples);
+            (void)wl_peer_close(&peer);
+            return 2;
+        }
     }
     uint64_t count = 0, skipped = 0, late = 0, cpu_total = 0, checksum = 1;
     uint64_t k = 0;

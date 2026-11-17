@@ -33,6 +33,7 @@ mod config;
 mod cpu_capabilities;
 mod ebpf;
 /// EmbodiedOS 比赛增量子系统（详见 embodied/mod.rs）。
+#[cfg(feature = "embodied")]
 mod embodied;
 mod error;
 mod file;

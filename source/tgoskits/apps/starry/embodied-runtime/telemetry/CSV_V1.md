@@ -100,3 +100,14 @@ lcr可以承诺按本文件持续输出v1；xmj需要确认列解析、NA、分�
 pipe_write_bytes/read_bytes分别为272*published，copied_payload_bytes为两个用户/pipe边界的payload计数2*256*published；这些是边界传输字节，不是内核内部所有复制的实测。shm三项为0。pipe模式仍使用SPSC控制相同逻辑容量与共享记录，payload走真实管道。
 
 manifest增加transport/copy字节、可选Background配置/实际周期/CPU总量/stop信息和controller_enabled。Background工作集上限32MiB仅限制本程序一次请求的工作集，不代表RSS/内核quota。source_sha256现为覆盖全部生产源和CMake的组合构建身份；run-id和源码版本必须一并保存，不把旧单文件哈希当新组合身份。
+
+
+## 原生A/B元数据（WL04，2026-11-18）
+
+八列jobs与十列frames不变。RUNNER_CONFIG追加baseline=none|A|B、cpu、runtime_hi_ns。none表示保持旧调用行为；A/B启用固定四角色并选择pipe/shm。A的HI参数仅用于对照画像，不能解释为Fair实际预约。
+
+成功的A/B运行追加每角色一条RUNNER_SCHED：role、policy、cpu、affinity_count、runtime_ns、deadline_ns、period_ns。policy为内核原生回读值：A全0，B的perception/controller为6，其余0；affinity_count必须1且CPU匹配。B的两个Deadline预约runtime等于同一HI参数，D=T=10ms。Fair回读的runtime属于其原生slice字段，不与HI预算混同。失败轮不打印成功回读集合。
+
+`ab_v1.py`只接受同一原始日志中唯一通过的baseline-A/B，按原frame/CPU规则复核，比较两组除baseline/transport/policy以外的画像与源码，逐组输出frames.csv、jobs.csv、manifest.json及总manifest。run_id/environment/raw_log_sha256在总manifest中；材料包另给所有文件SHA-256。不同feature和CPU拓扑的启动不可混成一对。
+
+CSV中的unmanaged表示没有加入Embodied管理；原生Deadline策略不自动变成受管HC/SC或进入HI模式。SC/HC在本轮只用于解释实验角色，mode仍为NA。新增元数据规范仍是lcr侧版本，尚未获xmj外部确认；没有修改其tools目录。

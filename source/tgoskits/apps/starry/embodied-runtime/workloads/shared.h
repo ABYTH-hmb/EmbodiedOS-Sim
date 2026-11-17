@@ -1,10 +1,11 @@
 #ifndef EMBODIED_SHARED_H
 #define EMBODIED_SHARED_H
+#include "native_sched.h"
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
 
-#define WL_MAGIC UINT32_C(0x574c3033)
+#define WL_MAGIC UINT32_C(0x574c3034)
 #define WL_MAX_PEERS 4u
 #define WL_BACKGROUND_MAX_BYTES UINT64_C(33554432)
 #define WL_FRAMES 32u
@@ -23,6 +24,8 @@ struct wl_config {
     unsigned controller_enabled, background_enabled;
     uint64_t background_memory_bytes, background_work_ns, background_period_ns;
     unsigned background_cycles;
+    unsigned baseline, cpu; /* 0 unchanged, 1 A/Fair, 2 B/native Deadline. */
+    uint64_t runtime_hi_ns;
 };
 
 struct wl_slot {
@@ -56,6 +59,7 @@ struct wl_shared {
     _Atomic unsigned producer_done;
     _Atomic unsigned attempted;
     _Atomic unsigned dropped_full;
+    struct wl_sched_observed sched[WL_MAX_PEERS];
     struct wl_slot slots[WL_MAX_SLOTS];
     struct wl_frame frames[WL_MAX_FRAMES];
 };

@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -18,6 +19,8 @@ int wl_config_valid(const struct wl_config *config)
         !config->period_ns || config->period_ns > UINT64_C(1000000000) ||
         config->consumer_delay_ns > UINT64_C(1000000000) || config->transport > 1 ||
         config->controller_enabled > 1 || config->background_enabled > 1 ||
+        config->baseline > 2 || (config->baseline && (!config->controller_enabled || !config->background_enabled ||
+        config->cpu >= 1024 || !config->runtime_hi_ns || config->runtime_hi_ns > UINT64_C(10000000))) ||
         (config->background_enabled && (config->background_memory_bytes > WL_BACKGROUND_MAX_BYTES ||
          !config->background_work_ns || config->background_work_ns > UINT64_C(10000000) ||
          config->background_work_ns > config->background_period_ns ||
@@ -193,6 +196,10 @@ int wl_peer_open(struct wl_peer *peer, int argc, char **argv, unsigned role)
 int wl_peer_start(struct wl_peer *peer)
 {
     struct wl_shared *shared = peer->shared;
+    if (wl_native_schedule(&shared->config, peer->role, &shared->sched[peer->role])) {
+        perror("peer: native scheduling setup");
+        return -1;
+    }
     uint64_t ready = wl_now();
     if (!ready)
         return -1;

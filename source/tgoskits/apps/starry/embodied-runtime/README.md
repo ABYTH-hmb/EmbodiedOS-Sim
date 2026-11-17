@@ -159,3 +159,26 @@ python3 source/tgoskits/apps/starry/embodied-runtime/tests/test_loads.py --build
 ```
 
 CSV v1列不变；元数据新增transport、可选角色与Background摘要，需使用更新的csv_v1.py。旧校验器可能拒绝新四负载日志；旧v1帧表仍可由新校验器读取。源码身份现统一覆盖全部生产源码与CMake，Controller不再只哈希入口C文件。给xmj的旧列约定保留，新增元数据与计数字段需另行对齐，不声称团队已确认。
+
+
+## 原生 A/B 与 G0 验证（2026-11-18）
+
+`wl-runner --baseline A|B --cpu 0 --runtime-hi-ns 2000000` 自动启用四角色。A全部Fair、pipe复制；B的Controller与必要Perception使用原生SCHED_DEADLINE，runtime=C_HI、D=T=10ms，其余两角色保持Fair，数据走memfd ring。两组Controller工作仍1ms/10ms、100个计划点，Background与帧配置相同。A中的C_HI是对照画像，不具有Fair预约效果；B也未注册Embodied画像，CSV仍写unmanaged/NA。Perception的2ms/10ms是预约参数，不是其逐帧处理循环的实际周期或WCET。本阶段没有AI作业队列仲裁。
+
+peer在READY前用raw syscall绑定、设置策略、回读sched_attr和完整affinity；任何失败整轮非零退出并回收，不回退Fair。父只在成功后输出四条RUNNER_SCHED。新私有布局WL04要求五个程序统一重建，CSV八/十列保持v1，新增组别/预算/CPU信息在元数据中。
+
+上游ax-task的root-domain准入要求Deadline的亲和性覆盖所有在线CPU。因此原4CPU入口上`--cpu 0`的B组应拒绝；不能通过修改EDF/CBS或偷偷扩大mask来冒充单核实验。正向A/B使用独立、显式的单CPU测试配置，同时令构建max_cpu_num=1和QEMU -smp1；它复用同一测试程序、CMake安装及PID/mount namespace运行器。不同拓扑结果单列。
+
+```bash
+# 在仓库根目录，先source build/wsl-env.sh，再进入source/tgoskits。
+python3 apps/starry/embodied-runtime/tests/run_guest.py --single-cpu --embodied-feature off --log ../../build/logs/native-g0-off-20261117.log
+python3 apps/starry/embodied-runtime/tests/run_guest.py --single-cpu --embodied-feature on --log ../../build/logs/native-g0-on-20261117.log
+python3 apps/starry/embodied-runtime/tests/run_guest.py --embodied-feature off --log ../../build/logs/native-g0-smp-20261117.log
+cargo xtask starry test qemu --arch riscv64 --list
+```
+
+`--embodied-feature`通过项目支持的FEATURES环境传参，`on`启用starryos/embodied并透传到starry-kernel；`off`显式清空额外features，保持基础build配置。默认内核不编译/注册embodied模块和/dev/embodied节点；此前无条件暴露的骨架现在需要显式开启。手动构建也可用`FEATURES=embodied cargo xtask ...`。测试期待值和缓存指纹同步，不能只修改测试期待而不改构建features。
+
+G0用例检查五个程序可执行；feature关闭时节点必须ENOENT，开启时直接调用现有只读GET_VERSION/GET_INFO，分别核验返回8/32字节和ABI版本1，不改变设备协议与计数。没有实现新的内核资源管理或混合关键级调度。
+
+`telemetry/ab_v1.py`从同一启动日志导出baseline-A/B各一轮，严格拒绝预算/画像/策略/亲和性/源码不匹配，保留逐帧与逐job CSV。`tests/check_g0.py`核对off/on、SMP拒绝与测试清单的四项G0证据，另外报告CPU精度。详见两份lcr报告。G0四项形式通过不代表默认1ms已达到每样本10%精度；严格CPU校准和正式每配置>=10独立run仍是单独要求。

@@ -251,7 +251,8 @@ int main(int argc, char **argv)
     unsigned timeout_ms = 3000;
     struct wl_config config = {.frames=WL_FRAMES, .slots=4, .period_ns=1000000,
         .background_memory_bytes=1048576, .background_work_ns=1000000,
-        .background_period_ns=10000000, .background_cycles=1000};
+        .background_period_ns=10000000, .background_cycles=1000, .runtime_hi_ns=2000000};
+    int transport_explicit = -1;
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--help")) {
             puts("wl-runner [--sensor PATH] [--perception PATH] [--timeout-ms 100..30000]\n"
@@ -259,7 +260,8 @@ int main(int argc, char **argv)
                  "  [--consumer-delay-ns 0..1000000000] [--cursor-start UINT64]\n"
                  "  [--transport shm|pipe] [--controller PATH] [--background PATH]\n"
                  "  [--background-memory-bytes 0..33554432] [--background-work-ns 1..10000000]\n"
-                 "  [--background-period-ns 1..1000000000]");
+                 "  [--background-period-ns 1..1000000000]\n"
+                 "  [--baseline A|B] [--cpu 0..1023] [--runtime-hi-ns 1..10000000]");
             return 0;
         }
         if (i + 1 >= argc)
@@ -277,18 +279,31 @@ int main(int argc, char **argv)
             paths[role] = argv[++i];
             continue;
         }
+        if (!strcmp(argv[i], "--baseline")) {
+            const char *group = argv[++i];
+            if (strcmp(group, "A") && strcmp(group, "B"))
+                goto usage;
+            config.baseline = !strcmp(group, "A") ? 1 : 2;
+            continue;
+        }
         if (!strcmp(argv[i], "--transport")) {
             const char *name = argv[++i];
             if (strcmp(name, "shm") && strcmp(name, "pipe"))
                 goto usage;
             config.transport = !strcmp(name, "pipe");
+            transport_explicit = (int)config.transport;
             continue;
         }
         const char *option = argv[i++];
         uint64_t value;
         if (parse_u64(argv[i], &value))
             goto usage;
-        if (!strcmp(option, "--timeout-ms")) {
+        if (!strcmp(option, "--cpu")) {
+            if (value >= 1024) goto usage;
+            config.cpu = (unsigned)value;
+        } else if (!strcmp(option, "--runtime-hi-ns")) {
+            config.runtime_hi_ns = value;
+        } else if (!strcmp(option, "--timeout-ms")) {
             if (value < 100 || value > 30000)
                 goto usage;
             timeout_ms = (unsigned)value;
@@ -315,6 +330,13 @@ int main(int argc, char **argv)
             goto usage;
         }
     }
+    if (config.baseline) {
+        if (transport_explicit >= 0 && transport_explicit != (config.baseline == 1))
+            goto usage;
+        config.transport = config.baseline == 1;
+        if (!paths[2]) paths[2] = "/usr/bin/wl-controller";
+        if (!paths[3]) paths[3] = "/usr/bin/wl-background";
+    }
     config.controller_enabled = paths[2] != NULL;
     config.background_enabled = paths[3] != NULL;
     if (wl_config_valid(&config) || WL_START_MARGIN_NS +
@@ -327,10 +349,11 @@ int main(int argc, char **argv)
     printf("RUNNER_CONFIG frames=%u payload_bytes=%u timeout_ms=%u source_sha256=%s"
            " schema_version=1 planned=%u slots=%u period_ns=%" PRIu64
            " consumer_delay_ns=%" PRIu64 " cursor_start=%" PRIu64
-           " transport=%s controller_enabled=%u background_enabled=%u\n",
+           " transport=%s controller_enabled=%u background_enabled=%u baseline=%s cpu=%u runtime_hi_ns=%" PRIu64 "\n",
            config.frames, WL_PAYLOAD_BYTES, timeout_ms, RUNNER_SOURCE_SHA, config.frames,
            config.slots, config.period_ns, config.consumer_delay_ns, config.cursor_start,
-           config.transport ? "pipe" : "shm", config.controller_enabled, config.background_enabled);
+           config.transport ? "pipe" : "shm", config.controller_enabled, config.background_enabled,
+            config.baseline == 1 ? "A" : config.baseline == 2 ? "B" : "none", config.cpu, config.runtime_hi_ns);
     fflush(stdout);
     struct child children[WL_MAX_PEERS] = {0};
     for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
@@ -465,6 +488,15 @@ done:
                c->reaped && WIFSIGNALED(c->status) ? WTERMSIG(c->status) : 0,
                shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->ready_ns[i], memory_order_acquire),
                shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->start_ns[i], memory_order_acquire));
+    }
+    if (!failed && config.baseline) {
+        for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
+            const struct wl_sched_observed *o = &shared->sched[i];
+            printf("RUNNER_SCHED role=%s policy=%u cpu=%u affinity_count=%u runtime_ns=%" PRIu64
+                   " deadline_ns=%" PRIu64 " period_ns=%" PRIu64 "\n",
+                   (const char *[]) {"sensor", "perception", "controller", "background"}[i],
+                   o->policy, o->cpu, o->affinity_count, o->runtime_ns, o->deadline_ns, o->period_ns);
+        }
     }
     uint64_t published = shared == MAP_FAILED ? 0 : atomic_load(&shared->published) - config.cursor_start;
     uint64_t ack = shared == MAP_FAILED ? 0 : atomic_load(&shared->ack) - config.cursor_start;

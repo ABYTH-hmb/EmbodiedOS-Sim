@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "shared.h"
+#include "ring.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -56,19 +56,43 @@ int main(int argc, char **argv)
             pause();
     }
     if (!strcmp(mode, "bad-payload")) {
+        struct wl_shared *s = peer.shared;
+        uint64_t epoch = atomic_load(&s->epoch_ns);
         int failed = 0;
-        for (unsigned seq = 1; !failed && seq <= WL_FRAMES; ++seq) {
-            failed = wl_wait_value(&peer.shared->ack, seq - 1, peer.shared->deadline_ns);
-            if (!failed) {
-                for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i)
-                    peer.shared->payload[i] = wl_payload_byte(seq, i);
-                if (seq == 1)
-                    peer.shared->payload[0] ^= 1;
-                atomic_store_explicit(&peer.shared->published, seq, memory_order_release);
+        for (unsigned seq = 0; !failed && seq < s->config.frames; ++seq) {
+            struct wl_frame *frame = &s->frames[seq];
+            frame->release_ns = epoch + (uint64_t)seq * s->config.period_ns;
+            failed = wl_sleep_until(frame->release_ns, s->deadline_ns);
+            if (failed)
+                break;
+            frame->sample_ns = wl_now();
+            struct wl_slot *slot;
+            uint64_t position;
+            int available = wl_ring_write_begin(s, &slot, &position);
+            if (available < 0) {
+                failed = 1;
+                break;
             }
+            if (!available) {
+                frame->disposition = 2;
+                atomic_fetch_add(&s->dropped_full, 1);
+            } else {
+                slot->frame_seq = seq;
+                for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i)
+                    slot->payload[i] = wl_payload_byte(seq, i);
+                slot->crc32 = wl_crc32(slot->payload, WL_PAYLOAD_BYTES);
+                if (seq == 0)
+                    slot->payload[0] ^= 1;
+                frame->crc32 = slot->crc32;
+                frame->publish_ns = wl_now();
+                frame->disposition = 1;
+                wl_ring_publish(s, position);
+            }
+            atomic_store(&s->attempted, seq + 1);
         }
+        atomic_store_explicit(&s->producer_done, 1, memory_order_release);
         if (!failed)
-            failed = wl_wait_value(&peer.shared->ack, WL_FRAMES, peer.shared->deadline_ns);
+            failed = wl_wait_value(&s->ack, atomic_load(&s->published), s->deadline_ns);
         wl_peer_close(&peer);
         return failed ? 44 : 0;
     }

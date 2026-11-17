@@ -8,6 +8,7 @@ import sys
 
 
 RUNNER_INPUTS = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c",
+                 "workloads/ring.h", "workloads/ring.c", "workloads/sensor_stream.c",
                  "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
 
 
@@ -26,7 +27,7 @@ def main():
     workspace = app.parents[2]
     case = workspace / "test-suit/starryos/qemu/system/embodied-runtime"
     inputs = [app / "CMakeLists.txt"] + sorted(
-        p for directory in (app / "workloads", app / "tests")
+        p for directory in (app / "workloads", app / "tests", app / "telemetry")
         for p in directory.rglob("*") if p.suffix in (".c", ".h", ".py"))
     fingerprint = hashlib.sha256()
     for path in inputs:

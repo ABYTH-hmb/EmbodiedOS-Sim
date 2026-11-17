@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "shared.h"
+#include "ring.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -173,50 +173,127 @@ static int wait_ready(struct child children[2], uint64_t deadline)
     }
 }
 
-static int parse_timeout(const char *text, unsigned *value)
+static int parse_u64(const char *text, uint64_t *value)
 {
-    unsigned result = 0;
+    uint64_t result = 0;
     if (!*text)
         return -1;
     for (const char *p = text; *p; ++p) {
-        if (*p < '0' || *p > '9' || result > (30000u - (unsigned)(*p - '0')) / 10)
+        if (*p < '0' || *p > '9' || result > (UINT64_MAX - (unsigned)(*p - '0')) / 10)
             return -1;
         result = result * 10 + (unsigned)(*p - '0');
     }
-    if (result < 100 || result > 30000)
-        return -1;
     *value = result;
     return 0;
+}
+
+static int validate_frames(struct wl_shared *s, uint64_t epoch)
+{
+    uint64_t published = atomic_load(&s->published) - s->config.cursor_start;
+    uint64_t consumed = atomic_load(&s->ack) - s->config.cursor_start;
+    unsigned dropped = atomic_load(&s->dropped_full), rows_published = 0, rows_dropped = 0;
+    if (!published || published > s->config.frames || consumed != published ||
+        published + dropped != s->config.frames || atomic_load(&s->attempted) != s->config.frames ||
+        atomic_load(&s->producer_done) != 1)
+        return -1;
+    for (unsigned seq = 0; seq < s->config.frames; ++seq) {
+        const struct wl_frame *f = &s->frames[seq];
+        if (f->release_ns != epoch + (uint64_t)seq * s->config.period_ns ||
+            f->sample_ns < f->release_ns || f->sample_ns >= s->deadline_ns)
+            return -1;
+        if (f->disposition == 2) {
+            if (f->publish_ns || f->consume_start_ns || f->consume_finish_ns || f->verified || f->crc32)
+                return -1;
+            ++rows_dropped;
+        } else if (f->disposition == 1) {
+            if (!f->verified || f->publish_ns < f->sample_ns ||
+                f->consume_start_ns < f->publish_ns || f->consume_finish_ns < f->consume_start_ns ||
+                f->consume_finish_ns >= s->deadline_ns)
+                return -1;
+            ++rows_published;
+        } else {
+            return -1;
+        }
+    }
+    return rows_published == published && rows_dropped == dropped ? 0 : -1;
+}
+
+static void print_frames(const struct wl_shared *s)
+{
+    puts("FRAME_CSV_V1_BEGIN");
+    puts("frame_seq,release_ns,sample_ns,publish_ns,consume_start_ns,consume_finish_ns,payload_bytes,crc32,status,drop_reason");
+    for (unsigned seq = 0; seq < s->config.frames; ++seq) {
+        const struct wl_frame *f = &s->frames[seq];
+        printf("%u,%" PRIu64 ",%" PRIu64 ",", seq, f->release_ns, f->sample_ns);
+        if (f->disposition == 2)
+            printf("NA,NA,NA,%u,NA,dropped,full\n", WL_PAYLOAD_BYTES);
+        else
+            printf("%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%u,%" PRIu32 ",consumed,NA\n",
+                   f->publish_ns, f->consume_start_ns, f->consume_finish_ns,
+                   WL_PAYLOAD_BYTES, f->crc32);
+    }
+    puts("FRAME_CSV_V1_END");
 }
 
 int main(int argc, char **argv)
 {
     const char *paths[2] = {"/usr/bin/wl-sensor", "/usr/bin/wl-perception"};
     unsigned timeout_ms = 3000;
+    struct wl_config config = {WL_FRAMES, 4, 1000000, 0, 0};
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--help")) {
-            puts("wl-runner [--sensor PATH] [--perception PATH] [--timeout-ms 100..30000]");
+            puts("wl-runner [--sensor PATH] [--perception PATH] [--timeout-ms 100..30000]\n"
+                 "  [--frames 1..256] [--slots 2|4|8|16] [--period-ns 1..1000000000]\n"
+                 "  [--consumer-delay-ns 0..1000000000] [--cursor-start UINT64]");
             return 0;
         }
         if (i + 1 >= argc)
             goto usage;
-        if (!strcmp(argv[i], "--sensor"))
+        if (!strcmp(argv[i], "--sensor")) {
             paths[0] = argv[++i];
-        else if (!strcmp(argv[i], "--perception"))
+            continue;
+        }
+        if (!strcmp(argv[i], "--perception")) {
             paths[1] = argv[++i];
-        else if (!strcmp(argv[i], "--timeout-ms")) {
-            if (parse_timeout(argv[++i], &timeout_ms))
+            continue;
+        }
+        const char *option = argv[i++];
+        uint64_t value;
+        if (parse_u64(argv[i], &value))
+            goto usage;
+        if (!strcmp(option, "--timeout-ms")) {
+            if (value < 100 || value > 30000)
                 goto usage;
+            timeout_ms = (unsigned)value;
+        } else if (!strcmp(option, "--frames") || !strcmp(option, "--slots")) {
+            if (value > UINT_MAX)
+                goto usage;
+            if (!strcmp(option, "--frames"))
+                config.frames = (unsigned)value;
+            else
+                config.slots = (unsigned)value;
+        } else if (!strcmp(option, "--period-ns")) {
+            config.period_ns = value;
+        } else if (!strcmp(option, "--consumer-delay-ns")) {
+            config.consumer_delay_ns = value;
+        } else if (!strcmp(option, "--cursor-start")) {
+            config.cursor_start = value;
         } else {
             goto usage;
         }
     }
+    if (wl_config_valid(&config) || WL_START_MARGIN_NS +
+        (uint64_t)(config.frames - 1u) * config.period_ns >= (uint64_t)timeout_ms * UINT64_C(1000000))
+        goto usage;
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
         perror("runner: ignore SIGPIPE");
         return 1;
     }
-    printf("RUNNER_CONFIG frames=%u payload_bytes=%u timeout_ms=%u source_sha256=%s\n",
-           WL_FRAMES, WL_PAYLOAD_BYTES, timeout_ms, RUNNER_SOURCE_SHA);
+    printf("RUNNER_CONFIG frames=%u payload_bytes=%u timeout_ms=%u source_sha256=%s"
+           " schema_version=1 planned=%u slots=%u period_ns=%" PRIu64
+           " consumer_delay_ns=%" PRIu64 " cursor_start=%" PRIu64 "\n",
+           config.frames, WL_PAYLOAD_BYTES, timeout_ms, RUNNER_SOURCE_SHA, config.frames,
+           config.slots, config.period_ns, config.consumer_delay_ns, config.cursor_start);
     fflush(stdout);
     struct child children[2] = {
         {.ready = {-1, -1}, .go = {-1, -1}},
@@ -231,24 +308,17 @@ int main(int argc, char **argv)
     shared = mmap(NULL, sizeof(*shared), PROT_READ | PROT_WRITE, MAP_SHARED, memory_fd, 0);
     if (shared == MAP_FAILED)
         goto done;
-    memset(shared, 0, sizeof(*shared));
-    shared->magic = WL_MAGIC;
-    shared->bytes = sizeof(*shared);
-    atomic_init(&shared->epoch_ns, 0);
-    atomic_init(&shared->published, 0);
-    atomic_init(&shared->ack, 0);
-    for (unsigned i = 0; i < 2; ++i) {
-        atomic_init(&shared->ready_ns[i], 0);
-        atomic_init(&shared->start_ns[i], 0);
-    }
+    if (wl_shared_init(shared, &config, 0))
+        goto done;
     if (!atomic_is_lock_free(&shared->published) || !atomic_is_lock_free(&shared->epoch_ns)) {
         errno = ENOTSUP;
         goto done;
     }
     uint64_t now = wl_now();
-    if (!now)
+    uint64_t budget = (uint64_t)timeout_ms * UINT64_C(1000000);
+    if (!now || now > UINT64_MAX - budget)
         goto done;
-    shared->deadline_ns = now + (uint64_t)timeout_ms * UINT64_C(1000000);
+    shared->deadline_ns = now + budget;
     stage = "create pipes/fork";
     for (unsigned i = 0; i < 2; ++i)
         if (pipe2(children[i].ready, O_CLOEXEC) || pipe2(children[i].go, O_CLOEXEC))
@@ -273,7 +343,7 @@ int main(int argc, char **argv)
     if (!now)
         goto done;
     uint64_t epoch = now + WL_START_MARGIN_NS;
-    if (epoch >= shared->deadline_ns) {
+    if (epoch >= shared->deadline_ns || epoch + (uint64_t)(config.frames - 1u) * config.period_ns >= shared->deadline_ns) {
         errno = ETIMEDOUT;
         goto done;
     }
@@ -307,8 +377,7 @@ int main(int argc, char **argv)
         goto done;
     }
     errno = EPROTO;
-    if (atomic_load_explicit(&shared->published, memory_order_acquire) != WL_FRAMES ||
-        atomic_load_explicit(&shared->ack, memory_order_acquire) != WL_FRAMES)
+    if (validate_frames(shared, epoch))
         goto done;
     for (unsigned i = 0; i < 2; ++i) {
         uint64_t ready = atomic_load_explicit(&shared->ready_ns[i], memory_order_acquire);
@@ -338,15 +407,21 @@ done:
                shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->ready_ns[i], memory_order_acquire),
                shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->start_ns[i], memory_order_acquire));
     }
-    unsigned published = shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->published, memory_order_acquire);
-    unsigned ack = shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->ack, memory_order_acquire);
-    uint64_t reported_epoch = shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->epoch_ns, memory_order_acquire);
+    uint64_t published = shared == MAP_FAILED ? 0 : atomic_load(&shared->published) - config.cursor_start;
+    uint64_t ack = shared == MAP_FAILED ? 0 : atomic_load(&shared->ack) - config.cursor_start;
+    unsigned dropped = shared == MAP_FAILED ? 0 : atomic_load(&shared->dropped_full);
+    uint64_t reported_epoch = shared == MAP_FAILED ? 0 : atomic_load(&shared->epoch_ns);
+    uint64_t deadline = shared == MAP_FAILED ? 0 : shared->deadline_ns;
+    if (!failed)
+        print_frames(shared);
     if (shared != MAP_FAILED && munmap(shared, sizeof(*shared)))
         failed = 1;
     if (memory_fd >= 0 && close(memory_fd))
         failed = 1;
-    printf("RUNNER_SUMMARY result=%s spawned=%d reaped=%d published=%u ack=%u epoch_ns=%" PRIu64 "\n",
-           failed ? "failed" : "ok", spawned, reaped, published, ack, reported_epoch);
+    printf("RUNNER_SUMMARY result=%s spawned=%d reaped=%d published=%" PRIu64
+           " ack=%" PRIu64 " epoch_ns=%" PRIu64 " planned=%u dropped_full=%u deadline_ns=%" PRIu64 "\n",
+           failed ? "failed" : "ok", spawned, reaped, published, ack, reported_epoch,
+           config.frames, dropped, deadline);
     if (!failed)
         puts("RUNNER_OK");
     if (fflush(stdout) || ferror(stdout))

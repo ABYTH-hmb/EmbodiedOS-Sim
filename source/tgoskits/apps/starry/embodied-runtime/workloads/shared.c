@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "shared.h"
+#include <string.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -9,6 +10,40 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+
+int wl_config_valid(const struct wl_config *config)
+{
+    if (!config->frames || config->frames > WL_MAX_FRAMES || config->slots < 2 ||
+        config->slots > WL_MAX_SLOTS || (config->slots & (config->slots - 1u)) ||
+        !config->period_ns || config->period_ns > UINT64_C(1000000000) ||
+        config->consumer_delay_ns > UINT64_C(1000000000)) {
+        errno = EINVAL;
+        return -1;
+    }
+    return 0;
+}
+
+int wl_shared_init(struct wl_shared *shared, const struct wl_config *config, uint64_t deadline)
+{
+    if (wl_config_valid(config))
+        return -1;
+    memset(shared, 0, sizeof(*shared));
+    shared->magic = WL_MAGIC;
+    shared->bytes = sizeof(*shared);
+    shared->config = *config;
+    shared->deadline_ns = deadline;
+    atomic_init(&shared->epoch_ns, 0);
+    atomic_init(&shared->published, config->cursor_start);
+    atomic_init(&shared->ack, config->cursor_start);
+    atomic_init(&shared->producer_done, 0);
+    atomic_init(&shared->attempted, 0);
+    atomic_init(&shared->dropped_full, 0);
+    for (unsigned i = 0; i < 2; ++i) {
+        atomic_init(&shared->ready_ns[i], 0);
+        atomic_init(&shared->start_ns[i], 0);
+    }
+    return 0;
+}
 
 uint64_t wl_now(void)
 {
@@ -36,7 +71,7 @@ int wl_pause(uint64_t deadline)
     return 0;
 }
 
-int wl_wait_value(_Atomic unsigned *value, unsigned expected, uint64_t deadline)
+int wl_wait_value(_Atomic uint64_t *value, uint64_t expected, uint64_t deadline)
 {
     for (;;) {
         uint64_t now = wl_now();
@@ -46,16 +81,38 @@ int wl_wait_value(_Atomic unsigned *value, unsigned expected, uint64_t deadline)
             errno = ETIMEDOUT;
             return -1;
         }
-        unsigned observed = atomic_load_explicit(value, memory_order_acquire);
+        uint64_t observed = atomic_load_explicit(value, memory_order_acquire);
         if (observed == expected)
             return 0;
-        if (observed > expected) {
-            errno = EPROTO;
-            return -1;
-        }
         if (wl_pause(deadline))
             return -1;
     }
+}
+
+int wl_sleep_until(uint64_t target, uint64_t deadline)
+{
+    if (target >= deadline) {
+        errno = ETIMEDOUT;
+        return -1;
+    }
+    struct timespec ts = {(time_t)(target / UINT64_C(1000000000)),
+                          (long)(target % UINT64_C(1000000000))};
+    int status;
+    do {
+        status = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
+    } while (status == EINTR);
+    if (status) {
+        errno = status;
+        return -1;
+    }
+    uint64_t now = wl_now();
+    if (!now)
+        return -1;
+    if (now >= deadline) {
+        errno = ETIMEDOUT;
+        return -1;
+    }
+    return 0;
 }
 
 unsigned char wl_payload_byte(unsigned seq, unsigned offset)
@@ -108,7 +165,7 @@ int wl_peer_open(struct wl_peer *peer, int argc, char **argv, unsigned role)
                                     MAP_SHARED, fds[0], 0);
     if (shared == MAP_FAILED)
         return -1;
-    if (shared->magic != WL_MAGIC || shared->bytes != sizeof(*shared) ||
+    if (shared->magic != WL_MAGIC || shared->bytes != sizeof(*shared) || wl_config_valid(&shared->config) ||
         !atomic_is_lock_free(&shared->published) || !atomic_is_lock_free(&shared->ack) ||
         !atomic_is_lock_free(&shared->epoch_ns) || !atomic_is_lock_free(&shared->ready_ns[role])) {
         munmap(shared, sizeof(*shared));
@@ -160,16 +217,8 @@ int wl_peer_start(struct wl_peer *peer)
         errno = EPROTO;
         return -1;
     }
-    struct timespec ts = {(time_t)(epoch / UINT64_C(1000000000)),
-                          (long)(epoch % UINT64_C(1000000000))};
-    int status;
-    do {
-        status = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
-    } while (status == EINTR);
-    if (status) {
-        errno = status;
+    if (wl_sleep_until(epoch, shared->deadline_ns))
         return -1;
-    }
     uint64_t start = wl_now();
     if (!start || start < epoch || start >= shared->deadline_ns) {
         errno = ETIMEDOUT;

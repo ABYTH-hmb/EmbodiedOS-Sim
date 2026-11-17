@@ -54,8 +54,9 @@ class RunnerTest(unittest.TestCase):
                     result, summary, children = self.run_case(mode, inherited_fd=sentinel.fileno())
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertEqual(summary["result"], "ok")
-                self.assertEqual(summary["published"], "32")
-                self.assertEqual(summary["ack"], "32")
+                self.assertEqual(summary["published"], summary["ack"])
+                self.assertGreater(int(summary["published"]), 0)
+                self.assertEqual(int(summary["published"]) + int(summary["dropped_full"]), 32)
                 self.assertEqual(len({x["pid"] for x in children}), 2)
                 epoch = int(summary["epoch_ns"])
                 self.assertGreaterEqual(epoch - max(int(x["ready_ns"]) for x in children), 50_000_000)
@@ -79,7 +80,7 @@ class RunnerTest(unittest.TestCase):
                 if mode == "go-closed":
                     self.assertIn("runner: GO:", result.stderr)
                 if mode == "bad-payload":
-                    self.assertEqual(summary["published"], "1")
+                    self.assertGreaterEqual(int(summary["published"]), 1)
                     self.assertEqual(summary["ack"], "0")
                     peer = next(x for x in children if x["role"] == "perception")
                     self.assertEqual(peer["exit"], "1")
@@ -120,7 +121,7 @@ pid_t fork(void) {
                 source.write_text("""#include "shared.h"
 #include <errno.h>
 int main(void) {
-    _Atomic unsigned value;
+    _Atomic uint64_t value;
     atomic_init(&value, 1);
     uint64_t now = wl_now();
     return !now || wl_wait_value(&value, 1, now - 1) != -1 || errno != ETIMEDOUT;

@@ -13,7 +13,7 @@ cd source/tgoskits
 python3 apps/starry/embodied-runtime/tests/run_guest.py --log ../../build/logs/controller-guest.log
 ```
 
-测试复用 system 的 RISC-V64、4 vCPU、512 MiB 配置和隔离 runner，在一次启动中保留Controller默认周期、过载、非法输入三种情形，并执行下文runner九种情形。CMake 从本应用目录构建生产程序到 `/usr/bin/wl-controller`，测试驱动安装到 `/usr/bin/starry-test-suit`；不修改公共 runner 或内核。测试框架注入的是逐用例 rootfs 副本，不会自动把程序安装进正常启动所用的基础 rootfs。
+测试复用 system 的 RISC-V64、4 vCPU、512 MiB 配置和隔离 runner，在一次启动中保留Controller默认周期、过载、非法输入三种情形，并执行下文runner十一种情形及ring合同。CMake 从本应用目录构建生产程序到 `/usr/bin/wl-controller`，测试驱动安装到 `/usr/bin/starry-test-suit`；不修改公共 runner 或内核。测试框架注入的是逐用例 rootfs 副本，不会自动把程序安装进正常启动所用的基础 rootfs。
 
 已有程序被安装到所用 guest 后，可执行：
 
@@ -68,39 +68,55 @@ python3 source/tgoskits/apps/starry/embodied-runtime/tests/test_controller.py --
 
 若需要直接使用 cargo xtask 或运行完整 system 组，先执行 `python3 apps/starry/embodied-runtime/tests/run_guest.py --prepare-only`。CONFIG 的源码哈希是构建身份，不是任务数据校验值。
 
-## wl-runner：先连通两个 guest 进程
+## wl-runner：有界SPSC与帧CSV v1
 
-`wl-runner` 是父进程，`wl-sensor` 和 `wl-perception` 是两个 fork 后 exec 的独立子程序；同一 StarryOS、总计三个应用进程。当前 sensor 生成确定性字节，perception 按序号验证每个字节，尚未接传感器、图像或模型。
+`wl-runner` 是父进程，`wl-sensor` 和 `wl-perception` 是两个fork后exec的独立子程序，同一StarryOS、总计三个应用进程。复用memfd、fd白名单、READY/GO、共同CLOCK_MONOTONIC epoch和有限退出回收；本次不改内核。sensor生成确定性字节，perception逐字节与CRC校验，不接真实传感器/模型，Controller尚未消费摘要。
 
-父进程创建 memfd 并定长；创建两组独立 READY/GO 管道；fork 后对所有 fd>=3 设置 CLOEXEC，再只放行 shared/READY-write/GO-read 三个 fd，传实际号码给 exec。标准输入/输出/错误（0/1/2）保留。子程序重新 MAP_SHARED 映射，校验长度、版本和原子 lock-free 支持，才报告 READY。父收到两次 READY 后发布未来50ms的共同 epoch，再逐个发送 GO；子进程以 CLOCK_MONOTONIC 绝对等待该起点，记录实际 start，不重置 epoch。共同起点不保证同一 CPU 时刻执行。
+共享协议已由WL01单槽升级WL02多槽，必须统一重建三程序。`published`/`ack`内部是64位成功入队/释放游标；占用按无符号差值计算，支持回绕。生产者Acquire观察ack后借用空槽，写完再Release发布；消费者Acquire观察发布，读完、处理和校验后才Release释放。满时只丢本次新帧并计数，不写槽、不推进消费位置。frame_seq每个计划采样点递增，成功入队游标只在成功发布时递增。结束时排空，不把尾帧当丢帧。
 
-单槽协议传32帧，每帧256字节。sensor Acquire 观察上次 ack 后写 payload，Release 发布 published；perception Acquire 观察发布，核验全部字节后 Release ack。没有 ACK 就不能覆盖单槽。这是有限的单生产者/单消费者握手，还没有 ring、帧丢弃策略、真实感知计算或内核受管 buffer。
+父进程在全部回收后输出FRAME_CSV_V1_BEGIN/END中的逐帧CSV，期间无逐帧控制台输出。`RUNNER_SUMMARY result=ok`和`RUNNER_OK`还要求planned=published+dropped_full、published=ack、每个计划点恰一行且时间/状态有效。错误场景保持非零、先TERM后必要时KILL、有界WNOHANG回收；仅管理直接子进程，不是通用容器管理器。
 
-父等待子退出并核验计数、时间和状态。错误时先 TERM，100ms 后必要时 KILL，有界 WNOHANG 回收（KILL 后上限1s）；进程不可回收时明确输出 cleanup incomplete、非零退出。只管理直接子进程，假设这些受信任的工作负载不另起后代；system 测试的 PID namespace 是外层清理保护。父忽略 SIGPIPE，使 GO 的 EPIPE 进入清理；子 exec 前恢复默认 SIGPIPE。
+### 参数与运行
 
-在已安装这些程序的 guest 中：
+| 参数 | 默认与范围 |
+| --- | --- |
+| --frames | 32，1..256；记录空间有固定上限。 |
+| --slots | 4，只允许2/4/8/16。 |
+| --period-ns | 1000000（1ms），1..1000000000。 |
+| --consumer-delay-ns | 0，0..1000000000；墙钟等待模拟慢处理，不是CPU工作量。 |
+| --cursor-start | 0，uint64；可用接近UINT64_MAX的值验证回绕。 |
+| --timeout-ms | 3000，100..30000；覆盖初始化后的启动与传递，清理另有宽限。 |
+| --sensor / --perception | /usr/bin/wl-sensor、/usr/bin/wl-perception；可显式指定。 |
+
+sensor按epoch+k*T绝对等待，每个计划点尝试一次；晚到保留实际sample，不重设epoch。这与Controller的skip模型不同。满丢新帧是正常策略，不应因为出现drop就判程序失败；损坏、时序非法、超时或回收失败必须失败。
+
+在已安装程序的guest中：
 
 ```sh
 wl-runner
-wl-runner --timeout-ms 3000
+wl-runner --consumer-delay-ns 10000000
+wl-runner --cursor-start 18446744073709551612
 wl-runner --help
 ```
 
-默认两个子程序位于 `/usr/bin`，`--sensor PATH`、`--perception PATH` 可显式指定路径；超时100..30000ms，默认3000ms，从共享区初始化起覆盖启动与传递，不包括失败清理的额外宽限。成功必须有 `RUNNER_SUMMARY result=ok spawned=2 reaped=2 published=32 ack=32` 和 `RUNNER_OK`，仅凭出现 CONFIG 不能判通过。子进程时间与 PID 在 `RUNNER_CHILD` 中记录。stdout 输出错误同样返回非零。
-
-主机新增定向检查：
+主机定向检查：
 
 ```bash
 cd /home/oslab/core_race/EmbodiedOS-Sim
 source build/wsl-env.sh
 cmake -S source/tgoskits/apps/starry/embodied-runtime -B build/controller-host -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build/controller-host --target all runner-peer-fixture
+cmake --build build/controller-host --target all runner-peer-fixture ring-contract-test
 python3 source/tgoskits/apps/starry/embodied-runtime/tests/test_runner.py --build build/controller-host -v
+python3 source/tgoskits/apps/starry/embodied-runtime/tests/test_spsc.py --build build/controller-host -v
 build/controller-host/wl-runner --sensor "$PWD/build/controller-host/wl-sensor" --perception "$PWD/build/controller-host/wl-perception"
 ```
 
-`runner-peer-fixture` 是测试专用故障程序，不随正常应用 install 安装；system 测试会显式安装它。场景包括正常、延迟 READY、缺失 exec、早退、GO 无读端、READY 卡住、GO 后卡住、错误数据和非法输入。host另有第二次fork失败注入，证明只启动一个子进程时也能回收。
+真实guest仍使用前述run_guest.py入口。已有Controller三场景和runner九场景保留，增加slow、wrap两种跨进程数据场景及确定性ring合同，复用一个system程序、一个QEMU启动。测试夹具不随正常应用install安装，system测试显式装配。满/在读槽保护与回绕有确定性合同；慢消费者的具体drop数依调度变化，不拿固定数量作性能保证。
 
-前述 `run_guest.py` 入口现在同时核对 Controller 的单文件 SHA-256 和 runner/peer/shared/CMake 的组合源码身份；缓存指纹涵盖 workloads 和 tests 外部源码。复用同一次 QEMU 启动保留原 Controller 三场景，再执行 runner 九场景。共享协议只供同一次构建的程序使用；不能混用旧版本 peer，也不承诺外部 ABI 稳定。
+### CSV与xmj交接
 
-本机 Ubuntu20.04/固定musl头文件缺少 `SYS_close_range` 宏，程序对 x86_64/RISC-V64 使用 Linux v6.12 UAPI 中的436及 CLOEXEC=1<<2，优先采用已有系统头宏；不对其他缺宏架构猜编号。StarryOS 已有对应入口，本次不改内核；不支持此系统调用时明确失败，不静默退化为泄漏fd。
+[CSV v1规范](telemetry/CSV_V1.md)固定Controller八列与独立frame十列、NA、CRC、时钟域和分母。状态是lcr本地冻结，xmj尚未确认；未改xmj所有的tools/analyze。`telemetry/csv_v1.py`严格验证完整成功日志，按指定期望源码身份导出frames.csv和manifest.json；详见规范命令。日志原文、CSV、manifest均应保留，原始实验CSV不进git。
+
+构建身份覆盖runner、peer、共享协议、ring和生产流实现；缓存指纹额外覆盖telemetry Python。旧版WL01不可与WL02混用。当前不包含内核quota、代际句柄、job lease或异步AI。
+
+本机旧头文件缺少SYS_close_range宏，对已使用的x86_64/RISC-V64沿用Linux v6.12编号436及CLOEXEC=1<<2；已有StarryOS入口不变。父忽略SIGPIPE以清理GO/EPIPE，子exec前恢复默认策略。

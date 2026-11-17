@@ -1,7 +1,77 @@
 #define _GNU_SOURCE
-#include "shared.h"
+#include "ring.h"
 #include <errno.h>
 #include <stdio.h>
+
+static int consume(struct wl_peer *peer)
+{
+    struct wl_shared *s = peer->shared;
+    uint64_t previous_seq = 0;
+    int have_previous = 0;
+    for (;;) {
+        uint64_t now = wl_now();
+        if (!now || now >= s->deadline_ns) {
+            errno = ETIMEDOUT;
+            return -1;
+        }
+        struct wl_slot *slot;
+        uint64_t position;
+        int available = wl_ring_read_begin(s, &slot, &position);
+        if (available < 0)
+            return -1;
+        if (!available) {
+            if (atomic_load_explicit(&s->producer_done, memory_order_acquire)) {
+                /* done must be acquired before the final prod observation. */
+                available = wl_ring_read_begin(s, &slot, &position);
+                if (available < 0)
+                    return -1;
+                if (!available)
+                    return 0;
+            } else {
+                if (wl_pause(s->deadline_ns))
+                    return -1;
+                continue;
+            }
+        }
+        uint64_t seq = slot->frame_seq;
+        if (seq >= s->config.frames || (have_previous && seq <= previous_seq)) {
+            errno = EPROTO;
+            return -1;
+        }
+        struct wl_frame *frame = &s->frames[seq];
+        now = wl_now();
+        if (!now || now >= s->deadline_ns || frame->disposition != 1 ||
+            !frame->publish_ns || frame->publish_ns > now) {
+            errno = EPROTO;
+            return -1;
+        }
+        frame->consume_start_ns = now;
+        if (s->config.consumer_delay_ns &&
+            wl_sleep_until(now + s->config.consumer_delay_ns, s->deadline_ns))
+            return -1;
+        /* The slot remains borrowed during processing; validate before releasing. */
+        for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i) {
+            if (slot->payload[i] != wl_payload_byte((unsigned)seq, i)) {
+                errno = EBADMSG;
+                return -1;
+            }
+        }
+        if (slot->crc32 != wl_crc32(slot->payload, WL_PAYLOAD_BYTES) ||
+            slot->crc32 != frame->crc32) {
+            errno = EBADMSG;
+            return -1;
+        }
+        frame->consume_finish_ns = wl_now();
+        if (!frame->consume_finish_ns || frame->consume_finish_ns >= s->deadline_ns) {
+            errno = ETIMEDOUT;
+            return -1;
+        }
+        frame->verified = 1;
+        previous_seq = seq;
+        have_previous = 1;
+        wl_ring_release(s, position);
+    }
+}
 
 int main(int argc, char **argv)
 {
@@ -11,21 +81,8 @@ int main(int argc, char **argv)
         return 1;
     }
     int failed = wl_peer_start(&peer);
-    for (unsigned seq = 1; !failed && seq <= WL_FRAMES; ++seq) {
-        failed = wl_wait_value(&peer.shared->published, seq, peer.shared->deadline_ns);
-        if (!failed) {
-            for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i) {
-                if (peer.shared->payload[i] != wl_payload_byte(seq, i)) {
-                    errno = EBADMSG;
-                    failed = 1;
-                    break;
-                }
-            }
-            /* Publish ACK only after every byte has been checked. */
-            if (!failed)
-                atomic_store_explicit(&peer.shared->ack, seq, memory_order_release);
-        }
-    }
+    if (!failed)
+        failed = consume(&peer);
     if (failed)
         perror("perception: barrier/data");
     if (wl_peer_close(&peer))

@@ -126,10 +126,10 @@ print('RUNNER_CONFIG source_sha256=' + os.environ['FIXTURE_RUNNER_SHA'])
 sys.exit(int(os.environ['FIXTURE_EXIT']))
 """)
             cargo.chmod(0o755)
-            for name in ("shared.h", "shared.c", "wl-runner.c", "wl-sensor.c", "wl-perception.c"):
+            for name in ("shared.h", "shared.c", "ring.h", "ring.c", "sensor_stream.c", "wl-runner.c", "wl-sensor.c", "wl-perception.c"):
                 (app / "workloads" / name).write_text("fixture peer input\n")
-            names = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c",
-                     "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
+            names = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c", "workloads/ring.h", "workloads/ring.c",
+                     "workloads/sensor_stream.c", "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
             identity = "".join(name + ":" + hashlib.sha256((app / name).read_bytes()).hexdigest() + "\n"
                                for name in names)
             runner_sha = hashlib.sha256(identity.encode()).hexdigest()

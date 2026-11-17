@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "shared.h"
+#include "ring.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -42,11 +42,16 @@ static int check_runner(const char *mode, int success)
             setenv("WL_TEST_REAL_SENSOR", "/usr/bin/wl-sensor", 1) ||
             setenv("WL_TEST_PEER_MODE", mode ? mode : "", 1))
             _exit(121);
-        const char *sensor = mode ? "/usr/bin/runner-peer-fixture" : "/usr/bin/wl-sensor";
+        int stream_case = mode && (!strcmp(mode, "slow") || !strcmp(mode, "wrap"));
+        const char *sensor = mode && !stream_case ? "/usr/bin/runner-peer-fixture" : "/usr/bin/wl-sensor";
         if (mode && !strcmp(mode, "missing-exec"))
             sensor = "/usr/bin/wl-intentionally-absent";
         char *args[] = {"/usr/bin/wl-runner", "--sensor", (char *)sensor,
-                        "--perception", "/usr/bin/wl-perception", "--timeout-ms", "1000", NULL};
+                        "--perception", "/usr/bin/wl-perception", "--timeout-ms", "1000", NULL, NULL, NULL, NULL, NULL};
+        if (stream_case) {
+            args[7] = !strcmp(mode, "slow") ? "--consumer-delay-ns" : "--cursor-start";
+            args[8] = !strcmp(mode, "slow") ? "10000000" : "18446744073709551612";
+        }
         if (mode && !strcmp(mode, "invalid")) {
             args[6] = "0";
         }
@@ -114,19 +119,69 @@ static int check_runner(const char *mode, int success)
         return failed || WEXITSTATUS(status) != 2 || strstr(text, "RUNNER_CHILD") || strstr(text, "RUNNER_OK");
     if ((strstr(text, "RUNNER_OK\n") != NULL) != success)
         failed = 1;
-    unsigned spawned = 0, reaped_count = 0, published = 0, ack = 0;
+    unsigned spawned = 0, reaped_count = 0, planned = 0, dropped = 0;
+    uint64_t published = 0, ack = 0, deadline_ns = 0;
     uint64_t epoch = 0;
     char outcome[16] = {0};
     unsigned summaries = 0, child_count = 0;
     long child_pids[2] = {0};
     uint64_t ready[2] = {0}, start[2] = {0};
+    const char *summary = strstr(text, "RUNNER_SUMMARY ");
+    if (!summary || sscanf(summary, "RUNNER_SUMMARY result=%15s spawned=%u reaped=%u published=%" SCNu64
+        " ack=%" SCNu64 " epoch_ns=%" SCNu64 " planned=%u dropped_full=%u deadline_ns=%" SCNu64,
+        outcome, &spawned, &reaped_count, &published, &ack, &epoch, &planned, &dropped, &deadline_ns) != 9)
+        return 1;
+    unsigned frame_rows = 0, consumed_rows = 0, dropped_rows = 0;
+    int in_csv = 0, have_header = 0, csv_blocks = 0, csv_ended = 0;
     char *save = NULL;
     for (char *line = strtok_r(text, "\n", &save); line; line = strtok_r(NULL, "\n", &save)) {
-        if (!strncmp(line, "RUNNER_SUMMARY ", 15)) {
+        if (!strncmp(line, "RUNNER_SUMMARY ", 15))
             ++summaries;
-            if (sscanf(line, "RUNNER_SUMMARY result=%15s spawned=%u reaped=%u published=%u ack=%u epoch_ns=%" SCNu64,
-                       outcome, &spawned, &reaped_count, &published, &ack, &epoch) != 6)
+        if (!strcmp(line, "FRAME_CSV_V1_BEGIN")) {
+            ++csv_blocks; in_csv = 1;
+            continue;
+        }
+        if (!strcmp(line, "FRAME_CSV_V1_END")) {
+            if (!in_csv || !have_header)
                 failed = 1;
+            in_csv = 0; ++csv_ended;
+            continue;
+        }
+        if (in_csv) {
+            if (!have_header) {
+                if (strcmp(line, "frame_seq,release_ns,sample_ns,publish_ns,consume_start_ns,consume_finish_ns,payload_bytes,crc32,status,drop_reason"))
+                    failed = 1;
+                have_header = 1;
+                continue;
+            }
+            unsigned seq, bytes;
+            uint64_t release, sample, publish, consume_start, finish;
+            uint32_t crc;
+            int end = 0;
+            if (sscanf(line, "%u,%" SCNu64 ",%" SCNu64 ",NA,NA,NA,%u,NA,dropped,full%n",
+                       &seq, &release, &sample, &bytes, &end) == 4 && end && !line[end]) {
+                ++dropped_rows;
+            } else {
+                end = 0;
+                if (sscanf(line, "%u,%" SCNu64 ",%" SCNu64 ",%" SCNu64 ",%" SCNu64 ",%" SCNu64
+                    ",%u,%" SCNu32 ",consumed,NA%n", &seq, &release, &sample, &publish,
+                    &consume_start, &finish, &bytes, &crc, &end) != 8 || !end || line[end]) {
+                    failed = 1;
+                    continue;
+                }
+                if (publish < sample || consume_start < publish || finish < consume_start || finish >= deadline_ns)
+                    failed = 1;
+                unsigned char payload[WL_PAYLOAD_BYTES];
+                for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i)
+                    payload[i] = wl_payload_byte(seq, i);
+                if (crc != wl_crc32(payload, WL_PAYLOAD_BYTES))
+                    failed = 1;
+                ++consumed_rows;
+            }
+            if (seq != frame_rows || bytes != WL_PAYLOAD_BYTES || release != epoch + (uint64_t)seq * UINT64_C(1000000) ||
+                sample < release || sample >= deadline_ns)
+                failed = 1;
+            ++frame_rows;
         }
         if (!strncmp(line, "RUNNER_CHILD ", 13)) {
             char role[24];
@@ -160,7 +215,9 @@ static int check_runner(const char *mode, int success)
         child_pids[0] == child_pids[1])
         failed = 1;
     if (success) {
-        if (strcmp(outcome, "ok") || published != WL_FRAMES || ack != WL_FRAMES)
+        if (strcmp(outcome, "ok") || !published || published != ack || planned != WL_FRAMES ||
+            published + dropped != planned || frame_rows != planned || consumed_rows != published ||
+            dropped_rows != dropped || csv_blocks != 1 || csv_ended != 1 || in_csv)
             failed = 1;
         for (unsigned i = 0; i < 2; ++i)
             if (!ready[i] || ready[i] >= epoch || epoch - ready[i] < WL_START_MARGIN_NS || start[i] < epoch)
@@ -168,20 +225,26 @@ static int check_runner(const char *mode, int success)
     } else if (strcmp(outcome, "failed")) {
         failed = 1;
     }
-    if (mode && !strcmp(mode, "bad-payload") && (published != 1 || ack != 0))
+    if (mode && !strcmp(mode, "bad-payload") && (published < 1 || ack != 0))
         failed = 1;
     return failed;
 }
 
+int ring_contract_tests(void);
+
 int runner_contract_tests(void)
 {
+    if (ring_contract_tests()) {
+        puts("CONTROLLER_TEST_FAILED: ring contract");
+        return 1;
+    }
     const char *modes[] = {NULL, "delayed-ready", "missing-exec", "early-exit",
-                           "go-closed", "no-ready", "go-stall", "bad-payload", "invalid"};
+                           "go-closed", "no-ready", "go-stall", "bad-payload", "invalid", "slow", "wrap"};
     for (unsigned i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i) {
         const char *name = modes[i] ? modes[i] : "normal";
         printf("RUNNER_CASE_BEGIN %s\n", name);
         fflush(stdout);
-        if (check_runner(modes[i], i < 2)) {
+        if (check_runner(modes[i], i < 2 || i >= 9)) {
             printf("CONTROLLER_TEST_FAILED: runner contract %s\n", name);
             return 1;
         }

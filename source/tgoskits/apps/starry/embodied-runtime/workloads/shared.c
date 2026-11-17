@@ -16,7 +16,13 @@ int wl_config_valid(const struct wl_config *config)
     if (!config->frames || config->frames > WL_MAX_FRAMES || config->slots < 2 ||
         config->slots > WL_MAX_SLOTS || (config->slots & (config->slots - 1u)) ||
         !config->period_ns || config->period_ns > UINT64_C(1000000000) ||
-        config->consumer_delay_ns > UINT64_C(1000000000)) {
+        config->consumer_delay_ns > UINT64_C(1000000000) || config->transport > 1 ||
+        config->controller_enabled > 1 || config->background_enabled > 1 ||
+        (config->background_enabled && (config->background_memory_bytes > WL_BACKGROUND_MAX_BYTES ||
+         !config->background_work_ns || config->background_work_ns > UINT64_C(10000000) ||
+         config->background_work_ns > config->background_period_ns ||
+         config->background_period_ns > UINT64_C(1000000000) ||
+         !config->background_cycles || config->background_cycles > 1000))) {
         errno = EINVAL;
         return -1;
     }
@@ -35,10 +41,13 @@ int wl_shared_init(struct wl_shared *shared, const struct wl_config *config, uin
     atomic_init(&shared->epoch_ns, 0);
     atomic_init(&shared->published, config->cursor_start);
     atomic_init(&shared->ack, config->cursor_start);
+    atomic_init(&shared->stop_background, 0);
+    atomic_init(&shared->pipe_write_bytes, 0);
+    atomic_init(&shared->pipe_read_bytes, 0);
     atomic_init(&shared->producer_done, 0);
     atomic_init(&shared->attempted, 0);
     atomic_init(&shared->dropped_full, 0);
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
         atomic_init(&shared->ready_ns[i], 0);
         atomic_init(&shared->start_ns[i], 0);
     }
@@ -135,12 +144,12 @@ static int parse_fd(const char *text)
 
 int wl_peer_open(struct wl_peer *peer, int argc, char **argv, unsigned role)
 {
-    if (argc != 4 || role > 1) {
+    if ((argc != 4 && argc != 5) || role >= WL_MAX_PEERS) {
         errno = EINVAL;
         return -1;
     }
-    int fds[3];
-    for (unsigned i = 0; i < 3; ++i) {
+    int fds[4];
+    for (unsigned i = 0; i < (unsigned)argc - 1; ++i) {
         fds[i] = parse_fd(argv[i + 1]);
         int flags = fds[i] < 0 ? -1 : fcntl(fds[i], F_GETFD);
         if (flags < 0 || (flags & FD_CLOEXEC)) {
@@ -172,7 +181,12 @@ int wl_peer_open(struct wl_peer *peer, int argc, char **argv, unsigned role)
         errno = EPROTO;
         return -1;
     }
-    *peer = (struct wl_peer){shared, fds[0], fds[1], fds[2], role};
+    if ((shared->config.transport && role < 2) != (argc == 5)) {
+        munmap(shared, sizeof(*shared));
+        errno = EINVAL;
+        return -1;
+    }
+    *peer = (struct wl_peer){shared, fds[0], fds[1], fds[2], role, argc == 5 ? fds[3] : -1};
     return 0;
 }
 
@@ -231,6 +245,8 @@ int wl_peer_start(struct wl_peer *peer)
 int wl_peer_close(struct wl_peer *peer)
 {
     int status = munmap(peer->shared, sizeof(*peer->shared));
+    if (peer->data_fd >= 0 && close(peer->data_fd))
+        status = -1;
     if (close(peer->memory_fd))
         status = -1;
     if (peer->ready_fd >= 0)

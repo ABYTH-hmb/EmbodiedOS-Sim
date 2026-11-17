@@ -9,7 +9,9 @@ import sys
 
 RUNNER_INPUTS = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c",
                  "workloads/ring.h", "workloads/ring.c", "workloads/sensor_stream.c",
-                 "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
+                 "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c",
+                 "workloads/cpu_work.h", "workloads/cpu_work.c", "workloads/transport.h", "workloads/transport.c",
+                 "workloads/wl-background.c", "workloads/wl-controller.c")
 
 
 def runner_identity(app):
@@ -40,7 +42,7 @@ def main():
     print("CONTROLLER_INPUTS_SHA256 " + value.strip(), flush=True)
     if args.prepare_only:
         return 0
-    source_sha = hashlib.sha256((app / "workloads/wl-controller.c").read_bytes()).hexdigest()
+    source_sha = runner_identity(app)
     log = args.log or workspace.parents[1] / "build/logs/controller-guest.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     command = ["cargo", "xtask", "starry", "test", "qemu", "--arch", "riscv64",

@@ -85,10 +85,18 @@ python3 source/tgoskits/apps/starry/embodied-runtime/telemetry/csv_v1.py \
 
 执行前将SPSC_SOURCE_SHA设为本轮RUNNER_GUEST_SOURCE_VERIFIED的64位哈希。也可用Python调用tests/run_guest.py的runner_identity计算当前构建输入身份；导出旧运行应使用该运行已记录的期望身份，不混用当前源码。若log只包含一次host运行则省略--case，environment写linux-host。
 
-导出前核对schema版本、期望源码身份、成功标记、两个成功回收子进程、完整表头、精确行数、连续frame_seq、uint范围、时间网格/顺序、CRC、NA和计数；失败时非零退出，语义校验失败不创建输出目录。调用者仍须检查实际执行命令退出码，日志文本不是可信执行认证。
+导出前核对schema版本、期望源码身份、成功标记、全部已启用角色的成功回收子进程、完整表头、精确行数、连续frame_seq、uint范围、时间网格/顺序、CRC、NA和计数；失败时非零退出，语义校验失败不创建输出目录。调用者仍须检查实际执行命令退出码，日志文本不是可信执行认证。
 
 输出frames.csv与manifest.json。manifest包含schema/kind/run_id/environment、clock_domain/time_unit、源码SHA、epoch/deadline、frames/planned/slots/period/consumer_delay/cursor_start/payload_bytes、published/consumed/dropped_full/drop_denominator、CRC算法，以及原始日志和frames.csv的SHA256。完整QEMU参数/工具版本/guest配置另由外层实验manifest保存并关联，不凭environment标签推测硬件配置。
 
 ## 7. 交接状态
 
 lcr可以承诺按本文件持续输出v1；xmj需要确认列解析、NA、分母、run_id关联和job/帧两表关系，并用真实交付样本试解析。确认前不得把局部冻结表述为团队共同冻结。后续变更保留原始数据及schema身份，不静默重写旧样本。
+
+## 8. Background/pipe元数据扩展（2026-11-17）
+
+八列job表和十列frame表保持v1。CONFIG新增transport=shm|pipe、controller_enabled/background_enabled，child集合按已启用角色验证；四负载仍共用epoch，Controller未消费摘要。新校验器兼容旧shm元数据缺省值，但旧校验器可能拒绝新四负载日志，不把元数据扩展伪装成旧校验器无条件兼容。
+
+pipe_write_bytes/read_bytes分别为272*published，copied_payload_bytes为两个用户/pipe边界的payload计数2*256*published；这些是边界传输字节，不是内核内部所有复制的实测。shm三项为0。pipe模式仍使用SPSC控制相同逻辑容量与共享记录，payload走真实管道。
+
+manifest增加transport/copy字节、可选Background配置/实际周期/CPU总量/stop信息和controller_enabled。Background工作集上限32MiB仅限制本程序一次请求的工作集，不代表RSS/内核quota。source_sha256现为覆盖全部生产源和CMake的组合构建身份；run-id和源码版本必须一并保存，不把旧单文件哈希当新组合身份。

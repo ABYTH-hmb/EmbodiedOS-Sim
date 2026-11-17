@@ -12,7 +12,7 @@ int ring_contract_tests(void)
         return 1;
     const uint64_t origins[] = {0, UINT64_MAX - 3};
     for (unsigned test = 0; test < 2; ++test) {
-        struct wl_config config = {32, 4, 1000000, 0, origins[test]};
+        struct wl_config config = {.frames=32, .slots=4, .period_ns=1000000, .cursor_start=origins[test]};
         CHECK(wl_shared_init(s, &config, UINT64_MAX) == 0);
         struct wl_slot *slot;
         uint64_t position;
@@ -54,7 +54,7 @@ int ring_contract_tests(void)
         }
     }
     CHECK(wl_crc32("123456789", 9) == UINT32_C(0xcbf43926));
-    struct wl_config invalid = {32, 3, 1000000, 0, 0};
+    struct wl_config invalid = {.frames=32, .slots=3, .period_ns=1000000};
     CHECK(wl_shared_init(s, &invalid, UINT64_MAX) == -1);
     free(s);
     puts("SPSC_RING_CONTRACT_PASSED");

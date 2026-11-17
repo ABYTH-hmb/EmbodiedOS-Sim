@@ -1,4 +1,5 @@
 #include "ring.h"
+#include "transport.h"
 #include <errno.h>
 
 int wl_sensor_run(struct wl_peer *peer)
@@ -22,10 +23,17 @@ int wl_sensor_run(struct wl_peer *peer)
             frame->disposition = 2;
             atomic_fetch_add_explicit(&s->dropped_full, 1, memory_order_relaxed);
         } else {
+            struct wl_packet packet = {.frame_seq = seq, .payload_bytes = WL_PAYLOAD_BYTES};
+            unsigned char *payload = s->config.transport ? packet.payload : slot->payload;
             slot->frame_seq = seq;
             for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i)
-                slot->payload[i] = wl_payload_byte(seq, i);
-            slot->crc32 = wl_crc32(slot->payload, WL_PAYLOAD_BYTES);
+                payload[i] = wl_payload_byte(seq, i);
+            slot->crc32 = wl_crc32(payload, WL_PAYLOAD_BYTES);
+            if (s->config.transport) {
+                packet.crc32 = slot->crc32;
+                if (wl_pipe_transfer(peer, &packet, 1))
+                    return -1;
+            }
             frame->crc32 = slot->crc32;
             frame->publish_ns = wl_now();
             if (!frame->publish_ns)

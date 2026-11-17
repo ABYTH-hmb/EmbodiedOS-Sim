@@ -126,14 +126,16 @@ print('RUNNER_CONFIG source_sha256=' + os.environ['FIXTURE_RUNNER_SHA'])
 sys.exit(int(os.environ['FIXTURE_EXIT']))
 """)
             cargo.chmod(0o755)
-            for name in ("shared.h", "shared.c", "ring.h", "ring.c", "sensor_stream.c", "wl-runner.c", "wl-sensor.c", "wl-perception.c"):
+            for name in ("shared.h", "shared.c", "ring.h", "ring.c", "sensor_stream.c", "wl-runner.c", "wl-sensor.c", "wl-perception.c", "cpu_work.h", "cpu_work.c", "transport.h", "transport.c", "wl-background.c"):
                 (app / "workloads" / name).write_text("fixture peer input\n")
             names = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c", "workloads/ring.h", "workloads/ring.c",
-                     "workloads/sensor_stream.c", "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c")
+                     "workloads/sensor_stream.c", "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c",
+                     "workloads/cpu_work.h", "workloads/cpu_work.c", "workloads/transport.h", "workloads/transport.c",
+                     "workloads/wl-background.c", "workloads/wl-controller.c")
             identity = "".join(name + ":" + hashlib.sha256((app / name).read_bytes()).hexdigest() + "\n"
                                for name in names)
             runner_sha = hashlib.sha256(identity.encode()).hexdigest()
-            expected = hashlib.sha256(source.read_bytes()).hexdigest()
+            expected = runner_sha
             env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"],
                        EXPECTED_WORKSPACE=str(workspace), FIXTURE_SHA=expected, FIXTURE_RUNNER_SHA=runner_sha, FIXTURE_EXIT="0")
             log = workspace / "run.log"

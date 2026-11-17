@@ -163,6 +163,22 @@ int main(void)
         return 1;
     }
     puts("CONTROLLER_CASE_PASSED overload");
+    char *calibration[] = {"/usr/bin/wl-controller", "--jobs", "32", "--period-ns", "20000000", "--work-ns", "5000000", NULL};
+    const struct expectation calibration_expected = {32, UINT64_C(20000000), UINT64_C(5000000), 0};
+    puts("CONTROLLER_CASE_BEGIN calibration-5ms");
+    if (check_run(calibration, &calibration_expected)) {
+        puts("CONTROLLER_TEST_FAILED: CPU calibration probe");
+        return 1;
+    }
+    puts("CONTROLLER_CASE_PASSED calibration-5ms");
+    char *coarse_calibration[] = {"/usr/bin/wl-controller", "--jobs", "32", "--period-ns", "50000000", "--work-ns", "20000000", NULL};
+    const struct expectation coarse_expected = {32, UINT64_C(50000000), UINT64_C(20000000), 0};
+    puts("CONTROLLER_CASE_BEGIN calibration-20ms");
+    if (check_run(coarse_calibration, &coarse_expected)) {
+        puts("CONTROLLER_TEST_FAILED: scaled CPU calibration probe");
+        return 1;
+    }
+    puts("CONTROLLER_CASE_PASSED calibration-20ms");
     if (check_run(invalid, NULL)) {
         puts("CONTROLLER_TEST_FAILED: invalid arguments must fail before sampling");
         return 1;

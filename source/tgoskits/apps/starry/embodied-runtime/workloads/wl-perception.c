@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "ring.h"
+#include "transport.h"
 #include <errno.h>
 #include <stdio.h>
 
@@ -46,17 +47,28 @@ static int consume(struct wl_peer *peer)
             return -1;
         }
         frame->consume_start_ns = now;
+        struct wl_packet packet;
+        const unsigned char *payload = slot->payload;
+        if (s->config.transport) {
+            if (wl_pipe_transfer(peer, &packet, 0))
+                return -1;
+            if (packet.frame_seq != seq || packet.payload_bytes != WL_PAYLOAD_BYTES || packet.crc32 != slot->crc32) {
+                errno = EPROTO;
+                return -1;
+            }
+            payload = packet.payload;
+        }
         if (s->config.consumer_delay_ns &&
             wl_sleep_until(now + s->config.consumer_delay_ns, s->deadline_ns))
             return -1;
         /* The slot remains borrowed during processing; validate before releasing. */
         for (unsigned i = 0; i < WL_PAYLOAD_BYTES; ++i) {
-            if (slot->payload[i] != wl_payload_byte((unsigned)seq, i)) {
+            if (payload[i] != wl_payload_byte((unsigned)seq, i)) {
                 errno = EBADMSG;
                 return -1;
             }
         }
-        if (slot->crc32 != wl_crc32(slot->payload, WL_PAYLOAD_BYTES) ||
+        if (slot->crc32 != wl_crc32(payload, WL_PAYLOAD_BYTES) ||
             slot->crc32 != frame->crc32) {
             errno = EBADMSG;
             return -1;

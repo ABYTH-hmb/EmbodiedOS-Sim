@@ -40,21 +40,38 @@ static int check_runner(const char *mode, int success)
         snprintf(fd_text, sizeof(fd_text), "%d", sentinel);
         if (setenv("WL_TEST_CLOSED_FD", fd_text, 1) ||
             setenv("WL_TEST_REAL_SENSOR", "/usr/bin/wl-sensor", 1) ||
-            setenv("WL_TEST_PEER_MODE", mode ? mode : "", 1))
+            setenv("WL_TEST_PEER_MODE", mode && !strcmp(mode, "background-timeout") ? "go-stall" : mode ? mode : "", 1))
             _exit(121);
-        int stream_case = mode && (!strcmp(mode, "slow") || !strcmp(mode, "wrap"));
+        int loaded = mode && !strncmp(mode, "loaded-", 7);
+        int pipe_mode = mode && (!strcmp(mode, "pipe") || !strcmp(mode, "pipe-slow") || !strcmp(mode, "loaded-pipe"));
+        int stream_case = mode && (!strcmp(mode, "slow") || !strcmp(mode, "wrap") || loaded || pipe_mode);
         const char *sensor = mode && !stream_case ? "/usr/bin/runner-peer-fixture" : "/usr/bin/wl-sensor";
         if (mode && !strcmp(mode, "missing-exec"))
             sensor = "/usr/bin/wl-intentionally-absent";
-        char *args[] = {"/usr/bin/wl-runner", "--sensor", (char *)sensor,
-                        "--perception", "/usr/bin/wl-perception", "--timeout-ms", "1000", NULL, NULL, NULL, NULL, NULL};
-        if (stream_case) {
-            args[7] = !strcmp(mode, "slow") ? "--consumer-delay-ns" : "--cursor-start";
-            args[8] = !strcmp(mode, "slow") ? "10000000" : "18446744073709551612";
+        char *args[32] = {"/usr/bin/wl-runner", "--sensor", (char *)sensor,
+                        "--perception", "/usr/bin/wl-perception", "--timeout-ms", "1000"};
+        unsigned count = 7;
+        if (mode && (!strcmp(mode, "slow") || !strcmp(mode, "pipe-slow"))) {
+            args[count++] = "--consumer-delay-ns"; args[count++] = "10000000";
         }
-        if (mode && !strcmp(mode, "invalid")) {
+        if (mode && !strcmp(mode, "wrap")) {
+            args[count++] = "--cursor-start"; args[count++] = "18446744073709551612";
+        }
+        if (pipe_mode) {
+            args[count++] = "--transport"; args[count++] = "pipe";
+        }
+        if (loaded) {
+            args[6] = "3000";
+            args[count++] = "--controller"; args[count++] = "/usr/bin/wl-controller";
+            args[count++] = "--background"; args[count++] = "/usr/bin/wl-background";
+        }
+        if (mode && !strcmp(mode, "background-timeout")) {
+            args[6] = "300";
+            args[count++] = "--background"; args[count++] = "/usr/bin/wl-background";
+        }
+        if (mode && !strcmp(mode, "invalid"))
             args[6] = "0";
-        }
+        args[count] = NULL;
         execv(args[0], args);
         _exit(127);
     }
@@ -64,7 +81,7 @@ static int check_runner(const char *mode, int success)
         close(output[0]);
         return 1;
     }
-    char text[8192];
+    char text[65536];
     size_t used = 0;
     uint64_t deadline = test_now() + UINT64_C(5000000000);
     int failed = 0, eof = 0, status = 0, reaped = 0;
@@ -124,8 +141,8 @@ static int check_runner(const char *mode, int success)
     uint64_t epoch = 0;
     char outcome[16] = {0};
     unsigned summaries = 0, child_count = 0;
-    long child_pids[2] = {0};
-    uint64_t ready[2] = {0}, start[2] = {0};
+    long child_pids[WL_MAX_PEERS] = {0};
+    uint64_t ready[WL_MAX_PEERS] = {0}, start[WL_MAX_PEERS] = {0};
     const char *summary = strstr(text, "RUNNER_SUMMARY ");
     if (!summary || sscanf(summary, "RUNNER_SUMMARY result=%15s spawned=%u reaped=%u published=%" SCNu64
         " ack=%" SCNu64 " epoch_ns=%" SCNu64 " planned=%u dropped_full=%u deadline_ns=%" SCNu64,
@@ -190,7 +207,7 @@ static int check_runner(const char *mode, int success)
             uint64_t ready_ns, start_ns;
             if (sscanf(line, "RUNNER_CHILD role=%23s pid=%ld reaped=%d exit=%d signal=%d ready_ns=%" SCNu64
                        " start_ns=%" SCNu64, role, &child_pid, &child_reaped, &exit_code, &sig,
-                       &ready_ns, &start_ns) != 7 || child_count >= 2) {
+                       &ready_ns, &start_ns) != 7 || child_count >= WL_MAX_PEERS) {
                 failed = 1;
                 continue;
             }
@@ -200,7 +217,7 @@ static int check_runner(const char *mode, int success)
             if (mode && !strcmp(mode, "bad-payload") && !strcmp(role, "perception") &&
                 (exit_code != 1 || sig != 0))
                 failed = 1;
-            if (mode && (!strcmp(mode, "no-ready") || !strcmp(mode, "go-stall")) &&
+            if (mode && (!strcmp(mode, "no-ready") || !strcmp(mode, "go-stall") || !strcmp(mode, "background-timeout")) &&
                 !strcmp(role, "sensor") && sig != SIGKILL)
                 failed = 1;
             if (kill((pid_t)child_pid, 0) == 0 || errno != ESRCH)
@@ -211,15 +228,16 @@ static int check_runner(const char *mode, int success)
             ++child_count;
         }
     }
-    if (summaries != 1 || spawned != 2 || reaped_count != 2 || child_count != 2 ||
-        child_pids[0] == child_pids[1])
+    unsigned expected_children = mode && !strncmp(mode, "loaded-", 7) ? 4 :
+                                 mode && !strcmp(mode, "background-timeout") ? 3 : 2;
+    if (summaries != 1 || spawned != expected_children || reaped_count != expected_children || child_count != expected_children)
         failed = 1;
     if (success) {
         if (strcmp(outcome, "ok") || !published || published != ack || planned != WL_FRAMES ||
             published + dropped != planned || frame_rows != planned || consumed_rows != published ||
             dropped_rows != dropped || csv_blocks != 1 || csv_ended != 1 || in_csv)
             failed = 1;
-        for (unsigned i = 0; i < 2; ++i)
+        for (unsigned i = 0; i < expected_children; ++i)
             if (!ready[i] || ready[i] >= epoch || epoch - ready[i] < WL_START_MARGIN_NS || start[i] < epoch)
                 failed = 1;
     } else if (strcmp(outcome, "failed")) {
@@ -227,9 +245,15 @@ static int check_runner(const char *mode, int success)
     }
     if (mode && !strcmp(mode, "bad-payload") && (published < 1 || ack != 0))
         failed = 1;
+    for (unsigned i = 0; i < child_count; ++i)
+        for (unsigned j = 0; j < i; ++j)
+            if (child_pids[i] == child_pids[j])
+                failed = 1;
     return failed;
 }
 
+int loads_contract_tests(void);
+int background_guest_contract(void);
 int ring_contract_tests(void);
 
 int runner_contract_tests(void)
@@ -238,13 +262,17 @@ int runner_contract_tests(void)
         puts("CONTROLLER_TEST_FAILED: ring contract");
         return 1;
     }
+    if (loads_contract_tests() || background_guest_contract()) {
+        puts("CONTROLLER_TEST_FAILED: load boundaries");
+        return 1;
+    }
     const char *modes[] = {NULL, "delayed-ready", "missing-exec", "early-exit",
-                           "go-closed", "no-ready", "go-stall", "bad-payload", "invalid", "slow", "wrap"};
+                           "go-closed", "no-ready", "go-stall", "bad-payload", "invalid", "slow", "wrap", "pipe", "pipe-slow", "loaded-shm", "loaded-pipe", "background-timeout"};
     for (unsigned i = 0; i < sizeof(modes) / sizeof(modes[0]); ++i) {
         const char *name = modes[i] ? modes[i] : "normal";
         printf("RUNNER_CASE_BEGIN %s\n", name);
         fflush(stdout);
-        if (check_runner(modes[i], i < 2 || i >= 9)) {
+        if (check_runner(modes[i], i < 2 || (i >= 9 && strcmp(name, "background-timeout")))) {
             printf("CONTROLLER_TEST_FAILED: runner contract %s\n", name);
             return 1;
         }

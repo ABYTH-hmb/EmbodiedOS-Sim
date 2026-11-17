@@ -4,7 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WL_MAGIC UINT32_C(0x574c3032)
+#define WL_MAGIC UINT32_C(0x574c3033)
+#define WL_MAX_PEERS 4u
+#define WL_BACKGROUND_MAX_BYTES UINT64_C(33554432)
 #define WL_FRAMES 32u
 #define WL_MAX_FRAMES 256u
 #define WL_MAX_SLOTS 16u
@@ -17,6 +19,10 @@ struct wl_config {
     uint64_t period_ns;
     uint64_t consumer_delay_ns;
     uint64_t cursor_start;
+    unsigned transport; /* 0 shared payload, 1 pipe payload. */
+    unsigned controller_enabled, background_enabled;
+    uint64_t background_memory_bytes, background_work_ns, background_period_ns;
+    unsigned background_cycles;
 };
 
 struct wl_slot {
@@ -41,10 +47,12 @@ struct wl_shared {
     struct wl_config config;
     uint64_t deadline_ns;
     _Atomic uint64_t epoch_ns;
-    _Atomic uint64_t ready_ns[2];
-    _Atomic uint64_t start_ns[2];
+    _Atomic uint64_t ready_ns[WL_MAX_PEERS];
+    _Atomic uint64_t start_ns[WL_MAX_PEERS];
     _Atomic uint64_t published;
     _Atomic uint64_t ack;
+    _Atomic unsigned stop_background;
+    _Atomic uint64_t pipe_write_bytes, pipe_read_bytes;
     _Atomic unsigned producer_done;
     _Atomic unsigned attempted;
     _Atomic unsigned dropped_full;
@@ -58,6 +66,7 @@ struct wl_peer {
     int ready_fd;
     int go_fd;
     unsigned role;
+    int data_fd;
 };
 
 int wl_config_valid(const struct wl_config *config);

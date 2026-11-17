@@ -8,7 +8,8 @@ add_subdirectory("${TGOSKITS_ROOT}/apps/starry/embodied-runtime"
                  "${CMAKE_CURRENT_BINARY_DIR}/runtime")
 add_executable(embodied-controller-test src/main.c
     "${TGOSKITS_ROOT}/apps/starry/embodied-runtime/tests/runner_contract.c"
-    "${TGOSKITS_ROOT}/apps/starry/embodied-runtime/tests/ring_contract.c")
+    "${TGOSKITS_ROOT}/apps/starry/embodied-runtime/tests/ring_contract.c"
+    "${TGOSKITS_ROOT}/apps/starry/embodied-runtime/tests/loads_contract.c")
 target_link_libraries(embodied-controller-test PRIVATE wl-shared)
 target_include_directories(embodied-controller-test PRIVATE
     "${TGOSKITS_ROOT}/apps/starry/embodied-runtime/workloads")

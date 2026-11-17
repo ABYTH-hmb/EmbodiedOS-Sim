@@ -117,6 +117,45 @@ build/controller-host/wl-runner --sensor "$PWD/build/controller-host/wl-sensor" 
 
 [CSV v1规范](telemetry/CSV_V1.md)固定Controller八列与独立frame十列、NA、CRC、时钟域和分母。状态是lcr本地冻结，xmj尚未确认；未改xmj所有的tools/analyze。`telemetry/csv_v1.py`严格验证完整成功日志，按指定期望源码身份导出frames.csv和manifest.json；详见规范命令。日志原文、CSV、manifest均应保留，原始实验CSV不进git。
 
-构建身份覆盖runner、peer、共享协议、ring和生产流实现；缓存指纹额外覆盖telemetry Python。旧版WL01不可与WL02混用。当前不包含内核quota、代际句柄、job lease或异步AI。
+构建身份覆盖runner、peer、共享协议、ring和生产流实现；缓存指纹额外覆盖telemetry Python。旧版WL01不可与WL02混用。当前不包含内核quota、代际句柄、job lease或异步AI。Background与pipe模式见下文。
 
 本机旧头文件缺少SYS_close_range宏，对已使用的x86_64/RISC-V64沿用Linux v6.12编号436及CLOEXEC=1<<2；已有StarryOS入口不变。父忽略SIGPIPE以清理GO/EPIPE，子exec前恢复默认策略。
+
+## Background、pipe与CPU校准（2026-11-17）
+
+私有共享布局已升级WL03，统一重建全部程序。原两进程shm模式保留，增加可选Controller和Background；角色为sensor/perception/controller/background，共2..4个child加父runner。Controller使用共同epoch，继续输出原八列CPU样本；它仍未读取perception摘要。
+
+### 可选参数
+
+- `--transport shm|pipe`：默认shm。pipe把272字节packet（16字节seq/CRC/长度及256字节payload）实际写入/读出O_NONBLOCK管道；共享槽只保留同N的准入/metadata，pipe模式不写共享payload。
+- `--controller PATH`：加入周期Controller，默认100次、T=D=10ms、目标CPU1ms，按原skip规则记录。
+- `--background PATH`：加入Background，默认固定1MiB工作集、work1ms/period10ms、至多1000周期；前台完成后主动停止。
+- `--background-memory-bytes 0..33554432`、`--background-work-ns 1..10000000`、`--background-period-ns 1..1000000000`：仅在启用Background时使用，work必须<=period。
+
+已安装这些程序的guest示例：
+
+```sh
+wl-runner --transport pipe
+wl-runner --transport shm --controller /usr/bin/wl-controller --background /usr/bin/wl-background
+wl-runner --transport pipe --controller /usr/bin/wl-controller --background /usr/bin/wl-background --background-memory-bytes 1048576
+wl-background --cycles 8 --memory-bytes 1048576 --work-ns 100000 --period-ns 1000000
+```
+
+Background独立运行可选cycles=1..1000及timeout-ms=100..30000，默认32周期/3000ms。SIGTERM/SIGINT只设停止标志，工作和等待边界检查，正常释放固定工作集再退出。peer模式共用runner的stop/deadline；前台结束后stop，异常仍TERM→KILL→WNOHANG回收。单线程周期CPU目标、固定工作集和有限运行属于用户态边界，不是内核强制CPU配额、RSS/地址空间上限或锁页保证。CPU检查有粒度超调；总CPU还包含初始化/打印等额外开销。
+
+shm和pipe沿用同N的SPSC准入、帧内容、CRC、满丢新帧、有限排空和CSV v1列。pipe helper处理短读写/EINTR/EAGAIN/EOF/期限，完整packet写入后才发布槽描述。它是“pipe数据复制+共享metadata”的对照，不是取消全部共享元数据的纯pipe程序。
+
+SUMMARY增加pipe_write_bytes、pipe_read_bytes，各为完整成功帧272*N；copied_payload_bytes按write/read两个用户/pipe边界合计512*N，只计payload，不是内核所有memcpy次数/字节的实测。shm这些计数为0，不据此声称端到端零拷贝。
+
+CPU工作抽到cpu_work.c供Controller与Background复用，按CLOCK_THREAD_CPUTIME_ID控制，小块检查减少末端粒度；独立墙钟watchdog拒绝CPU时钟无进展，不用sleep冒充CPU。CPU采样/系统调用本身算入测得CPU工作；不能将目标参数视为精确WCET。
+
+校准工具telemetry/cpu_calibration.py读取真实Controller CSV，校验配置、seq/skip/尾部到期/late/汇总/源码身份，输出误差分布。误差为abs(exec-target)/target，默认10%（100000ppm），默认测量模式不把超差变成无效数据；--require-all在任何已执行样本超差时返回3并保留报告。缺失/不合法样本返回1，不生成校准通过。
+
+主机新增检查：
+
+```bash
+cmake --build build/controller-host --target all runner-peer-fixture ring-contract-test loads-contract-test
+python3 source/tgoskits/apps/starry/embodied-runtime/tests/test_loads.py --build build/controller-host -v
+```
+
+CSV v1列不变；元数据新增transport、可选角色与Background摘要，需使用更新的csv_v1.py。旧校验器可能拒绝新四负载日志；旧v1帧表仍可由新校验器读取。源码身份现统一覆盖全部生产源码与CMake，Controller不再只哈希入口C文件。给xmj的旧列约定保留，新增元数据与计数字段需另行对齐，不声称团队已确认。

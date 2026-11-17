@@ -1,4 +1,6 @@
 #define _GNU_SOURCE
+#include "shared.h"
+#include "cpu_work.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <sched.h>
@@ -129,36 +131,28 @@ static int sleep_until(uint64_t release_ns)
     return 0;
 }
 
-static int cpu_work(uint64_t work_ns, uint64_t *elapsed_ns, uint64_t *checksum)
+static int cpu_work(uint64_t work_ns, uint64_t deadline, uint64_t *elapsed_ns, uint64_t *checksum)
 {
-    uint64_t begin_cpu, begin_wall, end_cpu, wall;
-    if (read_ns(CLOCK_THREAD_CPUTIME_ID, &begin_cpu) != 0 ||
-        read_ns(CLOCK_MONOTONIC, &begin_wall) != 0)
+    struct wl_cpu_budget budget = {.target_ns = work_ns, .deadline_ns = deadline};
+    struct wl_cpu_result result = {0, *checksum};
+    if (wl_run_cpu(&budget, &result) != 0) {
+        perror("wl-controller: CPU work");
         return -1;
-    volatile uint64_t state = *checksum;
-    do {
-        for (unsigned i = 0; i < 256; ++i)
-            state = state * UINT64_C(6364136223846793005) + UINT64_C(1);
-        if (read_ns(CLOCK_THREAD_CPUTIME_ID, &end_cpu) != 0 ||
-            read_ns(CLOCK_MONOTONIC, &wall) != 0)
-            return -1;
-        if (end_cpu < begin_cpu || wall < begin_wall) {
-            fprintf(stderr, "wl-controller: clock moved backwards\n");
-            return -1;
-        }
-        /* Bound a successful-but-stalled CPU clock; never substitute wall time. */
-        if (wall - begin_wall > work_ns * UINT64_C(100) + NS_PER_SECOND) {
-            fprintf(stderr, "wl-controller: CPU clock progress watchdog expired\n");
-            return -1;
-        }
-    } while (end_cpu - begin_cpu < work_ns);
-    *elapsed_ns = end_cpu - begin_cpu;
-    *checksum = state;
+    }
+    *elapsed_ns = result.elapsed_ns;
+    *checksum = result.checksum;
     return 0;
 }
 
 int main(int argc, char **argv)
 {
+    struct wl_peer peer;
+    char *peer_args[4];
+    int peer_mode = argc >= 5 && strcmp(argv[1], "--peer") == 0;
+    if (peer_mode) {
+        peer_args[0] = argv[0]; peer_args[1] = argv[2]; peer_args[2] = argv[3]; peer_args[3] = argv[4];
+        argc -= 4; argv += 4; argv[0] = peer_args[0];
+    }
     struct config config = {100, UINT64_C(10000000), UINT64_C(1000000)};
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         usage(stdout);
@@ -191,7 +185,15 @@ int main(int argc, char **argv)
         fprintf(stderr, "wl-controller: sample allocation: %s\n", strerror(errno));
         return 2;
     }
-    uint64_t epoch = now + START_DELAY_NS;
+    uint64_t epoch = now + START_DELAY_NS, deadline = 0;
+    if (peer_mode) {
+        if (wl_peer_open(&peer, 4, peer_args, 2) || wl_peer_start(&peer)) {
+            free(samples);
+            return 2;
+        }
+        epoch = atomic_load_explicit(&peer.shared->epoch_ns, memory_order_acquire);
+        deadline = peer.shared->deadline_ns;
+    }
     uint64_t count = 0, skipped = 0, late = 0, cpu_total = 0, checksum = 1;
     uint64_t k = 0;
     while (k < config.jobs) {
@@ -200,7 +202,7 @@ int main(int argc, char **argv)
         sample->release_ns = epoch + k * config.period_ns;
         if (sleep_until(sample->release_ns) != 0 ||
             read_ns(CLOCK_MONOTONIC, &sample->start_ns) != 0 ||
-            cpu_work(config.work_ns, &sample->exec_ns, &checksum) != 0 ||
+            cpu_work(config.work_ns, deadline, &sample->exec_ns, &checksum) != 0 ||
             read_ns(CLOCK_MONOTONIC, &sample->finish_ns) != 0) {
             free(samples);
             return 2;
@@ -242,6 +244,8 @@ int main(int argc, char **argv)
            " skipped=%" PRIu64 " late=%" PRIu64 " cpu_total_ns=%" PRIu64
            " checksum=%" PRIu64 "\n", config.jobs, count, skipped, late, cpu_total, checksum);
     free(samples);
+    if (peer_mode && wl_peer_close(&peer))
+        return 2;
     if (fflush(stdout) != 0) {
         fprintf(stderr, "wl-controller: output: %s\n", strerror(errno));
         return 2;

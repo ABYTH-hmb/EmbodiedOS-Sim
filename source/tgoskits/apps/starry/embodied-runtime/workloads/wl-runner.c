@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "ring.h"
+#include "transport.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -29,16 +30,17 @@ struct child {
     pid_t pid;
     int ready[2];
     int go[2];
+    int data_fd;
     int is_ready;
     int reaped;
     int status;
 };
 
-static int reap(struct child children[2], int before_go, int *count)
+static int reap(struct child children[WL_MAX_PEERS], int before_go, int *count)
 {
     int failed = 0;
     *count = 0;
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
         struct child *c = &children[i];
         if (c->pid <= 0)
             continue;
@@ -71,9 +73,9 @@ static void close_fd(int *fd)
     *fd = -1;
 }
 
-static void close_pipes(struct child children[2])
+static void close_pipes(struct child children[WL_MAX_PEERS])
 {
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
         close_fd(&children[i].ready[0]);
         close_fd(&children[i].ready[1]);
         close_fd(&children[i].go[0]);
@@ -81,10 +83,10 @@ static void close_pipes(struct child children[2])
     }
 }
 
-static void cleanup(struct child children[2], int spawned)
+static void cleanup(struct child children[WL_MAX_PEERS], int spawned)
 {
     close_pipes(children);
-    for (unsigned i = 0; i < 2; ++i)
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i)
         if (children[i].pid > 0 && !children[i].reaped)
             (void)kill(children[i].pid, SIGTERM);
     uint64_t now = wl_now();
@@ -96,7 +98,7 @@ static void cleanup(struct child children[2], int spawned)
             break;
         now = wl_now();
     }
-    for (unsigned i = 0; i < 2; ++i)
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i)
         if (children[i].pid > 0 && !children[i].reaped)
             (void)kill(children[i].pid, SIGKILL);
     now = wl_now();
@@ -111,16 +113,17 @@ static void cleanup(struct child children[2], int spawned)
         fprintf(stderr, "runner: cleanup incomplete spawned=%d reaped=%d\n", spawned, count);
 }
 
-static void exec_peer(const char *path, int memory_fd, struct child *c)
+static void exec_peer(const char *path, int memory_fd, struct child *c, unsigned role)
 {
     /* Cover caller-owned fds too, without a potentially million-fd close loop. */
     if (syscall(SYS_close_range, (unsigned)3, UINT_MAX, WL_CLOSE_RANGE_CLOEXEC) < 0) {
         perror("runner: close_range CLOEXEC");
         _exit(126);
     }
-    int fds[3] = {memory_fd, c->ready[1], c->go[0]};
-    char text[3][24];
-    for (unsigned i = 0; i < 3; ++i) {
+    int fds[4] = {memory_fd, c->ready[1], c->go[0], c->data_fd};
+    unsigned fd_count = c->data_fd < 0 ? 3 : 4;
+    char text[4][24];
+    for (unsigned i = 0; i < fd_count; ++i) {
         int flags = fcntl(fds[i], F_GETFD);
         if (flags < 0 || fcntl(fds[i], F_SETFD, flags & ~FD_CLOEXEC) < 0) {
             perror("runner: fd whitelist");
@@ -131,28 +134,33 @@ static void exec_peer(const char *path, int memory_fd, struct child *c)
     /* Ignored dispositions survive exec, so restore this parent-only policy. */
     if (signal(SIGPIPE, SIG_DFL) == SIG_ERR)
         _exit(126);
-    char *args[] = {(char *)path, text[0], text[1], text[2], NULL};
-    execv(path, args);
+    char *data_args[] = {(char *)path, text[0], text[1], text[2], fd_count == 4 ? text[3] : NULL, NULL};
+    char *work_args[] = {(char *)path, "--peer", text[0], text[1], text[2], NULL};
+    execv(path, role < 2 ? data_args : work_args);
     perror("runner: exec");
     _exit(127);
 }
 
-static int wait_ready(struct child children[2], uint64_t deadline)
+static int wait_ready(struct child children[WL_MAX_PEERS], uint64_t deadline)
 {
     for (;;) {
         int count;
         if (reap(children, 1, &count))
             return -1;
-        if (children[0].is_ready && children[1].is_ready)
+        int all_ready = 1;
+        for (unsigned i = 0; i < WL_MAX_PEERS; ++i)
+            if (children[i].pid > 0 && !children[i].is_ready)
+                all_ready = 0;
+        if (all_ready)
             return 0;
-        struct pollfd fds[2];
-        for (unsigned i = 0; i < 2; ++i)
-            fds[i] = (struct pollfd){children[i].is_ready ? -1 : children[i].ready[0], POLLIN, 0};
-        int result = poll(fds, 2, 0);
+        struct pollfd fds[WL_MAX_PEERS];
+        for (unsigned i = 0; i < WL_MAX_PEERS; ++i)
+            fds[i] = (struct pollfd){children[i].pid <= 0 || children[i].is_ready ? -1 : children[i].ready[0], POLLIN, 0};
+        int result = poll(fds, WL_MAX_PEERS, 0);
         if (result < 0 && errno != EINTR)
             return -1;
         if (result > 0) {
-            for (unsigned i = 0; i < 2; ++i) {
+            for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
                 if (!fds[i].revents)
                     continue;
                 char token;
@@ -194,7 +202,9 @@ static int validate_frames(struct wl_shared *s, uint64_t epoch)
     unsigned dropped = atomic_load(&s->dropped_full), rows_published = 0, rows_dropped = 0;
     if (!published || published > s->config.frames || consumed != published ||
         published + dropped != s->config.frames || atomic_load(&s->attempted) != s->config.frames ||
-        atomic_load(&s->producer_done) != 1)
+        atomic_load(&s->producer_done) != 1 ||
+        atomic_load(&s->pipe_write_bytes) != (s->config.transport ? published * sizeof(struct wl_packet) : 0) ||
+        atomic_load(&s->pipe_read_bytes) != (s->config.transport ? published * sizeof(struct wl_packet) : 0))
         return -1;
     for (unsigned seq = 0; seq < s->config.frames; ++seq) {
         const struct wl_frame *f = &s->frames[seq];
@@ -237,14 +247,19 @@ static void print_frames(const struct wl_shared *s)
 
 int main(int argc, char **argv)
 {
-    const char *paths[2] = {"/usr/bin/wl-sensor", "/usr/bin/wl-perception"};
+    const char *paths[WL_MAX_PEERS] = {"/usr/bin/wl-sensor", "/usr/bin/wl-perception", NULL, NULL};
     unsigned timeout_ms = 3000;
-    struct wl_config config = {WL_FRAMES, 4, 1000000, 0, 0};
+    struct wl_config config = {.frames=WL_FRAMES, .slots=4, .period_ns=1000000,
+        .background_memory_bytes=1048576, .background_work_ns=1000000,
+        .background_period_ns=10000000, .background_cycles=1000};
     for (int i = 1; i < argc; ++i) {
         if (!strcmp(argv[i], "--help")) {
             puts("wl-runner [--sensor PATH] [--perception PATH] [--timeout-ms 100..30000]\n"
                  "  [--frames 1..256] [--slots 2|4|8|16] [--period-ns 1..1000000000]\n"
-                 "  [--consumer-delay-ns 0..1000000000] [--cursor-start UINT64]");
+                 "  [--consumer-delay-ns 0..1000000000] [--cursor-start UINT64]\n"
+                 "  [--transport shm|pipe] [--controller PATH] [--background PATH]\n"
+                 "  [--background-memory-bytes 0..33554432] [--background-work-ns 1..10000000]\n"
+                 "  [--background-period-ns 1..1000000000]");
             return 0;
         }
         if (i + 1 >= argc)
@@ -255,6 +270,18 @@ int main(int argc, char **argv)
         }
         if (!strcmp(argv[i], "--perception")) {
             paths[1] = argv[++i];
+            continue;
+        }
+        if (!strcmp(argv[i], "--controller") || !strcmp(argv[i], "--background")) {
+            unsigned role = !strcmp(argv[i], "--controller") ? 2 : 3;
+            paths[role] = argv[++i];
+            continue;
+        }
+        if (!strcmp(argv[i], "--transport")) {
+            const char *name = argv[++i];
+            if (strcmp(name, "shm") && strcmp(name, "pipe"))
+                goto usage;
+            config.transport = !strcmp(name, "pipe");
             continue;
         }
         const char *option = argv[i++];
@@ -276,12 +303,20 @@ int main(int argc, char **argv)
             config.period_ns = value;
         } else if (!strcmp(option, "--consumer-delay-ns")) {
             config.consumer_delay_ns = value;
+        } else if (!strcmp(option, "--background-memory-bytes")) {
+            config.background_memory_bytes = value;
+        } else if (!strcmp(option, "--background-work-ns")) {
+            config.background_work_ns = value;
+        } else if (!strcmp(option, "--background-period-ns")) {
+            config.background_period_ns = value;
         } else if (!strcmp(option, "--cursor-start")) {
             config.cursor_start = value;
         } else {
             goto usage;
         }
     }
+    config.controller_enabled = paths[2] != NULL;
+    config.background_enabled = paths[3] != NULL;
     if (wl_config_valid(&config) || WL_START_MARGIN_NS +
         (uint64_t)(config.frames - 1u) * config.period_ns >= (uint64_t)timeout_ms * UINT64_C(1000000))
         goto usage;
@@ -291,14 +326,19 @@ int main(int argc, char **argv)
     }
     printf("RUNNER_CONFIG frames=%u payload_bytes=%u timeout_ms=%u source_sha256=%s"
            " schema_version=1 planned=%u slots=%u period_ns=%" PRIu64
-           " consumer_delay_ns=%" PRIu64 " cursor_start=%" PRIu64 "\n",
+           " consumer_delay_ns=%" PRIu64 " cursor_start=%" PRIu64
+           " transport=%s controller_enabled=%u background_enabled=%u\n",
            config.frames, WL_PAYLOAD_BYTES, timeout_ms, RUNNER_SOURCE_SHA, config.frames,
-           config.slots, config.period_ns, config.consumer_delay_ns, config.cursor_start);
+           config.slots, config.period_ns, config.consumer_delay_ns, config.cursor_start,
+           config.transport ? "pipe" : "shm", config.controller_enabled, config.background_enabled);
     fflush(stdout);
-    struct child children[2] = {
-        {.ready = {-1, -1}, .go = {-1, -1}},
-        {.ready = {-1, -1}, .go = {-1, -1}},
-    };
+    struct child children[WL_MAX_PEERS] = {0};
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
+        children[i].ready[0] = children[i].ready[1] = -1;
+        children[i].go[0] = children[i].go[1] = -1;
+        children[i].data_fd = -1;
+    }
+    int data_pipe[2] = {-1, -1};
     int memory_fd = -1, spawned = 0, failed = 1;
     struct wl_shared *shared = MAP_FAILED;
     const char *stage = "create memory";
@@ -320,22 +360,32 @@ int main(int argc, char **argv)
         goto done;
     shared->deadline_ns = now + budget;
     stage = "create pipes/fork";
-    for (unsigned i = 0; i < 2; ++i)
-        if (pipe2(children[i].ready, O_CLOEXEC) || pipe2(children[i].go, O_CLOEXEC))
+    if (config.transport) {
+        if (pipe2(data_pipe, O_CLOEXEC | O_NONBLOCK))
             goto done;
-    for (unsigned i = 0; i < 2; ++i) {
+        children[0].data_fd = data_pipe[1];
+        children[1].data_fd = data_pipe[0];
+    }
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i)
+        if (paths[i] && (pipe2(children[i].ready, O_CLOEXEC) || pipe2(children[i].go, O_CLOEXEC)))
+            goto done;
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
+        if (!paths[i])
+            continue;
         pid_t pid = fork();
         if (pid < 0)
             goto done;
         if (pid == 0)
-            exec_peer(paths[i], memory_fd, &children[i]);
+            exec_peer(paths[i], memory_fd, &children[i], i);
         children[i].pid = pid;
         ++spawned;
     }
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
         close_fd(&children[i].ready[1]);
         close_fd(&children[i].go[0]);
     }
+    close_fd(&data_pipe[0]);
+    close_fd(&data_pipe[1]);
     stage = "READY";
     if (wait_ready(children, shared->deadline_ns))
         goto done;
@@ -349,7 +399,9 @@ int main(int argc, char **argv)
     }
     atomic_store_explicit(&shared->epoch_ns, epoch, memory_order_release);
     stage = "GO";
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
+        if (children[i].pid <= 0)
+            continue;
         ssize_t n;
         do {
             n = write(children[i].go[1], "G", 1);
@@ -363,6 +415,9 @@ int main(int argc, char **argv)
         int count;
         if (reap(children, 0, &count))
             goto done;
+        if (children[0].reaped && children[1].reaped &&
+            (children[2].pid <= 0 || children[2].reaped))
+            atomic_store_explicit(&shared->stop_background, 1, memory_order_release);
         if (count == spawned)
             break;
         if (wl_pause(shared->deadline_ns))
@@ -379,7 +434,9 @@ int main(int argc, char **argv)
     errno = EPROTO;
     if (validate_frames(shared, epoch))
         goto done;
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
+        if (children[i].pid <= 0)
+            continue;
         uint64_t ready = atomic_load_explicit(&shared->ready_ns[i], memory_order_acquire);
         uint64_t start = atomic_load_explicit(&shared->start_ns[i], memory_order_acquire);
         if (!ready || ready >= epoch || start < epoch || start >= shared->deadline_ns)
@@ -387,6 +444,8 @@ int main(int argc, char **argv)
     }
     failed = 0;
 done:
+    close_fd(&data_pipe[0]);
+    close_fd(&data_pipe[1]);
     if (failed) {
         int error = errno;
         fprintf(stderr, "runner: %s: %s\n", stage, strerror(error));
@@ -395,13 +454,13 @@ done:
         close_pipes(children);
     }
     int reaped = 0;
-    for (unsigned i = 0; i < 2; ++i) {
+    for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
         struct child *c = &children[i];
         if (c->pid <= 0)
             continue;
         reaped += c->reaped;
         printf("RUNNER_CHILD role=%s pid=%ld reaped=%d exit=%d signal=%d ready_ns=%" PRIu64
-               " start_ns=%" PRIu64 "\n", i == 0 ? "sensor" : "perception", (long)c->pid,
+               " start_ns=%" PRIu64 "\n", (const char *[]) {"sensor", "perception", "controller", "background"}[i], (long)c->pid,
                c->reaped, c->reaped && WIFEXITED(c->status) ? WEXITSTATUS(c->status) : -1,
                c->reaped && WIFSIGNALED(c->status) ? WTERMSIG(c->status) : 0,
                shared == MAP_FAILED ? 0 : atomic_load_explicit(&shared->ready_ns[i], memory_order_acquire),
@@ -409,6 +468,8 @@ done:
     }
     uint64_t published = shared == MAP_FAILED ? 0 : atomic_load(&shared->published) - config.cursor_start;
     uint64_t ack = shared == MAP_FAILED ? 0 : atomic_load(&shared->ack) - config.cursor_start;
+    uint64_t written = shared == MAP_FAILED ? 0 : atomic_load(&shared->pipe_write_bytes);
+    uint64_t read_bytes = shared == MAP_FAILED ? 0 : atomic_load(&shared->pipe_read_bytes);
     unsigned dropped = shared == MAP_FAILED ? 0 : atomic_load(&shared->dropped_full);
     uint64_t reported_epoch = shared == MAP_FAILED ? 0 : atomic_load(&shared->epoch_ns);
     uint64_t deadline = shared == MAP_FAILED ? 0 : shared->deadline_ns;
@@ -419,9 +480,11 @@ done:
     if (memory_fd >= 0 && close(memory_fd))
         failed = 1;
     printf("RUNNER_SUMMARY result=%s spawned=%d reaped=%d published=%" PRIu64
-           " ack=%" PRIu64 " epoch_ns=%" PRIu64 " planned=%u dropped_full=%u deadline_ns=%" PRIu64 "\n",
+           " ack=%" PRIu64 " epoch_ns=%" PRIu64 " planned=%u dropped_full=%u deadline_ns=%" PRIu64 " transport=%s"
+           " pipe_write_bytes=%" PRIu64 " pipe_read_bytes=%" PRIu64 " copied_payload_bytes=%" PRIu64 "\n",
            failed ? "failed" : "ok", spawned, reaped, published, ack, reported_epoch,
-           config.frames, dropped, deadline);
+           config.frames, dropped, deadline, config.transport ? "pipe" : "shm",
+           written, read_bytes, config.transport ? published * WL_PAYLOAD_BYTES * 2 : 0);
     if (!failed)
         puts("RUNNER_OK");
     if (fflush(stdout) || ferror(stdout))

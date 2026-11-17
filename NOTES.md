@@ -22,7 +22,7 @@
 - ✅ **P0 内核骨架已落地（2026-11-15）**：`kernel/src/embodied/{mod.rs,abi.rs}` + `pseudofs/dev/embodied.rs`，
   `/dev/embodied` 节点（DeviceId 240:2）启动可见；`cat` 输出计数快照，写入即计数（submissions/submission_bytes）。
   坑：字符设备 `read_at` **必须按 offset 切片并在越界返回 0**，否则 `cat` 读不到 EOF 会死循环刷屏。
-- ⏳ `lcr`/`xmj` 还没被邀请为仓库协作者；赛事章程要素（组别/提交格式/截止时刻）11-17 前要确认。
+- ✅ 赛区已确认：**华东区域赛**（2026-11-17 hmb 确认）。报名截止 2026-12-24，PLAN.md 的 12/20 假设成立，华北 12/11 风险解除。协作者邀请：队内约定不走 GitHub 协作者邀请，各自分支推送即可。
 - ✅ **基线抽样回归完成（2026-11-16 00:30）**：顶层 6 例 + system 抽样 15 例全部通过（21/21，夜跑约 3.5 h）；唯一部分失败是 `ltp-syscalls` 内部 11/178 个上游 fs 子测试，已记入下方失败清单。G0 第一、二项（串口日志、测试清单+基线）就绪。
 - ✅ **embodied feature 开关落地（2026-11-16 上午，提前完成 11/18-19 任务）**：双端编译通过 + QEMU 双端冒烟（开=设备在/计数正常，关=DEV_ABSENT/启动正常）。sched/buffer/accel 占位目录树就绪，P1 可直接开工。
 - ✅ **G0 标准 4 实测闭环（2026-11-16 05:41Z）**：4 用例 × off/on = **8/8 PASS，结果集一致**，日志归档 `evidence/g0-feature-off-on.log`。G0 四项中 hmb 负责的三项（串口日志/测试清单+基线/骨架+feature）全绿，仅剩 A/B CSV（lcr/xmj，`G0.md` 交接清单）。
@@ -293,7 +293,7 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 | 2 | `task/thread.rs`（线程↔注册句柄关联）、`task/scheduler_task.rs`（代际身份适配）、`syscall/task/schedule.rs`（策略旁路防护） | hmb | 同上，与第 1 项同一批做。当前只完成 `task/ops.rs` 的退出注销（1/3）。旁路防护缺失意味着用户态 `sched_setscheduler` 可绕过准入 |
 | 3 | G0 标准 3：A/B 两组基线 CSV 各 ≥1 run | lcr / xmj | 卡在 lcr 的 workloads 落地与 xmj 的数据接入（`G0.md` 交接清单）。hmb 侧回归与骨架已就绪 |
 | 4 | 赛事章程要素确认（组别 / 提交格式 / 截止时刻） | hmb（对外） | `NOTES.md` 原记录要求 11-17 前确认，截至本快照未完成，需线下确认后回填 |
-| 5 | 邀请 lcr / xmj 为仓库协作者 | hmb（对外） | GitHub 仓库设置操作，未执行 |
+| 5 | 邀请 lcr / xmj 为仓库协作者 | hmb（对外） | 已取消（2026-11-17 hmb 确认不需要） |
 
 **已完成项的证据索引**：
 `evidence/g0-feature-off-on.log`（feature 双模式 8/8）、`evidence/g1a-embodied-sched.log`（29/29）、
@@ -310,7 +310,7 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - 所有 ioctl 指针参数必须按 ABI_ALIGN=8 对齐：abi.rs 的 check_arg 对地址做 `% ABI_ALIGN` 检查。C 侧普通 `uint32_t` 栈变量只有 4 字节对齐，会得到 MisalignedArgument(EINVAL)；用 `_Alignas(8)` 声明。
 - 句柄是 u64 全量：`id | (generation << 32)`，generation 从 1 起。传参给 ioctl 时绝不能窄化成 `(int)`——代际位被截掉后内核按代际不匹配返回 UnknownHandle(ENOENT)。要传 `(unsigned long)`。
 
-## 赛事章程要素调研（2026-11-17，hmb 起草，待队长确认赛区）
+## 赛事章程要素调研（2026-11-17，hmb 起草，赛区已确认：华东）
 来源：os.educg.net 官网 + course.educg.net 各赛区章程页（2026 届）。
 大赛采用"区域赛 + 全国赛"结构，各区域赛截止日不同，PLAN.md 的 12/20 需要按实际赛区修正：
 
@@ -322,11 +322,9 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 | 中西部与华南区域赛 | 2026-12-27 | 待查章程页 | — |
 | 东北区域赛 | 2026-12-31 | 待查章程页 | — |
 
-风险提示：若报的是华北区域赛，提交截止是 **12/11**，比 PLAN.md 假设的 12/20 提前 9 天，
-P4 冻结与跑数窗口将被压缩，倒排计划需要整体提前。
-待确认三件事：①报名的是哪个赛区（按学校所在省份定）；②内核实现赛道还是功能挑战赛道
-（本队做 StarryOS 内核创新，应为内核实现赛道）；③报名状态与队员名单是否已含 lcr/xmj。
-确认后更新 PLAN.md 里程碑倒排。
+**已确认（2026-11-17）**：本队报 **华东区域赛**，报名截止 2026-12-24（最宽松档），
+PLAN.md 的 12/20 里程碑假设成立，无需整体提前。华北 12/11 风险解除。
+赛道判定：本队做 StarryOS 内核创新，应为内核实现赛道（待在报名系统里最终核对）。
 
 ## G0 标准 3 关闭：A/B 基线 CSV 采集（2026-11-17）
 - 新建 `qemu/system/embodied-ab/`（hmb 名下）：运行器不传参，所以单次运行内跑完整矩阵——

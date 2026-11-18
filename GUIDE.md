@@ -1,133 +1,153 @@
-# EmbodiedOS-Sim 最简全链路实施指南
+# EmbodiedOS-Sim 逐步实施指南
 
 更新日期：2026-11-18
 
-本指南依据当前EmbodiedOS-Sim代码和Semantic-Framework固定提交`6ade97fb`的749个文件重新审计后编写。目标是用最少新增代码把Semantic、StarryOS内核和MuJoCo真实连通。
+本指南从仓库当前代码开始执行。不要重复实现已有内核模块，也不要先开发Skill/Ability。第一目标是用一个Bridge和一个Guest Agent跑通Semantic—StarryOS—MuJoCo。
 
-## 1. 最终采用的最简架构
+## 1. 当前状态
 
-基线阶段不修改Semantic Server、Pilot和MuJoCo Runtime，也不自建Skill或Ability。直接复用Semantic Server已经提供的Robot调试API：
+当前仓库已有：
 
-```text
-Semantic Studio/Server
-  │ 现有 /api/v1/projects/{project}/simulation/... API
-  ▼
-Host Bridge（新增，单进程）
-  │ Task / Observation / Action / Result
-  ▼
-StarryOS Guest Agent（新增，单程序）
-  │ ioctl
-  ▼
-/dev/embodied（已有）
-  │ Guest计算控制动作
-  ▼
-Host Bridge
-  │ Semantic现有Robot Command API
-  ▼
-Semantic Server → plugin-mujoco → MuJoCo
-```
+- 完整TGOSKits，冻结于`3686ff71f00072fdf13edc3785c06a790899d47b`；
+- `/dev/embodied`、ABI v1和feature门控；
+- 任务画像、700‰项目级准入、计账、LO/HI/RECOVERING；
+- buffer对象/配额和accel软件队列；
+- runtime、sched、buffer、accel、e2e、ab六组QEMU用例；
+- 构建、测试、实验和分析脚本。
 
-只新增：
+当前没有：Semantic和mujoco-runtime源码、Host Bridge、Guest Agent、平台全链路。
+
+## 2. 最终文件结构
+
+只在现有结构上增加必要文件：
 
 ```text
-tools/bridge/bridge.py
-tools/bridge/config.example.yaml
-tools/bridge/protocol.py
-source/tgoskits/apps/starry/embodied-agent/main.c
-source/tgoskits/apps/starry/embodied-agent/embodied_uapi.h
-integration/protocol/messages.md
+source/tgoskits/
+├── os/StarryOS/kernel/src/embodied/       # 已有，基线阶段不改
+├── apps/starry/embodied-agent/            # 新增Guest Agent
+│   ├── CMakeLists.txt
+│   ├── embodied_uapi.h
+│   └── main.c
+└── test-suit/starryos/qemu/system/embodied-*/
+
+platform/
+├── semantic/                              # Semantic固定源码
+├── mujoco/                                # mujoco-runtime固定源码
+└── VERSIONS.md
+
+tools/
+├── bridge/
+│   ├── bridge.py                          # 唯一Host桥接进程
+│   ├── protocol.py                        # TCP帧和四类消息
+│   ├── config.example.yaml
+│   └── test_bridge.py
+└── analyze/analyze.py                     # 已有
+
+scripts/
+├── build-baseline.sh                      # 已有
+├── run-tests.sh                           # 已有
+├── start-platform.sh                      # 新增
+├── start-guest.sh                         # 新增
+├── run-demo.sh                            # 新增
+└── stop-all.sh                            # 新增
 ```
 
-不新增中心Gateway，不复制Semantic RuntimeClient，不修改MuJoCo物理引擎。Pilot/Skill/Ability放到基线跑通后的可选增强，不阻塞比赛主线。
+不新增Gateway、integration、workloads、artifacts或daily日志目录。
 
-## 2. 为什么这样接
+## 3. 开工前检查
 
-Semantic源码中已经存在以下完整接口：
-
-```text
-GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots
-GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/state
-GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/sensors
-POST /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/commands
-GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/commands/{command}
-POST /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/commands/{command}/stop
-POST /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/hold
-```
-
-这些端点不是随意透传：Semantic会检查用户权限、Project归属、scene generation、Robot能力、轨迹点、资源和数值，再由`internal/simulation/client.go`转发给`plugin-mujoco`。因此Bridge只需调用现有API，不需要改Semantic源码。
-
-## 3. 当前仓库已有能力
-
-不要重复实现以下内容：
-
-- `/dev/embodied`和`embodied` feature已经完成。
-- ABI v1已有REGISTER、UPDATE、JOB_BEGIN/END、GET_MODE、buffer、accel和消融ioctl。
-- 已有任务画像、项目级准入、LO/HI/RECOVERING、buffer配额和AI job软件后端。
-- 已有`sched/buffer/accel/e2e/ab/runtime`六个QEMU用例。
-- 现有证据中sched 35/35、buffer 11/11、accel 24/24、e2e 26/26通过。
-
-真正缺少的只有：Semantic/MuJoCo部署、Host Bridge、Guest Agent以及二者之间的小协议。
-
-## 4. 第0步：保护当前内核基线
-
-负责人：hmb。
+每人每天开始执行：
 
 ```bash
 cd /home/abyth/rust/EmbodiedOS-Sim
+git fetch origin
 git status --short
+git branch --show-current
 git log -3 --oneline
+pgrep -af 'run-tests|qemu-system' || true
+```
+
+要求：在自己的`hmb/lcr/xmj`分支工作；工作区无意外修改；一次只运行一个QEMU测试；禁止强推。
+
+hmb先验证现有内核：
+
+```bash
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-sched
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-e2e
 ```
 
-预期：工作区干净，两个用例与`evidence/`结果一致。单个用例在TCG下可能需要10—20分钟，不要并行启动两个测试。
+预期与`evidence/g1a-embodied-sched.log`和`evidence/g3-embodied-e2e.log`一致。若失败先修环境，不改平台代码。
 
-## 5. 第1步：部署Semantic和MuJoCo
+## 4. 导入平台源码
 
-负责人：xmj部署Semantic，lcr部署MuJoCo。
+### 4.1 Semantic（xmj）
 
-### 5.1 固定源码
-
-Semantic固定：
+固定：
 
 ```text
-https://github.com/insightos-community/Semantic-Framework
-commit 6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7
+URL=https://github.com/insightos-community/Semantic-Framework
+commit=6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7
+license=Apache-2.0
 ```
 
-MuJoCo Runtime来源：
+以vendor快照或git subtree放入`platform/semantic/`，不嵌套`.git`。验证：
+
+```bash
+test -f platform/semantic/go.mod
+cd platform/semantic
+go version                     # 需要Go 1.23+
+make build
+go test ./...
+```
+
+### 4.2 MuJoCo Runtime（lcr）
+
+来源：
 
 ```text
 https://github.com/insightos-community/mujoco-runtime
 ```
 
-根据Semantic兼容清单固定mujoco-runtime精确commit。源码分别放`platform/semantic-framework/`和`platform/mujoco-runtime/`，在`platform/versions.lock`记录URL、commit和许可证。不能只clone在个人HOME。
+根据Semantic兼容清单固定精确commit，放入`platform/mujoco/`。场景和模型不普通提交，用下载脚本记录URL和SHA-256。
 
-### 5.2 启动Semantic
+### 4.3 版本文件（hmb审核）
+
+`platform/VERSIONS.md`只记录名称、URL、commit、许可证、用途和资产校验值。当天验收是其他成员全新clone后能获得源码和准确安装说明，不依赖个人HOME中的隐藏仓库。
+
+## 5. 分别启动三套系统
+
+### 5.1 StarryOS（hmb）
 
 ```bash
-cd platform/semantic-framework
-go version                 # 需要Go 1.23+
+source ~/.cargo/env
+FEATURES="starry-kernel/embodied" bash scripts/build-baseline.sh
+bash scripts/run-baseline.sh 1200
+```
+
+日志需出现`Welcome to Starry OS!`和`embodied: devfs ready`。
+
+### 5.2 Semantic（xmj）
+
+```bash
+cd platform/semantic
 make build
 make init
 make run
 ```
 
-验证：
+健康检查：
 
 ```bash
 curl -f http://127.0.0.1:8080/api/v1/system/healthz
 ```
 
-通过`POST /api/v1/auth/login`取得Bearer token，Bridge后续只读取环境变量`SEMANTIC_TOKEN`，不提交密码或token。
+通过`POST /api/v1/auth/login`取得Bearer token。token放环境变量`SEMANTIC_TOKEN`，不得写进仓库。
 
-### 5.3 启动MuJoCo Runtime
-
-Semantic已有`configs/runtimes.d/native-mujoco.yaml`，默认端点`127.0.0.1:8090`：
+### 5.3 plugin-mujoco（lcr）
 
 ```bash
-export SEMANTIC_MUJOCO_WORKDIR=<platform/mujoco-runtime绝对路径>
-export SEMANTIC_MUJOCO_ASSET_ROOT=<资产目录>
+export SEMANTIC_MUJOCO_WORKDIR=/home/abyth/rust/EmbodiedOS-Sim/platform/mujoco
+export SEMANTIC_MUJOCO_ASSET_ROOT=<实际资产目录>
 export MUJOCO_GL=egl
 cd "$SEMANTIC_MUJOCO_WORKDIR"
 uv run --frozen plugin-mujoco
@@ -141,131 +161,176 @@ curl -f http://127.0.0.1:8090/api/v1/runtime
 curl -f http://127.0.0.1:8090/api/v1/scenes
 ```
 
-再从Semantic Studio创建Project、启动固定场景，记录`project_id`、`instance_id`、`robot_id`和`scene_generation`。Bridge只使用这些ID，不自己启动第二套场景生命周期。
+在Semantic Studio创建Project并启动固定场景，记录：
 
-验收：Semantic页面看到运行场景和机器人；上述Robot state接口返回真实状态。
+```text
+project_id
+instance_id
+robot_id
+scene_generation
+```
 
-## 6. 第2步：冻结最小协议
+将这些值放本地`tools/bridge/config.yaml`；仓库只提交`config.example.yaml`。
 
-负责人：hmb。只定义四种消息，不引入复杂schema框架：
+## 6. 先验证Semantic现有Robot API
+
+不写代码前，xmj和lcr共同用curl验证：
+
+```text
+GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots
+GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/state
+GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/sensors
+POST /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/commands
+GET  /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/commands/{command}
+POST /api/v1/projects/{project}/simulation/instances/{instance}/robots/{robot}/hold
+```
+
+请求头：
+
+```text
+Authorization: Bearer $SEMANTIC_TOKEN
+Content-Type: application/json
+```
+
+先GET robots确认支持的command类型，再提交一条短`base_trajectory`。命令必须包含唯一`command_id`和当前`scene_generation`。验证成功、状态轮询和hold后，把实测JSON保存为`tools/bridge/testdata/`。不要凭文档猜字段。
+
+Semantic会检查Project权限、generation、Robot能力和轨迹格式，再转发到plugin-mujoco。因此正式Bridge只访问Semantic的8080端口，不直接访问8090。
+
+## 7. 编写最小通信协议（hmb）
+
+`tools/bridge/protocol.py`只实现长度帧和四类JSON：
 
 ```json
 {"type":"task","task_id":"demo-001","target_x":1.0,"target_y":0.0,"ttl_ms":30000}
 {"type":"observation","task_id":"demo-001","seq":1,"x":0.2,"y":0.0,"yaw":0.0}
-{"type":"action","task_id":"demo-001","seq":1,"linear":0.2,"angular":0.0}
+{"type":"action","task_id":"demo-001","seq":1,"linear":0.2,"angular":0.0,"mode":0}
 {"type":"result","task_id":"demo-001","status":"completed","guest_us":820}
 ```
 
-Host—Guest使用TCP，帧格式是4字节网络序长度＋JSON，最大64KiB。必须检查`type/task_id/seq`；旧seq丢弃；连接断开立即hold；每个Task只有一个终态。协议说明放`integration/protocol/messages.md`，两端各写一个编码/解码测试。
+帧格式：4字节网络序长度＋UTF-8 JSON，最大64KiB。规则：
 
-## 7. 第3步：实现一个Host Bridge
+- 校验`type/task_id/seq`；
+- 重复或倒退seq丢弃；
+- 一个Task只产生一个终态；
+- 连接断开或TTL到期触发hold；
+- 首版只允许一个活动Task。
 
-负责人：lcr主责Semantic/MuJoCo API，hmb主责Guest连接。
+`test_bridge.py`至少测试正常帧、拆包、粘包、超长、非法JSON、旧seq和断线。
 
-只建三个文件：
+## 8. 实现Host Bridge（lcr主责）
 
-```text
-tools/bridge/protocol.py
-tools/bridge/bridge.py
-tools/bridge/config.example.yaml
-```
+`bridge.py`保持单文件、单进程、串行状态机，不引入消息队列和数据库。
 
-配置内容：Semantic Server URL、token环境变量名、project/instance/robot ID、Guest监听地址、目标点、控制周期和到达阈值。
-
-`bridge.py`只做一个串行循环：
-
-1. 调Semantic Server的Robot State接口。
-2. 从`state.base_pose.position`提取x/y，并携带generation发给Guest。
-3. 等Guest返回linear/angular。
-4. 将动作转换成Runtime支持的短`base_trajectory`。
-5. 生成唯一`command_id`，携带当前`scene_generation`提交commands端点。
-6. 轮询command状态至`succeeded/failed/cancelled`。
-7. 成功后读取新状态，进入下一轮。
-8. 距离目标小于阈值并持续3轮，返回completed。
-9. 超时、Guest断线或命令失败，调用hold并返回failed。
-
-不要在Bridge里计算控制动作；不要直接请求`127.0.0.1:8090`，正式演示必须经过Semantic Server的受保护API。
-
-先用一个20行的假Guest返回固定小动作，验证Bridge能让MuJoCo机器人移动并能hold。通过后删除假Guest或仅保留在tests中。
-
-## 8. 第4步：实现一个StarryOS Guest Agent
-
-负责人：hmb，lcr提供比例控制参数。
-
-创建：
+需要的函数：
 
 ```text
-source/tgoskits/apps/starry/embodied-agent/
-├── CMakeLists.txt
-├── embodied_uapi.h
-└── main.c
+login_or_read_token()
+get_robot_state()
+submit_base_trajectory()
+wait_command()
+hold_robot()
+send_observation()
+receive_action()
+run_task()
 ```
 
-直接复用现有`test-suit/starryos/qemu/system/embodied-runtime/src/main.c`里的ABI结构和ioctl调用，不写新的内核接口。
+`run_task()`执行：
 
-Agent流程：
+1. 创建`task_id`，把目标发Guest。
+2. 从Semantic读取RobotState。
+3. 提取`state.base_pose.position`和朝向，发送Observation。
+4. 等待Guest返回Action。
+5. 检查task_id、seq、数值范围和TTL。
+6. 把linear/angular转换为Runtime支持的短base trajectory。
+7. 向Semantic提交Robot Command并轮询终态。
+8. 成功后再次读取RobotState，循环。
+9. 与目标距离小于阈值并连续3轮满足则completed。
+10. 超时、失败或断线则调用hold并返回failed。
 
-1. `open("/dev/embodied")`。
-2. `IOC_GET_VERSION`，不是v1就退出。
-3. 连接Host Bridge。
-4. 收到Task后以HC画像执行`IOC_REGISTER`。
-5. 每次收到Observation先`IOC_JOB_BEGIN`。
-6. 在Guest内计算：位置误差→目标方向→限幅linear/angular。
-7. `IOC_JOB_END`，再`IOC_GET_MODE`。
-8. 把Action、Guest耗时和mode发回Bridge。
-9. 完成/取消/断线后`IOC_UNREGISTER`并退出。
+Bridge禁止计算控制动作，禁止直接访问MuJoCo内部状态。先用测试假Guest返回固定动作，验证机器人能够移动、查询终态和hold。
 
-基线只传位姿，不传图片、不做共享内存、不接accel。这样内核对接只涉及现有6个ioctl：GET_VERSION、REGISTER、JOB_BEGIN、JOB_END、GET_MODE、UNREGISTER。
+## 9. 实现Guest Agent（hmb主责）
 
-验收：Host发送三个不同位置，Guest动作方向正确且限幅；`cat /dev/embodied`显示`jobs_completed`增加。
+创建`source/tgoskits/apps/starry/embodied-agent/`。`embodied_uapi.h`直接复用现有`embodied-runtime`测试中的结构和`_Static_assert`，与`kernel/src/embodied/abi.rs`保持一致。
 
-## 9. 第5步：跑通最小闭环
+Guest主流程：
+
+```text
+open /dev/embodied
+→ GET_VERSION
+→ 连接Bridge
+→ 接收Task
+→ REGISTER HC画像
+→ 循环接收Observation
+→ JOB_BEGIN
+→ Guest内比例控制和限幅
+→ JOB_END + GET_MODE
+→ 返回Action
+→ 完成/取消时UNREGISTER
+```
+
+基线只使用：
+
+```text
+IOC_GET_VERSION
+IOC_REGISTER
+IOC_JOB_BEGIN
+IOC_JOB_END
+IOC_GET_MODE
+IOC_UNREGISTER
+```
+
+控制器采用简单确定性算法：计算目标距离和方向；角度误差较大时先转向；方向接近后前进；linear/angular分别限幅。不得在Bridge提前计算Action。
+
+先在普通Linux编译协议和控制算法测试，再打包进StarryOS rootfs。验收：三组不同Observation返回正确方向；`jobs_completed`增加；重复seq不重复执行；断线后注销。
+
+## 10. 跑通最小全链路
 
 启动顺序：
 
 ```text
-1 plugin-mujoco
-2 Semantic Server/Studio
-3 Studio启动固定scene
-4 QEMU StarryOS和embodied-agent
-5 Host Bridge
-6 Bridge创建demo task
+plugin-mujoco
+→ Semantic Server/Studio
+→ Studio启动固定scene
+→ QEMU StarryOS/Guest Agent
+→ Host Bridge
+→ Bridge创建目标任务
 ```
 
-必须观察到：
+观察顺序：
 
 ```text
 Semantic RobotState
 → Bridge Observation
 → StarryOS JOB_BEGIN/控制计算/JOB_END
-→ Bridge base_trajectory
+→ Bridge base trajectory
 → Semantic Robot Command
 → plugin-mujoco执行
 → 新RobotState
 ```
 
-验收门槛：相同场景reset后连续10次，成功至少9次；`task_id`贯穿Bridge/Guest；Guest确实调用`/dev/embodied`；机器人位置真实改变；断开Guest后Semantic收到hold请求。
+验收测试：
 
-这一阶段完成即证明“Semantic仿真平台—自主操作系统内核—MuJoCo”的全链路基线，不需要Pilot/Skill/Ability。
+1. 正常到达目标；
+2. 相同Task重复提交不重复执行；
+3. TTL到期进入failed并hold；
+4. Guest断线hold；
+5. Runtime断线产生明确failed；
+6. reset后连续10次成功不少于9次。
 
-## 10. 可选增强：接入Pilot任务编排
+同一`task_id`必须出现在Bridge与Guest输出中，Guest必须调用`/dev/embodied`，MuJoCo位置必须真实改变。通过后打`baseline-e2e`标签。
 
-只有最小闭环稳定后、且比赛展示确实需要“自然语言→Skill”时才做。
+## 11. 可选Pilot入口
 
-不要新写整套Ability。优先保留现有Bridge，将一个非常薄的Skill/Ability入口转换成Bridge的`start/cancel/status`三个调用；控制循环仍只有Bridge一份，Guest和内核完全不改。
+基线通过后，如果答辩需要展示自然语言或Skill执行，再增加非常薄的入口：Skill只发`embodiedos.execute`；Ability只把start/status/cancel转给现有Bridge。Guest、内核和控制循环完全不改。
 
-Semantic源码已经提供：
+不要让Skill、Ability和Bridge分别保存一套机器人状态；Bridge仍是唯一控制会话。这个增强不是11月30日前的阻塞项。
 
-- Pilot启动`semantic_robot_skill_sdk.worker`；
-- AbilityFramework精确实例调用；
-- `semantic-pilot skill run`本地真实Skill调试；
-- execution feedback、stop和Robot hold。
+## 12. 完善内核创新
 
-最薄适配只负责：Skill发`embodiedos.execute`；Ability调用Bridge开始任务；GetExecution读取Bridge状态；StopExecution请求Bridge hold。不要让Skill、Ability、Bridge各保存一套控制状态。
+### 12.1 hmb：接入上游EDF/CBS
 
-## 11. 基线后再补内核创新
-
-当前最大内核缺口是REGISTER画像尚未真正下发上游EDF/CBS。基线完成后，hmb再检查：
+当前REGISTER只做项目级ΣC/T准入，尚未改变底层调度。检查并适配：
 
 ```text
 components/ax-task/src/sched/
@@ -274,28 +339,59 @@ os/StarryOS/kernel/src/task/scheduler_task.rs
 os/StarryOS/kernel/src/syscall/task/schedule.rs
 ```
 
-通过适配层把period/runtime/deadline交给上游Deadline/CBS，并防止受管任务绕过准入。不要重写上游调度算法。
+目标：准入成功后把period/runtime/deadline交给上游Deadline/CBS；UPDATE安全替换；UNREGISTER/exit释放；受管任务不能通过`sched_setscheduler`绕过。优先增加适配层，不重写上游算法。
 
-正式实验：A=fair、B=原生Deadline/CBS、C=B＋LO/HI及buffer/accel联动、C-S=关闭联动。固定scene/seed/目标/干扰，每组至少30次，统计deadline miss、成功率、P50/P95/P99和模式恢复时间。现有A/B CSV只作早期证据。
+### 12.2 lcr：让真实Guest负载使用已有buffer
 
-## 12. 边缘硬件与最终脚本
+先让控制、感知任务使用画像和job边界。小型RobotState继续走TCP；只有确实需要传大帧时才增加mmap/memfd数据面，避免为演示过度设计。
 
-边缘适配只替换Guest运行位置和Bridge endpoint，协议及Semantic接口不变。先hello和TCP，再运行Guest Agent，最后接`/dev/embodied`。若StarryOS无法原生启动，使用“边缘设备Bridge＋QEMU StarryOS”保底，并如实说明。
+### 12.3 xmj：接入现有accel软件后端
 
-最终只需这些脚本：
+用Guest模拟AI负载调用ACC_SUBMIT/QUERY/CANCEL，验证HI模式下AI/BE被限制。没有真实NPU时明确称为软件仿真后端。
+
+### 12.4 正式实验
 
 ```text
-scripts/check-env.sh
-scripts/start-platform.sh       # Semantic + plugin-mujoco
-scripts/start-guest.sh
-scripts/run-demo.sh             # 启动Bridge和一个目标任务
-scripts/stop-all.sh             # hold后逆序停止
+A   fair
+B   上游Deadline/CBS
+C   B + LO/HI + buffer/accel联动
+C-S C但关闭ABLATION_SCHED_LINK
 ```
 
-## 13. 三人立即分工
+固定scene、seed、目标和干扰，每组至少30次。使用`scripts/run-exp.sh`和`tools/analyze/analyze.py`输出成功率、deadline miss、P50/P95/P99、模式切换/恢复时间和CPU利用率。现有`g0-ab-baseline.csv`只作为早期证据。
 
-- hmb：最小协议、Guest Agent、`/dev/embodied`调用、后续EDF/CBS接线。
-- lcr：部署mujoco-runtime、实现Bridge的Semantic Robot API和轨迹转换。
-- xmj：部署Semantic、完成登录/token/Project/scene自动化、后续可选Pilot薄入口。
+## 13. 边缘设备适配
 
-第一周共同目标只有一个：不用Skill/Ability，先让Semantic RobotState经过StarryOS计算后以Robot Command回到MuJoCo。任何不服务于这条链路的新模块暂缓。
+只改变Guest部署和Bridge地址：
+
+1. 记录设备CPU、内存、网络、工具链和启动介质；
+2. 交叉编译hello；
+3. 验证TCP；
+4. 运行Guest Agent；
+5. 验证`/dev/embodied`；
+6. 跑相同全链路30次并与QEMU比较。
+
+12月13日前不能原生启动StarryOS时，采用“边缘设备Bridge＋QEMU StarryOS”保底，并明确其边界。
+
+## 14. 一键脚本与提交
+
+最终脚本：
+
+```text
+scripts/start-platform.sh   # Semantic + plugin-mujoco
+scripts/start-guest.sh      # QEMU或硬件
+scripts/run-demo.sh         # Bridge + 一个目标任务
+scripts/stop-all.sh         # hold后逆序停止
+```
+
+脚本不得硬编码token、密码和个人资产路径。停止顺序：结束Task→hold→停止Bridge/Guest→停止scene→停止Semantic/MuJoCo。
+
+最终由非作者在干净clone中复现。提交源码、版本锁、脚本、关键证据、实验结果、架构说明、贡献地图、视频和PPT；不提交密钥、缓存、超大日志和无权分发资产。
+
+## 15. 三人下一步
+
+- hmb：验证现有内核→写protocol.py对应C协议→实现Guest Agent→全链路集成→EDF/CBS。
+- lcr：固定mujoco-runtime→验证Semantic Robot API→实现bridge.py→轨迹转换与故障测试。
+- xmj：固定Semantic→完成登录/Project/scene自动化→维护VERSIONS.md→可选Pilot薄入口→数据与演示。
+
+第一周只追求一个结果：Semantic读出的RobotState进入StarryOS，StarryOS算出的Action通过Semantic Robot Command驱动MuJoCo。其他新增功能全部排在它之后。

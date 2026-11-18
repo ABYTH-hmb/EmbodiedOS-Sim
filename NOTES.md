@@ -48,3 +48,10 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - EDF、CBS、memfd、KPU 驱动都是上游已有的，**不能当原创**；我们的增量是 embodied 画像/准入/LO-HI、缓冲配额/在途引用、AI job 仲裁/取消。
 - 强基线是"原生 Deadline + 同 HI 预留"（B 组），只有超过它的收益能归因本项目。
 - QEMU 结果只谈相对比较，禁止写"保证硬实时/真实 NPU 加速 X 倍"。
+
+## xmj：实验框架落地（P0，2026-11-16）
+
+- `scripts/run-exp.sh` 可用（GUIDE 第 3 部分步骤 1）：`bash scripts/run-exp.sh <exp-id> <groups> [runs] [--deadline <ns>] [--case <用例>] [--cmd <命令>] [--seed <n>] [--timeout <s>]`。多组自动按种子随机化组序；失败/超时 run 保留日志并在 summary 标 `timeout/invalid`，聚合行只含成功 run；测试用例输出用 `===CSV-BEGIN===/===CSV-END===` 包裹时优先提取，否则抓数字开头的逗号行。`--selftest` 无需内核即可验证管线（已验证：A,B 各 3 run + 1 注入超时，三件套齐全）。
+- `tools/analyze/analyze.py`：J/R/exec 分位数（线性插值，同 numpy 默认）、未按期服务率（skipped 计入分子与分母，不删，方案 §14.2）、per-run + AGG 行 summary.csv、report.md；`--figures` 输出 CDF（需 matplotlib）。
+- 实验产物 `artifacts/embodied/**` 不进 git（PLAN §5：原始 CSV 只进提交材料包）；selftest 合成产物已清理。
+- 踩坑两条，他人写 bash 脚本注意：`GROUPS` 是 bash 特殊变量不可赋值（`read -a GROUPS` 静默失败且 set -e 直接退出）；`((j=RANDOM%n))` 结果为 0 时算术命令返回非零，会被 set -e 杀死，须写 `j=$(( RANDOM % n ))`。

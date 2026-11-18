@@ -1,8 +1,8 @@
-# EmbodiedOS 全链路优先操作指南
+# EmbodiedOS 平台—仿真—内核全链路操作指南
 
-本指南配合 `PLAN.md` 使用。当前仓库固定 TGOSKits 基线为 `3686ff71f00072fdf13edc3785c06a790899d47b`，Semantic 参考版本为 `6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7`；部署前先验证这两个提交可获取。不要执行 `scripts/sync-upstream.sh` 覆盖已有内核增量。
+本指南配合`PLAN.md`使用。所有代码进入同一个`EmbodiedOS-Sim`仓库；TGOSKits、Semantic-Framework和MuJoCo Runtime分别保留固定上游commit与许可证记录。
 
-## 1. 每个人开始前
+## 1. 开始前检查
 
 ```bash
 cd /home/abyth/rust/EmbodiedOS-Sim
@@ -12,11 +12,23 @@ git branch -avv
 git log --oneline --graph --decorate --all -20
 ```
 
-如果有未提交文件，先和文件所有者确认；不使用 `reset --hard`、强推或覆盖。三个远端分支已存在不同工作，先通过 PR 合并已审查的公共基础，再同步到各自分支。不要假设本地 `origin/lcr`、`origin/xmj` 是最新值。
+当前各分支已有不同提交。先确认工作区干净，通过PR合并公共基线；不强推、不覆盖其他成员文件。不要运行会覆盖`source/tgoskits`增量的同步命令。
 
-## 2. 第一步：分别启动两端
+## 2. 导入平台源码
 
-### hmb：StarryOS
+建议把固定版本以`git subtree`导入，或使用不含`.git`目录的vendor快照。第一次导入前核对许可证、仓库大小和Git LFS资产。
+
+```text
+platform/semantic-framework/
+platform/mujoco-runtime/
+platform/versions.lock
+```
+
+`versions.lock`至少记录名称、上游URL、commit、许可证和导入时间。场景模型和大型网格不直接普通Git提交；使用Git LFS，或在下载脚本中记录URL和SHA-256。若Semantic实际运行依赖其他源码仓库，逐项确认后放入`platform/`，不要只靠本机已安装但仓库中没有说明的组件。
+
+## 3. 三套系统分别启动
+
+### hmb：StarryOS/QEMU
 
 ```bash
 cd /home/abyth/rust/EmbodiedOS-Sim
@@ -25,63 +37,92 @@ bash scripts/build-baseline.sh
 bash scripts/run-baseline.sh 600
 ```
 
-启动脚本可能终止匹配的 QEMU 进程；运行前先确认虚拟机上没有其他人正在使用的 QEMU。根据现有环境进入 guest shell，确认 `/dev/embodied` 存在并能读取版本/统计。实际启动命令和 feature 参数以当前仓库构建结果为准。检查原有 `run-tests.sh` 的退出码传播，不能只凭脚本最后一行判断成功。
+确认guest可运行现有负载、访问`/dev/embodied`并建立到host的TCP连接。现有启动脚本可能结束匹配的QEMU进程，运行前确认没有队友正在使用。
+
+### lcr：MuJoCo Runtime
+
+从`platform/mujoco-runtime`固定版本README和代码确认实际启动命令、状态查询、动作命令、场景加载和重置接口。先完成四个独立探针：启动场景、查询状态、发送动作、重置场景。把验证过的命令和端点写入根README。
+
+如果Runtime只有轨迹级接口，第一版让guest生成短轨迹或速度目标；不要在没有实际接口的情况下假设支持高频力矩控制。
 
 ### xmj：Semantic
 
-在 `E:\比赛\os` 对应的 Linux 工作位置或者 101 虚拟机的独立目录克隆 Semantic，不复制到 TGOSKits 中。检查 Go 版本和固定提交的 README、配置、Pilot/Skill 示例，按该版本提供的构建和启动步骤运行 Server、Pilot 及所需服务。避免将令牌或密码提交到 Git。
+从`platform/semantic-framework`固定版本启动Server和Pilot，检查实际端口、健康状态和Skill/Ability注册方式。只启动Server不算完成；必须让自定义Skill能被发现、执行、取消并返回结果。配置、密码和模型密钥放本地忽略文件或环境变量。
 
-```bash
-git clone https://github.com/insightos-community/Semantic-Framework.git
-cd Semantic-Framework
-git checkout 6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7
-go version
-```
+## 4. 项目协议
 
-启动后核对实际监听地址、端口、健康状态和 Pilot 能否连接。只运行 Server 不等于 Skill 可用；需要基于实际源码完成能力注册和执行反馈。
+协议代码集中在`integration/protocol/`，包括schema、示例和错误码。第一版动作限制为`start_demo`、`cancel_task`和状态查询。
 
-### lcr：guest 负载
-
-先使用现有 `embodied-runtime` 测试程序，确认 guest 内负载执行并输出结果；读取 `/dev/embodied` 验证设备接口。把任务运行结果、状态和错误转换为可返回给 Edge Agent 的结构，不假设已有完整共享内存通路。
-
-## 3. 第二步：打通 guest 与 host
-
-1. xmj 在 `tools/bridge/` 实现监听器，绑定受信地址，打印启动端口和收到的 `task_id`。
-2. hmb 实现 guest Edge Agent；地址和端口从启动参数或配置读取。
-3. 两端用 4 字节长度前缀和 JSON 交换消息，先约定字节序、最大长度和超时；推荐网络字节序，最大 64 KiB。
-4. lcr 让 agent 调用 guest 工作负载并取得结果，同时读取现有设备版本或统计。
-5. 使用固定 `task_id` 发送 `run_demo`，确认 bridge 收到同 ID 的结果；测试断线、半包、超长和重复请求。
-
-示例协议是本项目新增契约，不是 Semantic 官方 API：
+任务示例：
 
 ```json
-{"version":1,"task_id":"demo-001","sequence":1,"action":"run_demo","ttl_ms":5000,"payload":{}}
+{"version":1,"task_id":"demo-001","sequence":1,"action":"start_demo","ttl_ms":30000,"target":{"x":1.0,"y":0.0}}
 ```
+
+仿真观测示例：
 
 ```json
-{"version":1,"task_id":"demo-001","status":"completed","result":{"device_read":true},"error":null}
+{"version":1,"task_id":"demo-001","sequence":12,"type":"observation","pose":{"x":0.2,"y":0.0},"obstacles":[]}
 ```
 
-## 4. 第三步：真实 Semantic 接入
+guest动作示例：
 
-1. xmj 阅读固定版本的 Pilot、Skill Worker 和 Ability 注册源码，选择该版本实际支持的扩展点。
-2. 新增受控 Skill/Ability，把 Semantic 的一次真实执行映射为 `run_demo` 请求，并把 bridge 返回结果映射回该框架的完成或失败状态。
-3. hmb/lcr 在 guest 侧核对同一个 `task_id`、实际工作负载结果和设备读取结果。
-4. 从 Semantic 的真实交互或任务入口发起请求，在执行记录中检查成功结果。
-5. 再分别验证超时、guest 断开和重复请求；错误应清楚返回，不能静默报告成功。
+```json
+{"version":1,"task_id":"demo-001","sequence":12,"type":"action","velocity":{"linear":0.2,"angular":0.0}}
+```
 
-验收需要同时看到 Semantic 发起、bridge 转发、guest 执行、设备调用和 Semantic 接收结果。单独运行 Python 脚本或 replay 只算桥接测试。
+结果示例：
 
-## 5. 第四步：稳定后增强内核
+```json
+{"version":1,"task_id":"demo-001","status":"completed","result":{"reached":true,"device_read":true},"error":null}
+```
 
-全链路连续五次成功并由另一成员独立复现后，再选择最重要的增强：
+TCP帧使用4字节网络字节序长度前缀，控制消息最大64KiB。每条消息校验版本、长度、类型、task_id、sequence和TTL。重复sequence不重复执行；过期任务返回`expired`。地址和端口通过配置指定，不能把`10.0.2.2`当作所有环境的固定事实。
 
-- hmb：优先验证实际 Deadline 策略设置、CPU 运行时计账和准入一致性。
-- lcr：优先连接真实 memfd/共享映射，验证数据完整性和引用释放。
-- xmj：优先完善 AI job 所有权、终态回收和故障处理，同时保持 Semantic 可用。
+## 5. 分阶段联调
 
-每项先写能暴露问题的测试；合入后重跑对应专项及在线闭环。赶不及就保留已有原型并准确表述，避免扩大范围。
+### A. Task通道
 
-## 6. 最少需要保留的材料
+xmj让Semantic Skill调用Gateway；hmb让Edge Agent接收任务并返回确认。验收是Semantic执行记录与guest打印相同`task_id`。
 
-README 写清版本、启动和演示命令；`results/` 保留关键原始 CSV、汇总和图表；报告说明真实完成的功能与限制。构建日志不必逐次归档，关键失败可保留输出。提交材料按比赛官方要求准备，12 月 19 日完成上传并核对回执。
+### B. Simulation通道
+
+lcr让simulation-adapter读取MuJoCo状态并发送Observation；hmb让guest基于观测运行Controller生成Action；lcr把Action转换为Runtime实际支持的命令。先绕过Semantic连续运行多个step，确认场景位置确实变化。
+
+### C. 完整闭环
+
+Semantic下发目标后，Gateway创建task上下文并启动仿真循环；guest每轮接收观测、执行工作负载、读取或调用`/dev/embodied`、返回动作；MuJoCo更新状态；达到目标或超时后，Gateway把结果交给Semantic Skill。四个通道使用同一task_id。
+
+### D. 失败路径
+
+分别测试重复任务、非法消息、任务TTL过期、guest断开、MuJoCo断开和Semantic取消。失败后清理task上下文，场景进入已记录的停止/保持状态，不返回虚假的成功。
+
+## 6. 代码所有权
+
+```text
+hmb
+├── integration/protocol/
+├── source/tgoskits/apps/starry/embodied-runtime/edge-agent/
+└── StarryOS内核接入和最终集成
+
+lcr
+├── platform/mujoco-runtime/中的项目适配修改
+├── integration/simulation-adapter/
+└── guest workloads与观测/动作闭环
+
+xmj
+├── platform/semantic-framework/中的Skill/Pilot修改
+├── integration/semantic-skill/
+├── integration/gateway/
+└── 平台部署、结果回传、报告和演示
+```
+
+跨目录修改先通知Owner。协议变更必须同步更新Semantic、Gateway、simulation-adapter、Edge Agent及其测试。
+
+## 7. 闭环后的内核创新
+
+连续5次全链路成功并由另一成员冷启动复现后：hmb接入真实Deadline/CBS策略和CPU运行时间计账；lcr接入memfd共享映射、SPSC ring和引用释放；xmj完善AI job所有权、终态回收、取消和故障。每项增强合入后重跑专项测试和完整闭环。
+
+## 8. 最少交付材料
+
+README包含依赖版本、三平台启动顺序、一键演示和故障排查；`results/`保存关键原始CSV、汇总和图表；`platform/versions.lock`与贡献说明区分上游和自主代码；演示展示Semantic任务、MuJoCo真实状态变化、guest执行及内核统计。12月19日完成上传和下载回验。

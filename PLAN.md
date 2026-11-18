@@ -1,73 +1,137 @@
-# EmbodiedOS 全链路优先实施计划
+# EmbodiedOS 平台—仿真—内核全链路实施计划
 
-更新日期：2026-11-18；内部提交目标：2026-12-19，12 月 20 日作为缓冲。每天每人约 3 小时。参赛平台的正式截止时刻以当届通知为准。
+更新日期：2026-11-18。内部提交目标为2026-12-19，12月20日作为缓冲。三人每天各投入约3小时。
 
-## 目标和优先级
+## 1. 项目目标
 
-先让真实 Semantic 的一次任务经过桥接器到达 QEMU 内当前 StarryOS，并由 guest 用户态实际执行、调用现有 `/dev/embodied`、返回结果；在这个闭环稳定后，再按剩余时间增强内核。现有内核保留当前行为，不将现有管理层原型称为已完成的 Deadline 调度器、真实共享内存或真实 NPU。
+第一优先级是跑通真实闭环：Semantic生成并编排任务，QEMU中的EmbodiedOS接收任务和仿真观测、执行感知/控制计算并调用`/dev/embodied`，控制结果返回MuJoCo推动物理仿真，执行状态再返回Semantic。闭环稳定后，再继续调度、共享内存和AI job三项内核创新。
 
-最低可交付链路：Semantic Server / Pilot / 自定义 Skill → host bridge → TCP → guest Edge Agent → guest 工作负载与 `/dev/embodied` → Edge Agent → bridge → Semantic 任务结果。Semantic 和 QEMU 可以先在 101 同机运行；如部署在不同机器，则配置实际可达地址。
+```text
+Semantic Studio/Server/Workflow/Pilot
+                 │ 任务目标、取消、状态
+                 ▼
+          Semantic Skill/Adapter
+                 │
+                 ▼
+            Host Gateway
+          ┌──────┴────────┐
+          │               │
+          ▼               ▼
+ QEMU Guest Edge Agent   MuJoCo Runtime
+          │               │
+          │ 观测          │ 场景、传感器、物理步进
+          ◄───────────────┘
+          │
+ Sensor → Perception → Controller → /dev/embodied
+          │
+          └────控制输出──────────────► MuJoCo Runtime
+                                          │
+                                   新状态/观测回到guest
+```
 
-离线固定 trace 仅用于单元测试、回归及线上故障备用；不能把重放描述成已经打通 Semantic 在线链路。MuJoCo 是加分项，不是首个闭环的前置条件。
+首次闭环采用“目标移动”场景：Semantic下发目标；MuJoCo提供位置/障碍观测；guest计算速度或轨迹级控制；MuJoCo执行并返回新状态；达到目标后Semantic收到完成结果。若现有MuJoCo Runtime只支持轨迹级接口，就将guest定位为局部规划/轨迹生成层，并在报告中如实说明控制层级。
 
-## 分工
+## 2. 单仓库结构
 
-| 分支 | 负责人 | 全链路主责 | 次责 |
+Semantic和仿真运行时代码纳入同一个比赛仓库，以固定上游版本导入；大型模型、场景资产放Git LFS或由带校验值的脚本下载。
+
+```text
+EmbodiedOS-Sim/
+├── platform/
+│   ├── semantic-framework/        # 完整Semantic-Framework源码及本项目修改
+│   ├── mujoco-runtime/            # MuJoCo Runtime源码及适配修改
+│   └── versions.lock              # 上游URL、commit、许可证、资产校验值
+├── integration/
+│   ├── semantic-skill/            # EmbodiedOS Skill/Ability
+│   ├── gateway/                   # 任务、观测、动作、结果路由
+│   ├── simulation-adapter/        # MuJoCo API与项目协议转换
+│   └── protocol/                  # JSON schema、错误码、示例
+├── source/tgoskits/               # 完整TGOSKits + StarryOS/EmbodiedOS
+│   └── apps/starry/embodied-runtime/
+│       ├── edge-agent/            # guest网络代理
+│       └── workloads/             # sensor/perception/controller
+├── test-suit/                     # 项目级联调测试
+├── results/                       # 必要CSV、图表和结果说明
+├── PLAN.md
+├── GUIDE.md
+└── README.md
+```
+
+导入建议使用`git subtree`或vendor快照，使普通clone能得到源码。导入时记录上游commit和许可证。不要把另一个仓库的`.git`目录嵌入当前仓库，也不要在依赖尚未核对时直接复制全部Semantic生态仓库；先导入运行闭环所需的Semantic-Framework和MuJoCo Runtime，缺少的Web、Skill SDK或Ability组件再按实际依赖补入`platform/`。
+
+## 3. 四条数据通道
+
+| 通道 | 方向 | 内容 | 首版频率 |
 |---|---|---|---|
-| hmb | hmb | QEMU/StarryOS 启动、guest Edge Agent、现有内核接口接入、集成 | 协议与最终合并 |
-| lcr | lcr | guest 工作负载、任务执行和结果采集；网络连通性 | 端到端测试与断线处理 |
-| xmj | xmj | Semantic 部署、Pilot/Skill 接入、host bridge | 演示、报告和实验 |
+| Task | Semantic → guest | 目标、任务参数、取消、TTL | 低频，按任务 |
+| Observation | MuJoCo → guest | 位姿、距离、障碍或小型传感摘要 | 10Hz起步 |
+| Action | guest → MuJoCo | 速度、轨迹点或Runtime支持的控制命令 | 与观测同步 |
+| Result/Telemetry | guest → Semantic | 进度、完成、失败、内核模式和统计 | 事件驱动 |
 
-三人各自只提交个人分支；共享协议先由 hmb 建立并合入公共基线，再由其余两人同步。当前三个远端分支已有不同提交，合并前先 fetch、检查各分支差异与未提交文件，通过 PR 审查；不得强推或直接覆盖队友工作。`main` 是否已配置保护及最终合并方式以实际仓库状态为准。
+Host Gateway只负责路由、校验、去重和限流，不替guest完成感知、规划或控制。图片等大数据在首版使用小尺寸或摘要，控制消息独立处理。host和guest单调时钟不能直接相减；跨边界传TTL和序号，分别记录host全链路时间与guest内部时间。
 
-## 接口与完成定义
+## 4. 分工
 
-第一版只支持固定动作 `run_demo`。Bridge 与 guest 使用有长度上限的长度前缀 JSON；字段包含 `version`、`task_id`、`sequence`、`action`、`ttl_ms`、`payload`；结果包含 `task_id`、`status`、`result`、`error`。重复任务去重，超时返回失败，不传 shell 命令。guest 将 TTL 转换为自己的单调时钟期限。网络地址和端口通过配置指定；QEMU user 网络的 `10.0.2.2` 仅在实际拓扑验证后使用。
+| 分支 | 负责人 | 全链路职责 | 闭环后内核创新 |
+|---|---|---|---|
+| `hmb` | hmb | QEMU/StarryOS、guest Edge Agent、协议总契约、`/dev/embodied`接入、集成合并 | 真实Deadline/CBS策略接入、CPU运行时计账、LO/HI联动 |
+| `lcr` | lcr | MuJoCo Runtime与simulation-adapter、观测/动作通道、guest Sensor/Controller | memfd共享通路、SPSC ring、生命周期和配额 |
+| `xmj` | xmj | Semantic源码导入部署、Skill/Ability、Pilot适配、任务/结果通道 | AI job所有权、终态回收、故障与超时；报告和演示 |
 
-完成标准：在 Semantic 发起真实任务，记录任务 ID；guest 收到同 ID、实际运行一个可确认的控制/计算负载并读取 `/dev/embodied` 的版本或统计；结果通过 bridge 返回并能在 Semantic 执行记录中看到。同一任务重复发送不重复执行；断线、超时均返回明确状态。先以直接 socket 端到端证明通信，再接入真实 Skill/Pilot 才算在线闭环。
+共享协议由hmb维护；MuJoCo API契约由lcr维护；Semantic扩展点由xmj维护。涉及公共协议的修改先提PR，再更新两端。`main`只合入通过对应闭环测试的提交。
 
-## 每日任务
+## 5. 全链路完成标准
+
+1. Semantic真实任务产生唯一`task_id`，经过Skill和Gateway到达guest。
+2. MuJoCo真实场景产生至少位姿和障碍观测，经simulation-adapter到达guest。
+3. guest实际运行Sensor/Controller或Perception，调用一次`/dev/embodied`并生成动作。
+4. 动作经Gateway交给MuJoCo，场景状态确实改变，多步循环后达到目标或明确失败。
+5. 相同`task_id`的进度与最终结果回到Semantic执行记录。
+6. 重复任务不重复执行；任务超时、guest断开、MuJoCo断开均返回明确失败或保持状态。
+7. 连续5次运行成功，并由另一名成员按README从冷启动复现。
+
+## 6. 每日安排
 
 | 日期 | hmb | lcr | xmj | 当日验收 |
 |---|---|---|---|---|
-| 11/18 | 核对分支和现有内核/网络能力，冻结集成基线 | 验证 guest 工作负载能运行并读设备 | 固定 Semantic 版本，检查 Go/依赖/端口 | 基线 SHA、启动命令与阻塞清单明确 |
-| 11/19 | 启动 QEMU，验证 guest 网络工具 | 写最小 guest 客户端，尝试连接 host | 构建并启动 Semantic Server/Pilot | Semantic 启动和 guest→host TCP 可分别验证 |
-| 11/20 | 定义并评审 JSON 协议、最大帧和超时 | 客户端收发 request/result | 建立 host bridge listener | 一条固定消息双向往返 |
-| 11/21 | Edge Agent 读取并校验任务 | 工作负载返回可验证结果 | bridge 关联 task_id，记录结果 | 不经过 Semantic 的完整 TCP 往返 |
-| 11/22 | 接 `/dev/embodied` 版本/统计接口 | 任务实际执行并返回值 | 研究固定版本 Pilot/Skill 能力注册方式 | guest 执行及设备调用有可见结果 |
-| 11/23 | 处理 guest 异常、退出码 | 加 TTL 与重复 task_id 用例 | 实现 Semantic 侧最小自定义 Skill/Ability | Skill 可被框架发现，具体接口以源码为准 |
-| 11/24 | 联调 guest 协议 | 测试正常、非法消息、断线 | 让 Skill 调用 bridge | Semantic 真实任务进入 bridge |
-| 11/25 | 联调任务下发 | 核对 guest 执行结果 | 反馈写回 Semantic 执行记录 | 首次在线全链路闭环 |
-| 11/26 | 修复网络/内核接口问题 | 处理超时、重复与重连 | 修复 Skill 状态和失败回传 | 连续 5 次在线闭环成功 |
-| 11/27 | 重启 QEMU 冷启动验证 | guest 意外退出用例 | 重启 Semantic/bridge 复现 | 正常、超时、断线均可解释 |
-| 11/28 | 整理一键启动/停止说明 | 固定演示任务 | 录制在线闭环初版 | G1：至少两人依据文档复现 |
-| 11/29 | 盘点真实调度接入差距 | 盘点共享数据通路差距 | 盘点 AI job 和 Semantic 接入 | 选择一个最影响演示的内核增强 |
-| 11/30 | 针对选定问题设计测试 | 写负载/数据验证 | 维护在线链路回归 | 修改前失败测试明确 |
-| 12/01 | 实现优先内核增强 | 验证 guest 负载 | 记录结果和限制 | 新增测试通过 |
-| 12/02 | 修复并发/资源释放问题 | 退出及异常测试 | 在线回归 | 全链路不退化 |
-| 12/03 | 评估真实 Deadline 接入可行性 | 评估 memfd 共享 | 评估 AI 状态回收 | 确认剩余范围 |
-| 12/04 | 实现选定的调度最小改进 | 实现可交付的数据通路改进 | AI 队列回收/权限或演示修复 | 各自专项测试通过 |
-| 12/05 | 集成和评审 | 验证负载 | Semantic 全链路回归 | G2：增强不得破坏在线闭环 |
-| 12/06 | 功能修复 | 压力/退出测试 | 错误和重试回传 | 失败路径可演示 |
-| 12/07 | 集成审查 | 对照负载准备 | 实验脚本和数据表 | 固定测试条件 |
-| 12/08 | 原版/候选调度测试 | buffer 测试 | Semantic 端到端测试 | 三组数据首次生成 |
-| 12/09 | 修复回归 | 重复测试 | 更新 README | 两人独立复现 |
-| 12/10 | 功能冻结并标记提交 | 完成专项测试 | 完成端到端回归 | 冻结候选版本 |
-| 12/11 | 调度对照 | 数据通路对照 | 在线任务结果统计 | 保存原始 CSV |
-| 12/12 | 重复运行并检查误差 | 重复运行并检查误差 | 汇总图表 | 按实际能力做多次独立运行 |
-| 12/13 | 审核结论和内核贡献 | 核查数据与单位 | 整理完整演示 | 不将原型当成已完成机制 |
-| 12/14 | 确定结果 | 整理原始 CSV | 完成图表 | 数据冻结 |
-| 12/15 | 技术报告：内核 | 技术报告：负载与测试 | 技术报告：Semantic 和架构 | 报告初稿 |
-| 12/16 | 答辩主线 | 数据复核 | PPT 和演示录像 | 演示初版 |
-| 12/17 | 从干净环境复现 | 独立操作 guest | 独立操作 Semantic | 模拟答辩 |
-| 12/18 | 固定最终提交 | 检查构建与测试 | 检查报告、视频、链接 | 提交包完成 |
-| 12/19 | 按实际赛道要求上传 | 下载回验 | 保存回执 | 正式提交 |
-| 12/20 | 处理平台问题 | 备用支持 | 备用支持 | 确认提交状态 |
+| 11/18 | 核对guest、网络和内核接口 | 核对MuJoCo仓库、API和场景依赖 | 核对Semantic仓库、Pilot/Skill依赖 | 形成仓库/commit/许可证清单 |
+| 11/19 | 建`integration/protocol`契约 | 导入MuJoCo Runtime源码 | 导入Semantic源码 | 同仓库可见两套平台源码及版本锁 |
+| 11/20 | 启动QEMU并验证guest网络 | 独立启动MuJoCo场景，读状态并发命令 | 独立启动Semantic Server/Pilot | 三套系统分别可运行 |
+| 11/21 | guest最小Edge Agent收发消息 | simulation-adapter最小状态查询 | Gateway最小任务监听 | 三组件单独测试通过 |
+| 11/22 | Edge Agent调用`/dev/embodied` | MuJoCo观测转项目协议 | Semantic Skill可被发现 | 每端产生可验证输出 |
+| 11/23 | guest接收观测并返回固定动作 | 动作驱动MuJoCo一步 | Skill→Gateway任务下发 | 任务通道和仿真通道分别打通 |
+| 11/24 | guest运行Controller计算动作 | 连续step与观测回传 | Gateway路由task/result | guest↔MuJoCo闭环 |
+| 11/25 | guest上报进度/完成 | 目标到达判定与异常状态 | Semantic接收任务结果 | Semantic任务到guest的单次闭环 |
+| 11/26 | 统一四类消息关联 | 场景重置和确定性初值 | Pilot取消/失败映射 | 首次平台—仿真—内核多步闭环 |
+| 11/27 | 断线和TTL处理 | MuJoCo断线/慢响应测试 | 重复task_id与取消测试 | 三类故障有明确结果 |
+| 11/28 | 一键启动和集成修复 | 固定演示场景 | 录制初版演示 | 连续5次成功 |
+| 11/29 | 由他人复现guest | 由他人复现仿真 | 由他人复现Semantic | G1：两人独立复现全链路 |
+| 11/30 | 真实调度接入失败测试 | 真实共享通路失败测试 | AI所有权/回收失败测试 | 三项创新基于闭环定义测试 |
+| 12/01 | Deadline/CBS接入 | memfd/SPSC实现 | AI job回收与owner | 专项测试通过 |
+| 12/02 | CPU runtime计账 | 映射/在途引用和释放 | 超时/取消/故障 | 资源与退出边界通过 |
+| 12/03 | LO/HI驱动降级策略 | 观测缓冲压力测试 | AI队列联动 | 过载行为可观察 |
+| 12/04 | 调度A/B/C | 数据通路A/B/C | AI仲裁A/B/C | 首组对照数据 |
+| 12/05 | 修复与审查 | 修复与审查 | 全链路回归 | G2：创新不破坏闭环 |
+| 12/06 | 调度并发和退出 | buffer并发和退出 | accel并发和退出 | 无未解释panic/泄漏 |
+| 12/07 | 集成 | 集成 | 平台回归 | 固定候选版本 |
+| 12/08 | 内核回归 | 仿真回归 | Semantic回归 | 关键测试全过 |
+| 12/09 | 冷启动复现 | 冷启动复现 | 冷启动复现 | README可操作 |
+| 12/10 | 功能冻结并打标签 | 完成专项测试 | 完成端到端测试 | G3：冻结候选版本 |
+| 12/11 | 调度正式实验 | buffer正式实验 | AI/全链路实验 | 保存原始CSV |
+| 12/12 | 独立重复运行 | 独立重复运行 | 汇总图表 | 结果可重复 |
+| 12/13 | 解释调度收益和代价 | 解释数据通路收益和代价 | 解释平台/AI结果 | 结论与代码一致 |
+| 12/14 | 数据核查 | 数据核查 | 数据与图表冻结 | G4：数据冻结 |
+| 12/15 | 内核报告 | 仿真/负载报告 | 平台/架构报告 | 报告初稿 |
+| 12/16 | 答辩技术主线 | 数据复核 | PPT与视频 | 初版材料完成 |
+| 12/17 | 干净构建 | 独立演示 | 模拟答辩 | 候选提交包 |
+| 12/18 | 最终标签和源码清单 | 测试复核 | 报告/视频/链接复核 | 提交包冻结 |
+| 12/19 | 上传 | 下载回验 | 保存回执 | 正式提交 |
+| 12/20 | 平台异常处理 | 备用支持 | 备用支持 | 确认提交状态 |
 
-## 风险和止损
+## 7. 止损规则
 
-- 11 月 21 日 guest 网络仍不通：集中三人解决网络与启动，暂停其他开发；可先用 QEMU 串口作为诊断通道，但最终 TCP 路径要单独验证。
-- 11 月 25 日 Skill 尚不能调用 bridge：先证明真实 Semantic Server/Pilot 的可执行入口及其限制，集中完成适配；不能把直接 HTTP/脚本调用冒充 Semantic 调度。
-- 11 月 28 日仍无在线闭环：保留离线回放作为备用演示，明确标记在线未完成，并把全部非必要创新开发时间转给联调。
-- 12 月 5 日增强威胁链路稳定：停止增强，保留已验证的最小内核机制。
-- 不在截止前声称硬实时保证或真实 NPU 性能；A/B 数据需写清实际上采用的调度策略。
+- 11月20日任一平台不能独立启动：三人集中处理该平台，暂停功能开发。
+- 11月24日guest与MuJoCo不能多步交互：先使用Runtime已支持的轨迹级命令缩小动作集合。
+- 11月26日Semantic扩展不通：优先修改本仓库中的Semantic Skill/Pilot适配，保留直接Gateway测试作为诊断，不能把诊断脚本当成最终闭环。
+- 11月29日仍不能稳定复现：停止所有内核创新扩展，集中修复平台闭环。
+- 12月5日某项创新威胁闭环稳定：回退该增强到最近通过全链路的提交，并在报告中列为未完成。

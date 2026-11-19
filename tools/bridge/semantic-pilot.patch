@@ -1,0 +1,456 @@
+diff --git a/cmd/semantic-pilot/main.go b/cmd/semantic-pilot/main.go
+index 5098e789cb86b5ced72b8bc1cc799af7199f38b4..b13fe8b1052ce9953d3ce777f613a4c0dbfab81a 100644
+--- a/cmd/semantic-pilot/main.go
++++ b/cmd/semantic-pilot/main.go
+@@ -150,6 +150,11 @@ func runPermanentContext(ctx context.Context, profilePath, serverWS, serverHTTP,
+ 		OnStderrLine: func(line string) { logger.Warn("Robot Skill Worker stderr", "line", line) }}
+ 	agent := pilot.NewRemoteAgentGateway(nil)
+ 	runtime := pilot.NewSkillRuntime(skills, actionCatalog, runner, persisted, supervisor, agent, nil, nil)
++	if deployment.Robot.Backend == "mujoco" && deployment.Robot.ID == "r1_pro_tote_gripper-1" &&
++		os.Getenv("SEMANTIC_STARRY_CONTROL") == "1" {
++		runtime.EnableStarryControl()
++		logger.Info("已启用本机 StarryOS 仿真动作控制")
++	}
+ 	manager := &pilot.InstalledSkillManager{BaseDirectory: skillStorage, Catalog: skills,
+ 		Installer: installer, InUse: runtime.SkillInUse}
+ 	artifacts := pilot.NewArtifactStore(filepath.Join(dataDir, "artifacts"), serverHTTP)
+diff --git a/internal/pilot/runtime.go b/internal/pilot/runtime.go
+index 0771525b5e5c0bfc4aa078892e2e2ec1f5c04ce0..8f00a8e9f5600bf803b41c31ac0acb4d06d86bc7 100644
+--- a/internal/pilot/runtime.go
++++ b/internal/pilot/runtime.go
+@@ -56,6 +56,7 @@ type activeSkill struct {
+ 	mu             sync.Mutex
+ 	stopMu         sync.Mutex
+ 	actions        map[string]string
++	starryActions  map[string]struct{}
+ 	restarts       int
+ 	stopping       bool
+ 	decisionCancel context.CancelFunc
+@@ -97,6 +98,7 @@ type SkillRuntime struct {
+ 	artifacts    ArtifactService
+ 	events       RuntimeEventSink
+ 	now          func() time.Time
++	starry       *starryGate
+ 
+ 	mu           sync.Mutex
+ 	active       map[string]*activeSkill
+@@ -447,6 +449,14 @@ func (r *SkillRuntime) runWorker(ctx context.Context, executionID string, active
+ 	if err != nil {
+ 		return
+ 	}
++	if err := r.starryDecision(ctx, execution, starryStep{Phase: "begin"}, execution.Input); err != nil {
++		if active.hasStartedPhysicalAction() {
++			r.interruptSkill(executionID, "STARRY_BEGIN_FAILED", err.Error())
++		} else {
++			r.failBeforePhysicalAction(executionID, "STARRY_BEGIN_FAILED", err.Error())
++		}
++		return
++	}
+ 	params := map[string]any{
+ 		"execution_id":     execution.ID,
+ 		"robot_ref":        execution.RobotID,
+@@ -512,6 +522,14 @@ func (r *SkillRuntime) runWorker(ctx context.Context, executionID string, active
+ 			return
+ 		}
+ 	}
++	if r.usesStarryGate(execution) && status == "completed" {
++		if err := r.starryDecision(ctx, execution, starryStep{Phase: "finish", Outcome: ActionSucceeded}, result["result"]); err != nil {
++			result["error"] = map[string]any{"code": "STARRY_FINISH_FAILED", "message": err.Error()}
++			status = "failed"
++		}
++	} else if r.usesStarryGate(execution) && status == "failed" {
++		_ = r.starryDecision(ctx, execution, starryStep{Phase: "finish", Outcome: ActionFailed}, result["error"])
++	}
+ 	switch status {
+ 	case "completed":
+ 		execution.Status = SkillCompleted
+@@ -636,6 +654,11 @@ func (r *SkillRuntime) handleWorker(ctx context.Context, executionID string, act
+ 		actionID, _ := params["action_id"].(string)
+ 		reason, _ := params["reason"].(string)
+ 		stopped, stopErr := r.runner.Stop(ctx, actionID, reason)
++		if execution.Status != SkillStopping && actionTerminal(stopped.Status) && active.tracksStarryAction(stopped.ID) {
++			if err := r.starryFeedback(ctx, execution, stopped); stopErr == nil {
++				stopErr = err
++			}
++		}
+ 		return actionResultPayload(stopped), stopErr
+ 	case "observation.get":
+ 		if r.observations == nil {
+@@ -720,11 +743,38 @@ func (r *SkillRuntime) startWorkerAction(ctx context.Context, execution SkillExe
+ 	timeoutSeconds := number(actionValue["timeout_seconds"])
+ 	feedbackValue, _ := actionValue["feedback"].(map[string]any)
+ 	feedbackInterval := time.Duration(number(feedbackValue["interval_ms"])) * time.Millisecond
+-	started, err := r.runner.StartAction(ctx, ActionRequest{
++	request := ActionRequest{
+ 		SkillExecutionID: execution.ID, Key: key, RobotID: execution.RobotID,
+ 		Action: action, Input: input, Timeout: time.Duration(timeoutSeconds * float64(time.Second)),
+ 		FeedbackInterval: feedbackInterval, StopAction: stopAction,
+-	})
++	}
++	// A stop entrypoint remains able to brake even if the guest is unavailable.
++	gated := r.usesStarryGate(execution) && !stopAction
++	var binding AbilityBinding
++	if gated {
++		var err error
++		binding, err = r.abilities.Resolve(execution.RobotID, action)
++		if err != nil {
++			return nil, err
++		}
++		if err := r.starryDecision(ctx, execution, starryStep{
++			Phase: "dispatch", ActionKey: key, Operation: action.Type, Physical: binding.Physical,
++		}, request); err != nil {
++			return nil, err
++		}
++		// Stop may be waiting for the same Worker RPC dispatcher. Do not block it.
++		if !active.stopMu.TryLock() {
++			return nil, fmt.Errorf("robot skill is stopping")
++		}
++		defer active.stopMu.Unlock()
++		active.mu.Lock()
++		stopping := active.stopping
++		active.mu.Unlock()
++		if stopping {
++			return nil, fmt.Errorf("robot skill is stopping")
++		}
++	}
++	started, err := r.runner.StartAction(ctx, request)
+ 	startRejected := started.Status == ActionFailed &&
+ 		stringValue(started.Error["code"]) == "ABILITY_START_REJECTED"
+ 	if started.Physical && !startRejected {
+@@ -737,9 +787,23 @@ func (r *SkillRuntime) startWorkerAction(ctx context.Context, execution SkillExe
+ 	if started.ID != "" {
+ 		active.mu.Lock()
+ 		active.actions[key] = started.ID
++		if gated {
++			if active.starryActions == nil {
++				active.starryActions = make(map[string]struct{})
++			}
++			active.starryActions[started.ID] = struct{}{}
++		}
+ 		active.mu.Unlock()
+ 	}
+ 	if err != nil && !errors.Is(err, ErrReplayForbidden) {
++		if gated {
++			if started.ID == "" {
++				started = ActionExecution{Key: key, Action: action, Physical: binding.Physical, Status: ActionFailed}
++			}
++			if actionTerminal(started.Status) {
++				_ = r.starryFeedback(ctx, execution, started)
++			}
++		}
+ 		return nil, err
+ 	}
+ 	active.mu.Lock()
+@@ -761,6 +825,13 @@ func (r *SkillRuntime) startWorkerAction(ctx context.Context, execution SkillExe
+ 	return map[string]any{"action_id": started.ID, "status": started.Status}, nil
+ }
+ 
++func (a *activeSkill) tracksStarryAction(id string) bool {
++	a.mu.Lock()
++	defer a.mu.Unlock()
++	_, tracked := a.starryActions[id]
++	return tracked
++}
++
+ func (a *activeSkill) hasStartedPhysicalAction() bool {
+ 	a.mu.Lock()
+ 	defer a.mu.Unlock()
+@@ -818,6 +889,11 @@ func (r *SkillRuntime) waitActionResult(ctx context.Context, executionID string,
+ 				"result":              cloneMap(execution.Result),
+ 				"error":               cloneMap(execution.Error),
+ 			}))
++			if skillExecution.Status != SkillStopping && active.tracksStarryAction(execution.ID) {
++				if err := r.starryFeedback(ctx, skillExecution, execution); err != nil {
++					return nil, err
++				}
++			}
+ 			return actionResultPayload(execution), nil
+ 		}
+ 		select {
+diff --git a/internal/pilot/starry.go b/internal/pilot/starry.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..8e5cd98e8069bbef1002c079fb3a73518e93489c
+--- /dev/null
++++ b/internal/pilot/starry.go
+@@ -0,0 +1,151 @@
++// Copyright 2026 InsightOS
++// SPDX-License-Identifier: Apache-2.0
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     https://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package pilot
++
++import (
++	"bytes"
++	"context"
++	"crypto/sha256"
++	"encoding/json"
++	"fmt"
++	"net/http"
++	"time"
++)
++
++type starryGate struct {
++	url    string
++	client *http.Client
++}
++
++type starryStep struct {
++	ExecutionID  string       `json:"execution_id"`
++	ProjectID    string       `json:"project_id"`
++	SkillName    string       `json:"skill_name"`
++	SkillVersion string       `json:"skill_version"`
++	Phase        string       `json:"phase"`
++	Stage        string       `json:"stage,omitempty"`
++	ActionKey    string       `json:"action_key,omitempty"`
++	ActionID     string       `json:"action_id,omitempty"`
++	Operation    string       `json:"operation,omitempty"`
++	Physical     bool         `json:"physical,omitempty"`
++	Outcome      ActionStatus `json:"outcome,omitempty"`
++	Observations int          `json:"observations,omitempty"`
++	Digest       string       `json:"digest"`
++}
++
++type starryReply struct {
++	Status   string `json:"status"`
++	TaskID   string `json:"task_id"`
++	Sequence int    `json:"sequence"`
++	Error    string `json:"error"`
++}
++
++// EnableStarryControl routes simulated Robot Skills through the local StarryOS
++// decision bridge. Call before starting or recovering Robot Skills.
++func (r *SkillRuntime) EnableStarryControl() {
++	r.starry = &starryGate{
++		url:    "http://127.0.0.1:18464/control/skill-step",
++		client: &http.Client{Transport: &http.Transport{}, Timeout: 10 * time.Second},
++	}
++}
++
++// The standalone QEMU acceptance probes already use their own guest session.
++func (r *SkillRuntime) usesStarryGate(execution SkillExecution) bool {
++	return r.starry != nil && !(execution.SkillVersion == "0.1.0" &&
++		(execution.SkillName == "starry-hold-probe" || execution.SkillName == "starry-motion-demo"))
++}
++
++func (r *SkillRuntime) starryDecision(ctx context.Context, execution SkillExecution, step starryStep, payload any) error {
++	if !r.usesStarryGate(execution) {
++		return nil
++	}
++	step.ExecutionID, step.ProjectID = execution.ID, execution.ProjectID
++	step.SkillName, step.SkillVersion = execution.SkillName, execution.SkillVersion
++	step.Stage = stringValue(execution.Checkpoint["stage"])
++	raw, err := json.Marshal(payload)
++	if err != nil {
++		return err
++	}
++	step.Digest = fmt.Sprintf("%x", sha256.Sum256(raw))
++	reply, err := r.starry.decide(ctx, step)
++	if err != nil {
++		return err
++	}
++	r.events.Report(execution, "starry.decision", withExecutionStage(execution, map[string]any{
++		"phase": step.Phase, "action_key": step.ActionKey, "action_id": step.ActionID,
++		"action_type": step.Operation, "outcome": step.Outcome, "status": reply.Status,
++		"guest_task_id": reply.TaskID, "guest_sequence": reply.Sequence, "payload_sha256": step.Digest,
++	}))
++	return nil
++}
++
++func (g *starryGate) decide(ctx context.Context, step starryStep) (starryReply, error) {
++	var reply starryReply
++	body, err := json.Marshal(step)
++	if err != nil {
++		return reply, err
++	}
++	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.url, bytes.NewReader(body))
++	if err != nil {
++		return reply, err
++	}
++	req.Header.Set("Content-Type", "application/json")
++	resp, err := g.client.Do(req)
++	if err != nil {
++		return reply, fmt.Errorf("StarryOS decision unavailable: %w", err)
++	}
++	defer resp.Body.Close()
++	if resp.StatusCode != http.StatusOK {
++		return reply, fmt.Errorf("StarryOS bridge returned HTTP %d", resp.StatusCode)
++	}
++	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
++		return reply, fmt.Errorf("invalid StarryOS decision: %w", err)
++	}
++	if reply.Error != "" {
++		return reply, fmt.Errorf("StarryOS %s: %s", step.Phase, reply.Error)
++	}
++	if reply.TaskID == "" || reply.Sequence <= 0 || !starryAllows(step, reply.Status) {
++		return reply, fmt.Errorf("StarryOS denied %s for %q: %s", step.Phase, step.ActionKey, reply.Status)
++	}
++	return reply, nil
++}
++
++func starryAllows(step starryStep, status string) bool {
++	switch step.Phase {
++	case "begin":
++		return status == "mission_ready"
++	case "dispatch":
++		return status == "mission_dispatch"
++	case "feedback":
++		if step.Outcome == ActionSucceeded {
++			return status == "mission_observed"
++		}
++		return status == "mission_recover"
++	case "finish":
++		if step.Outcome == ActionSucceeded {
++			return status == "mission_complete"
++		}
++		return status == "mission_ended"
++	}
++	return false
++}
++
++func (r *SkillRuntime) starryFeedback(ctx context.Context, execution SkillExecution, action ActionExecution) error {
++	return r.starryDecision(ctx, execution, starryStep{
++		Phase: "feedback", ActionKey: action.Key, ActionID: action.ID, Operation: action.Action.Type,
++		Physical: action.Physical, Outcome: action.Status, Observations: len(action.Observations),
++	}, actionResultPayload(action))
++}
+diff --git a/internal/pilot/starry_test.go b/internal/pilot/starry_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..8fc74a0b914c582c395477ef1771d1ec90b0a08d
+--- /dev/null
++++ b/internal/pilot/starry_test.go
+@@ -0,0 +1,124 @@
++// Copyright 2026 InsightOS
++// SPDX-License-Identifier: Apache-2.0
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     https://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++package pilot
++
++import (
++	"context"
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++)
++
++func TestStarryControlsNativePhysicalDispatch(t *testing.T) {
++	for _, tc := range []struct {
++		name    string
++		status  string
++		started int
++	}{
++		{"guest authorizes", "mission_dispatch", 1},
++		{"guest asks to wait", "mission_wait", 0},
++		{"guest returns wrong kind of reply", "mission_complete", 0},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			steps := make(chan starryStep, 1)
++			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
++				var step starryStep
++				if err := json.NewDecoder(req.Body).Decode(&step); err != nil {
++					t.Error(err)
++				}
++				steps <- step
++				_ = json.NewEncoder(w).Encode(starryReply{Status: tc.status, TaskID: "starry-test", Sequence: 1})
++			}))
++			defer server.Close()
++			ability := "navigation.follow_route"
++			binding := binding(ability, "nav", true)
++			catalog := NewCatalog(profile("r1", binding))
++			client := newScriptedAbilityClient()
++			r := NewSkillRuntime(nil, catalog, NewRunner(catalog, client), nil, WorkerSupervisor{}, nil, nil, nil)
++			r.starry = &starryGate{url: server.URL, client: server.Client()}
++			execution := SkillExecution{ID: "execution", ProjectID: "project", RobotID: "r1",
++				SkillName: "semantic-navigation", SkillVersion: "1.0.0"}
++			active := &activeSkill{actions: map[string]string{},
++				definition: SkillDefinition{RequiredActions: []ActionRef{binding.Action}}}
++			_, err := r.startWorkerAction(context.Background(), execution, active, map[string]any{
++				"key": "navigation.follow", "action": map[string]any{
++					"type": ability, "schema_version": float64(binding.Action.SchemaVersion),
++					"parameters": map[string]any{"route_ref": "route://new"},
++				},
++			})
++			if (err != nil) != (tc.started == 0) || client.startCount[binding.TaskName] != tc.started {
++				t.Fatalf("err=%v ability calls=%v", err, client.startCount)
++			}
++			if len(steps) != 1 {
++				t.Fatalf("expected one StarryOS request, got %d", len(steps))
++			}
++			got := <-steps
++			if got.Phase != "dispatch" || got.ActionKey != "navigation.follow" || !got.Physical ||
++				got.Operation != ability || got.ExecutionID != execution.ID || len(got.Digest) != 64 {
++				t.Fatalf("wrong decision request: %+v", got)
++			}
++		})
++	}
++}
++
++func TestStarryReceivesNativeStopBeforeReplan(t *testing.T) {
++	steps := make(chan starryStep, 3)
++	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
++		var step starryStep
++		if err := json.NewDecoder(req.Body).Decode(&step); err != nil {
++			t.Error(err)
++		}
++		steps <- step
++		status := "mission_dispatch"
++		if step.Phase == "feedback" {
++			status = "mission_recover"
++		}
++		_ = json.NewEncoder(w).Encode(starryReply{Status: status, TaskID: "starry-test", Sequence: 1})
++	}))
++	defer server.Close()
++	ability := binding("navigation.follow_route", "nav", true)
++	catalog := NewCatalog(profile("r1", ability))
++	runner := NewRunner(catalog, newScriptedAbilityClient())
++	store := NewMemorySkillExecutionStore()
++	r := NewSkillRuntime(nil, catalog, runner, store, WorkerSupervisor{}, nil, nil, nil)
++	r.starry = &starryGate{url: server.URL, client: server.Client()}
++	execution := SkillExecution{ID: "execution", ProjectID: "project", RobotID: "r1",
++		SkillName: "semantic-navigation", SkillVersion: "1.0.0", Status: SkillRunning}
++	if err := store.SaveSkillExecution(execution); err != nil {
++		t.Fatal(err)
++	}
++	active := &activeSkill{actions: map[string]string{},
++		definition: SkillDefinition{RequiredActions: []ActionRef{ability.Action}}}
++	ctx := context.Background()
++	value, err := r.startWorkerAction(ctx, execution, active, map[string]any{
++		"key": "navigation.follow", "action": map[string]any{"type": ability.Action.Type, "schema_version": float64(1)},
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	actionID := value.(map[string]any)["action_id"].(string)
++	if _, err := r.handleWorker(ctx, execution.ID, active, "action.stop", map[string]any{"action_id": actionID}); err != nil {
++		t.Fatal(err)
++	}
++	if len(steps) != 2 {
++		t.Fatalf("expected guest dispatch and stopped feedback, got %d request(s)", len(steps))
++	}
++	<-steps
++	if got := <-steps; got.Phase != "feedback" || got.Outcome != ActionStopped || got.ActionID != actionID {
++		t.Fatalf("unexpected stop feedback: %+v", got)
++	}
++}

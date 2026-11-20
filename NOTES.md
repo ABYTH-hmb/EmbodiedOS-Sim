@@ -55,3 +55,13 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - `tools/analyze/analyze.py`：J/R/exec 分位数（线性插值，同 numpy 默认）、未按期服务率（skipped 计入分子与分母，不删，方案 §14.2）、per-run + AGG 行 summary.csv、report.md；`--figures` 输出 CDF（需 matplotlib）。
 - 实验产物 `artifacts/embodied/**` 不进 git（PLAN §5：原始 CSV 只进提交材料包）；selftest 合成产物已清理。
 - 踩坑两条，他人写 bash 脚本注意：`GROUPS` 是 bash 特殊变量不可赋值（`read -a GROUPS` 静默失败且 set -e 直接退出）；`((j=RANDOM%n))` 结果为 0 时算术命令返回非零，会被 set -e 杀死，须写 `j=$(( RANDOM % n ))`。
+
+## xmj：Semantic 部署上线（阶段一，2026-11-20）
+
+- `platform/semantic/` 已 vendor 固定（main@6ade97fb，Apache-2.0，749 文件，.output/ 产物忽略）。WSL Ubuntu 24.04 + apt golang-1.23 实测：`make build/init/run` 全通；**`go test ./...` 37 包全部通过、零失败**。
+- 服务实测：healthz 200；登录成功（响应顶层 `token` 字段）；无 token 访问 401；Project 创建并幂等复用（embodied-baseline，`proj-e666cca0`）。
+- 自动化：`bash tools/semantic/semantic-setup.sh [setup|status]`（构建→init→启动→健康检查→登录→Project 幂等→写本地 `tools/bridge/config.yaml`）。密码在 `platform/semantic/.env`（两级 gitignored），token 在 `.output/semantic.token`。
+- 实测证据（token 打码）：`tools/bridge/testdata/01-07 + README`。scene-catalog/runtime-installations 当前为空、scene 启动报错——**预期边界**：等 lcr 的 plugin-mujoco 注册 runtime 后，重跑 `semantic-setup.sh status` 补齐 instance_id/robot_id/scene_generation。
+- `.gitignore` 杂项区新增 `tools/bridge/config.yaml` 一行（GUIDE 规定仓库只提交 example；防止每日 `git add -A` 误提交本地 ID）——请 hmb 审核。
+- `platform/VERSIONS.md` 已建：Semantic 行完整，mujoco-runtime 行留给 lcr。
+- 踩坑：`make run | head` 会 SIGPIPE 杀 server；`pkill -f semantic-server` 会匹配到含 `semantic-server.yaml` 的自身命令行，须用 `pkill -f "semantic[-]server"` 且同命令行不再出现该文件名。

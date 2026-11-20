@@ -65,3 +65,4 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - `.gitignore` 杂项区新增 `tools/bridge/config.yaml` 一行（GUIDE 规定仓库只提交 example；防止每日 `git add -A` 误提交本地 ID）——请 hmb 审核。
 - `platform/VERSIONS.md` 已建：Semantic 行完整，mujoco-runtime 行留给 lcr。
 - 踩坑：`make run | head` 会 SIGPIPE 杀 server；`pkill -f semantic-server` 会匹配到含 `semantic-server.yaml` 的自身命令行，须用 `pkill -f "semantic[-]server"` 且同命令行不再出现该文件名。
+- run-exp.sh v2（§12.6 实验配置）：A/B/C/C-S 四组预设（C-S 带 ABLATION_SCHED_LINK=1）、多组按 run 交错执行、产物迁 build/exp/（原始数据天然不入库）、manifest 补上游 SHA/scene/target/负载参数；四组自测（×2 run + 注入超时）通过。B 组负载侧开关待 hmb 定稿后补。

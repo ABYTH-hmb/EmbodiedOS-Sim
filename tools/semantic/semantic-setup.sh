@@ -185,23 +185,38 @@ EOF
 }
 
 ensure_instance() {
-  # 复用 config.yaml 里已 running 的实例
-  local OLD_INST
+  # 复用 config.yaml 里已 running 的实例；Semantic 记录必须与 plugin 实际活动实例一致
+  # （WSL 重启等硬关机后 Semantic 会留下陈旧的 running 记录，plugin 侧已清空）
+  local OLD_INST PLUGIN_ACTIVE
   OLD_INST=$(grep '^instance_id:' "$BRIDGE_CFG" 2>/dev/null | cut -d'"' -f2)
   if [[ -n $OLD_INST && $OLD_INST != "" ]]; then
     local ST
     ST=$(curl -s -m 5 "$BASE/api/v1/projects/$PID/simulation/instances/$OLD_INST" -H "Authorization: Bearer $TOKEN" \
       | python3 -c 'import sys,json;print(json.load(sys.stdin)["instance"]["state"])' 2>/dev/null || echo "")
-    if [[ $ST == running ]]; then
-      log "实例已在运行，复用: $OLD_INST"
+    PLUGIN_ACTIVE=$(curl -s -m 3 http://127.0.0.1:8090/api/v1/runtime \
+      | python3 -c 'import sys,json;print(json.load(sys.stdin).get("active_instance_id") or "")' 2>/dev/null || echo "")
+    if [[ $ST == running && $PLUGIN_ACTIVE == "$OLD_INST" ]]; then
+      log "实例已在运行且 plugin 一致，复用: $OLD_INST"
       echo "$OLD_INST"; return 0
     fi
+    [[ -n $ST ]] && log "旧实例不可复用（Semantic=$ST plugin_active=${PLUGIN_ACTIVE:-无}），走恢复流程"
   fi
   local RESP INST
   RESP=$(curl -s -m 150 -X POST "$BASE/api/v1/projects/$PID/simulation/scenes/$SCENE_KEY/instances" \
     -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
     -d "{\"request_id\":\"setup-$(date +%s)\",\"runtime_installation_id\":\"local-native-mujoco\",\"layout\":\"$LAYOUT\",\"seed\":$SEED,\"headless\":true,\"render_backend\":\"egl\"}")
   INST=$(printf '%s' "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["instance"]["instance_id"])' 2>/dev/null)
+  if [[ -z $INST ]]; then
+    # 重启后 Semantic 可能残留"活动场景"锁：先恢复中断场景再试一次
+    log "启动受阻（$(printf '%s' "$RESP" | head -c 120)），尝试 recover-interrupted 后重试"
+    curl -s -m 30 -X POST "$BASE/api/v1/projects/$PID/simulation/runtime/recover-interrupted" \
+      -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}' >/dev/null || true
+    sleep 2
+    RESP=$(curl -s -m 150 -X POST "$BASE/api/v1/projects/$PID/simulation/scenes/$SCENE_KEY/instances" \
+      -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+      -d "{\"request_id\":\"setup-$(date +%s)\",\"runtime_installation_id\":\"local-native-mujoco\",\"layout\":\"$LAYOUT\",\"seed\":$SEED,\"headless\":true,\"render_backend\":\"egl\"}")
+    INST=$(printf '%s' "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["instance"]["instance_id"])' 2>/dev/null)
+  fi
   if [[ -z $INST ]]; then
     log "场景启动失败: $(printf '%s' "$RESP" | head -c 200)"
     echo ""; return 1

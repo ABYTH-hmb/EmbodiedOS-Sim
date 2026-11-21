@@ -73,3 +73,10 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - 关键步骤（已固化进 `tools/semantic/semantic-setup.sh connect`，幂等可复现）：① mujoco-runtime + mujoco-asset 仓库外克隆（**资产是 git-lfs，必须 `git lfs pull`，否则 STL 是指针存根、场景编译报 faces 错误**）；② plugin-mujoco 以 `MUJOCO_ASSET_ROOT` 指资产根起在 8090；③ Semantic 侧 `.output/content/scene-catalogs/` 放 scenes.d（yaml+authoring 必须一起）、`.output/runtimes.d/native-mujoco.yaml` 注册、`POST /simulation/runtime-installations/reload`；④ `PUT /projects/{p}/simulation/runtime-preference`（字段 `runtime_profile_id`）——**不设 preference 报"Project 尚未选择 Runtime Profile"**；⑤ 启动实例要用 **runtime_scene_key**（`palletizing_depalletizing_tote_v1`），不是 catalog 的 scene_id；⑥ 命令字段：base_trajectory.points[].positions 用 `x/y/yaw`。
 - 版本记录进 `platform/VERSIONS.md`（mujoco-asset 行新增）。lcr 的 platform/mujoco 正式导入仍按分工由他做，本机克隆仅为 xmj 侧验证。
 - 踩坑：实例失败后 plugin 持有"活动场景"锁，Semantic 侧 release 也报冲突，重启 plugin 进程最干净；Semantic reload 在有活动场景时会被拒（connect 脚本已做"已注册跳过"）。
+
+## xmj：4B 完整闭环本机跑通 + 全链路自启动（2026-11-21）
+
+- **`verify.py --semantic` 在 xmj 的 WSL 通过：`BRIDGE_PASSED mode=semantic_mujoco`**（lcr 分支 worktree，7.5 分钟）。证据：23 次协议交换、4 条物理命令全 succeeded（guest 分段决策 ≤125mm，决策与 MuJoCo 实测位移零误差，往返 [-220,0] 后 hold 不动、回到 [0,0]）、qemu.log 含 `Welcome to Starry OS!` 与 `EDGE_AGENT_PASSED`。命令：`cd <lcr worktree> && python3 tools/bridge/verify.py --out build/verify-4b-final --semantic --api http://127.0.0.1:8080/api/v1`。
+- **本机 WSL 内核构建补齐的依赖**（GUIDE 第 0 部分之外）：`libclang-dev`（bindgen）、`cargo install cargo-binutils` + `rustup component add llvm-tools`（rust-objcopy）、`gcc-riscv64-unknown-elf`、musl 工具链。供后来者参考。
+- **全链路自启动**：systemd 三服务 `embodied-{semantic,plugin-mujoco,connect}`（enabled，开机自起、崩溃自重启）；Windows 启动文件夹 VBS 拉起 WSL；`~/EmbodiedOS/start-all.sh {start|stop|restart|status}` 管理。semantic-semantic 服务直接跑 `.output/bin/semantic-server`（服务路径不重编译，且必须带 HOME 环境变量）。
+- **WSL 空闲关机坑**：前台会话全部结束后 VM 会下线，重启后 plugin 内存态清空而 Semantic 留有陈旧 running 实例记录。semantic-setup.sh 的实例复用逻辑已改为**双端核实**（Semantic state=running 且 plugin active_instance 一致才复用，否则 recover-interrupted 后重启实例）；跑长任务（verify/构建）必须与 connect 恢复放在同一会话。

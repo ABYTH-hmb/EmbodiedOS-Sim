@@ -2,8 +2,11 @@
 # semantic-setup.sh — Semantic 部署/登录/Project 配置自动化（owner: xmj，GUIDE §4.1/§5.2/§5.3）
 #
 # 用法（在仓库根目录执行）:
-#   bash tools/semantic/semantic-setup.sh          # 全流程：构建→init→启动→健康检查→登录→建 Project→探测 scene
-#   bash tools/semantic/semantic-setup.sh status   # 只做健康检查/登录/状态探测，不启动服务
+#   bash tools/semantic/semantic-setup.sh           # 全流程：构建→init→启动→健康检查→登录→建 Project→探测
+#   bash tools/semantic/semantic-setup.sh status    # 健康检查/登录/状态探测，不启动服务
+#   bash tools/semantic/semantic-setup.sh connect   # 平台连接：注册 runtime→激活场景目录→起场景实例→补齐四 ID
+#                                                   # （依赖 ~/EmbodiedOS/mujoco-runtime 与 mujoco-asset，可用
+#                                                   #  MUJOCO_RT_DIR / MUJOCO_ASSET_DIR 覆盖路径）
 #
 # 秘密与产物位置（全部不入库）:
 #   platform/semantic/.env                 # SEMANTIC_ADMIN_PASSWORD（首次自动生成；被根与 vendor 两级 .gitignore 忽略）
@@ -103,18 +106,144 @@ probe() {
   log "--- runtime-installations: $(curl -s -m 5 "$BASE/api/v1/simulation/runtime-installations" -H "Authorization: Bearer $TOKEN" | head -c 120)"
 }
 
+# ---------- 6. 平台连接（connect 模式：注册 runtime + 激活场景目录 + 起实例） ----------
+MUJOCO_RT_DIR=${MUJOCO_RT_DIR:-$HOME/EmbodiedOS/mujoco-runtime}
+MUJOCO_ASSET_DIR=${MUJOCO_ASSET_DIR:-$HOME/EmbodiedOS/mujoco-asset}
+SCENE_KEY=${SEMANTIC_SCENE_KEY:-palletizing_depalletizing_tote_v1}
+LAYOUT=${SEMANTIC_SCENE_LAYOUT:-layout_smoke}
+SEED=${SEMANTIC_SCENE_SEED:-7}
+
+ensure_plugin() {
+  if curl -sf -m 3 http://127.0.0.1:8090/healthz >/dev/null 2>&1; then
+    log "plugin-mujoco 已在 8090 运行"
+    return 0
+  fi
+  if [[ ! -d $MUJOCO_RT_DIR || ! -d $MUJOCO_ASSET_DIR ]]; then
+    log "警告: plugin 未运行且缺少 $MUJOCO_RT_DIR 或 $MUJOCO_ASSET_DIR（lcr 部署项），只做注册不开场景"
+    return 1
+  fi
+  log "启动 plugin-mujoco（asset_root=$MUJOCO_ASSET_DIR）"
+  ( cd "$MUJOCO_RT_DIR" && set -a && . "$HOME/.local/bin/env" 2>/dev/null; set +a; \
+    nohup env MUJOCO_ASSET_ROOT="$MUJOCO_ASSET_DIR" PLUGIN_MUJOCO_PORT=8090 \
+    uv run --frozen plugin-mujoco >/tmp/plugin-mujoco.log 2>&1 & )
+  for i in $(seq 1 15); do
+    sleep 1
+    curl -sf -m 2 http://127.0.0.1:8090/healthz >/dev/null 2>&1 && { log "plugin 就绪（${i}s）"; return 0; }
+  done
+  log "警告: plugin 15s 未就绪（看 /tmp/plugin-mujoco.log），继续只做注册"
+  return 1
+}
+
+activate_platform() {
+  local SEM_OUT="$SEM_DIR/.output"
+  # 场景目录（yaml + authoring 模板必须一起）
+  mkdir -p "$SEM_OUT/content/scene-catalogs"
+  cp -r "$SEM_DIR/configs/scenes.d/." "$SEM_OUT/content/scene-catalogs/" 2>/dev/null || true
+  # runtime 注册
+  mkdir -p "$SEM_OUT/runtimes.d"
+  cat > "$SEM_OUT/runtimes.d/native-mujoco.yaml" <<EOF
+schema_version: 1
+installation_id: local-native-mujoco
+development: true
+profile:
+  runtime_profile_id: native-mujoco
+  name: Native MuJoCo
+  engine: mujoco
+  loader: native
+  api_version: v1
+  scene_kinds: [scene_document, asset_scene]
+  capabilities:
+    editable_scene: true
+    native_evaluator: false
+    viewer: true
+    viewer_camera_modes: [free, fixed]
+    scene_step: true
+    scene_reset: true
+    robot_models: [r1_pro_chassis]
+    sensor_kinds: [rgb, depth, contact, holding, robot_state]
+launch_mode: uv
+endpoint: http://127.0.0.1:8090
+workdir: $MUJOCO_RT_DIR
+command: [uv, run, --frozen, plugin-mujoco]
+asset_data_mounts:
+  - kind: assets
+    source: $MUJOCO_ASSET_DIR
+    target: /assets
+    read_only: true
+hardware_requirements:
+  cpu: x86_64
+enabled: true
+installed_version: 0.4.0-dev
+EOF
+  if curl -s -m 5 "$BASE/api/v1/simulation/runtime-installations" -H "Authorization: Bearer $TOKEN" \
+      | grep -q local-native-mujoco; then
+    log "runtime local-native-mujoco 已注册，跳过 reload（活动场景期间 reload 会被拒绝）"
+  else
+    log "reload runtime 安装: $(curl -s -m 15 -X POST "$BASE/api/v1/simulation/runtime-installations/reload" -H "Authorization: Bearer $TOKEN" | head -c 100)"
+  fi
+  log "设置 runtime preference: $(curl -s -m 15 -X PUT "$BASE/api/v1/projects/$PID/simulation/runtime-preference" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"runtime_profile_id":"native-mujoco","preferred_runtime_installation_id":"local-native-mujoco"}' -o /dev/null -w '%{http_code}')"
+}
+
+ensure_instance() {
+  # 复用 config.yaml 里已 running 的实例
+  local OLD_INST
+  OLD_INST=$(grep '^instance_id:' "$BRIDGE_CFG" 2>/dev/null | cut -d'"' -f2)
+  if [[ -n $OLD_INST && $OLD_INST != "" ]]; then
+    local ST
+    ST=$(curl -s -m 5 "$BASE/api/v1/projects/$PID/simulation/instances/$OLD_INST" -H "Authorization: Bearer $TOKEN" \
+      | python3 -c 'import sys,json;print(json.load(sys.stdin)["instance"]["state"])' 2>/dev/null || echo "")
+    if [[ $ST == running ]]; then
+      log "实例已在运行，复用: $OLD_INST"
+      echo "$OLD_INST"; return 0
+    fi
+  fi
+  local RESP INST
+  RESP=$(curl -s -m 150 -X POST "$BASE/api/v1/projects/$PID/simulation/scenes/$SCENE_KEY/instances" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d "{\"request_id\":\"setup-$(date +%s)\",\"runtime_installation_id\":\"local-native-mujoco\",\"layout\":\"$LAYOUT\",\"seed\":$SEED,\"headless\":true,\"render_backend\":\"egl\"}")
+  INST=$(printf '%s' "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["instance"]["instance_id"])' 2>/dev/null)
+  if [[ -z $INST ]]; then
+    log "场景启动失败: $(printf '%s' "$RESP" | head -c 200)"
+    echo ""; return 1
+  fi
+  for i in $(seq 1 24); do
+    sleep 5
+    ST=$(curl -s -m 5 "$BASE/api/v1/projects/$PID/simulation/instances/$INST" -H "Authorization: Bearer $TOKEN" \
+      | python3 -c 'import sys,json;print(json.load(sys.stdin)["instance"]["state"])' 2>/dev/null || echo "")
+    [[ $ST == running ]] && { log "实例 running: $INST"; echo "$INST"; return 0; }
+    [[ $ST == failed || $ST == error ]] && { log "实例失败(state=$ST)"; echo ""; return 1; }
+  done
+  log "实例 120s 未 running（state=$ST）"; echo ""; return 1
+}
+
 # ---------- 主流程 ----------
 ensure_env
-if [[ $MODE == setup ]]; then
-  build_and_init
-  start_server
-elif [[ $MODE != status ]]; then
-  die "未知模式: $MODE（可用: setup / status）"
-else
-  start_server
-fi
+case $MODE in
+  setup)   build_and_init; start_server ;;
+  status)  start_server ;;
+  connect) start_server ;;
+  *) die "未知模式: $MODE（可用: setup / status / connect）" ;;
+esac
 login
 PID=$(ensure_project)
+
+INST_ID=""; ROBOT_ID=""; GEN=0
+if [[ $MODE == connect ]]; then
+  PLUGIN_OK=0
+  ensure_plugin && PLUGIN_OK=1
+  activate_platform
+  if (( PLUGIN_OK )); then
+    INST_ID=$(ensure_instance)
+    if [[ -n $INST_ID ]]; then
+      ROBOT_ID=$(curl -sf -m 5 "$BASE/api/v1/projects/$PID/simulation/instances/$INST_ID/robots" \
+        -H "Authorization: Bearer $TOKEN" \
+        | python3 -c 'import sys,json;print(json.load(sys.stdin)["robots"][0]["robot_id"])' 2>/dev/null || echo "")
+      GEN=$(curl -sf -m 5 "$BASE/api/v1/projects/$PID/simulation/instances/$INST_ID/robots/$ROBOT_ID/state" \
+        -H "Authorization: Bearer $TOKEN" \
+        | python3 -c 'import sys,json;print(json.load(sys.stdin)["state"]["generation"])' 2>/dev/null || echo 0)
+    fi
+  fi
+fi
 probe
 
 # 写本地 bridge 配置（真实文件不入库；模板是 tools/bridge/config.example.yaml）
@@ -122,11 +251,17 @@ cat > "$BRIDGE_CFG" <<EOF
 # 由 tools/semantic/semantic-setup.sh 生成（本地文件，不入库）
 # 字段含义见 tools/bridge/config.example.yaml
 project_id: "$PID"
-instance_id: ""     # 依赖 plugin-mujoco（lcr）注册 runtime 后由 scene 启动获得
-robot_id: ""        # 同上，GET .../robots 获得
-scene_generation: 0  # 同上，启动实例后从 state 读取
+instance_id: "$INST_ID"
+robot_id: "$ROBOT_ID"
+scene_generation: $GEN
 semantic_base: "$BASE"
 token_file: "$TOKEN_FILE"
 EOF
 log "已写入 $BRIDGE_CFG"
-log "完成。scene/instance/robot 三项待 plugin-mujoco 上线后补齐（GUIDE §5.3，lcr 主责）。"
+if [[ $MODE == connect ]]; then
+  if [[ -n $INST_ID ]]; then
+    log "平台连接完成：instance=$INST_ID robot=$ROBOT_ID generation=$GEN"
+  else
+    log "平台注册完成但场景实例未就绪（缺 plugin/资产或启动失败，见上方日志）"
+  fi
+fi

@@ -66,3 +66,10 @@ REL=~/rust/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/rele
 - `platform/VERSIONS.md` 已建：Semantic 行完整，mujoco-runtime 行留给 lcr。
 - 踩坑：`make run | head` 会 SIGPIPE 杀 server；`pkill -f semantic-server` 会匹配到含 `semantic-server.yaml` 的自身命令行，须用 `pkill -f "semantic[-]server"` 且同命令行不再出现该文件名。
 - run-exp.sh v2（§12.6 实验配置）：A/B/C/C-S 四组预设（C-S 带 ABLATION_SCHED_LINK=1）、多组按 run 交错执行、产物迁 build/exp/（原始数据天然不入库）、manifest 补上游 SHA/scene/target/负载参数；四组自测（×2 run + 注入超时）通过。B 组负载侧开关待 hmb 定稿后补。
+
+## xmj：平台连接全链路打通（阶段一，2026-11-21）
+
+- **Semantic → plugin-mujoco → MuJoCo 物理闭环在本机 WSL 跑通**。GUIDE §6 六端点 + 两反例全部实测（证据 `tools/bridge/testdata/08-16`）：base_trajectory 命令 accepted→running→succeeded，底盘真实位移 [0,0]→[0.4996,0]（命令 0.5m/4s）；hold 成功 in_hold=true；错误 generation 拒绝；重复 command_id 幂等。
+- 关键步骤（已固化进 `tools/semantic/semantic-setup.sh connect`，幂等可复现）：① mujoco-runtime + mujoco-asset 仓库外克隆（**资产是 git-lfs，必须 `git lfs pull`，否则 STL 是指针存根、场景编译报 faces 错误**）；② plugin-mujoco 以 `MUJOCO_ASSET_ROOT` 指资产根起在 8090；③ Semantic 侧 `.output/content/scene-catalogs/` 放 scenes.d（yaml+authoring 必须一起）、`.output/runtimes.d/native-mujoco.yaml` 注册、`POST /simulation/runtime-installations/reload`；④ `PUT /projects/{p}/simulation/runtime-preference`（字段 `runtime_profile_id`）——**不设 preference 报"Project 尚未选择 Runtime Profile"**；⑤ 启动实例要用 **runtime_scene_key**（`palletizing_depalletizing_tote_v1`），不是 catalog 的 scene_id；⑥ 命令字段：base_trajectory.points[].positions 用 `x/y/yaw`。
+- 版本记录进 `platform/VERSIONS.md`（mujoco-asset 行新增）。lcr 的 platform/mujoco 正式导入仍按分工由他做，本机克隆仅为 xmj 侧验证。
+- 踩坑：实例失败后 plugin 持有"活动场景"锁，Semantic 侧 release 也报冲突，重启 plugin 进程最干净；Semantic reload 在有活动场景时会被拒（connect 脚本已做"已注册跳过"）。

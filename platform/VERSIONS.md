@@ -37,6 +37,27 @@ curl -f http://127.0.0.1:8080/api/v1/system/healthz
 # 密码存 platform/semantic/.env（gitignored）；token 存 .output/semantic.token
 ```
 
+
+## mujoco-asset（场景与机器人资产）
+
+| 项 | 值 |
+| --- | --- |
+| 名称 | mujoco-asset（depalletizing 场景、R1 Pro 模型与 mesh） |
+| URL | https://github.com/insightos-community/mujoco-asset |
+| 分支 | main |
+| commit |  |
+| 许可证 | 见仓库 LICENSE / LICENSE_SCOPE.md（ASSET_PROVENANCE.md 记录来源） |
+| 用途 | plugin-mujoco 的资产根：scene/（scene_info+layout）、robot/（URDF+mesh，git-lfs，拉取后约 326M）、assets/objects/ |
+| 入库方式 | 仓库外独立克隆（资产不进本仓库）；拉取需 git-lfs |
+| 导入日期 | 2026-11-21 |
+| 导入人 | xmj（连接验证用；正式版本固定由 lcr 复核） |
+
+克隆与拉取：
+```bash
+git clone https://github.com/insightos-community/mujoco-asset.git
+cd mujoco-asset && git lfs install --skip-repo && git lfs pull   # 3.8M -> ~326M
+```
+
 ## mujoco-runtime（plugin-mujoco）
 
 | 项 | 值 |

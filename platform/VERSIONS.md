@@ -45,7 +45,7 @@ curl -f http://127.0.0.1:8080/api/v1/system/healthz
 | 名称 | mujoco-asset（depalletizing 场景、R1 Pro 模型与 mesh） |
 | URL | https://github.com/insightos-community/mujoco-asset |
 | 分支 | main |
-| commit |  |
+| commit | `9dab3726d7a44b72c68f15e4097331c871e3d8ae` |
 | 许可证 | 见仓库 LICENSE / LICENSE_SCOPE.md（ASSET_PROVENANCE.md 记录来源） |
 | 用途 | plugin-mujoco 的资产根：scene/（scene_info+layout）、robot/（URDF+mesh，git-lfs，拉取后约 326M）、assets/objects/ |
 | 入库方式 | 仓库外独立克隆（资产不进本仓库）；拉取需 git-lfs |

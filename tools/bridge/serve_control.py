@@ -341,7 +341,7 @@ def main():
             controller = Controller(scene, bridge, conn, vision, args.out)
             try:
                 with ThreadingHTTPServer(("127.0.0.1", 18464), handler_for(controller)) as server:
-                    scene.install_skill(SKILL, [here / "control-skill/SKILL.md", here / "control-skill/control_skill.py",
+                    scene.install_skill(SKILL, [here / "skill/SKILL.md", here / "skill/control_skill.py",
                                                 here / "control_contract.py", here / "skill/requirements.lock"], VERSION)
                     write_state("ready", args.out, guest, "Semantic callback and StarryOS guest are connected")
                     print("STARRY_CONTROL_READY skill={}@{}".format(SKILL, VERSION), flush=True)

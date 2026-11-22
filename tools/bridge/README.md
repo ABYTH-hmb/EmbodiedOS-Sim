@@ -60,8 +60,8 @@ edge=source/tgoskits/apps/starry/embodied-runtime/edge-agent
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined \
   "$edge/vision.c" "$edge/vision_test.c" -o build/edge-vision-test
 build/edge-vision-test
-python3 tools/bridge/test_vision.py -v
-python3 tools/bridge/test_axes.py -v
+python3 tools/bridge/tests/test_vision.py -v
+python3 tools/bridge/tests/test_axes.py -v
 ```
 
 ## Studio 常驻控制
@@ -80,7 +80,7 @@ CGO_ENABLED=0 go test ./internal/pilot ./cmd/semantic-pilot
 CGO_ENABLED=0 go build -o .output/starry-control/semantic-pilot ./cmd/semantic-pilot
 ```
 
-按[连接、启动和使用报告](../../docs/lcr-semantic-starry-connection-guide-20261119.md)部署到本机 MuJoCo bundle 并配置 Robot Agent。启动 Semantic Server 时设置 `SEMANTIC_STARRY_CONTROL=1`。如果没有本机的 `semantic-env.sh`，先将 Semantic 安装的 `bin` 目录加入 `PATH`。Ubuntu、Rust 和 QEMU 环境需使用本机已安装的工具链。报告中的 WSL 路径是联调机器上的实例路径。
+按[连接、启动和使用报告](../../docs/semantic-integration.md)部署到本机 MuJoCo bundle 并配置 Robot Agent。启动 Semantic Server 时设置 `SEMANTIC_STARRY_CONTROL=1`。如果没有本机的 `semantic-env.sh`，先将 Semantic 安装的 `bin` 目录加入 `PATH`。Ubuntu、Rust 和 QEMU 环境需使用本机已安装的工具链。报告中的 WSL 路径是联调机器上的实例路径。
 
 ### 启动常驻桥接
 

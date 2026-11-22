@@ -1,10 +1,13 @@
 """Keep model output and Semantic execution authorization separate."""
 from pathlib import Path
 import math
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 from threading import Event
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from control_actions import execute
 from control_contract import validate_control

@@ -253,9 +253,10 @@ class SemanticScene:
 
     def install_probe(self, motion):
         skill = "starry-motion-demo" if motion else "starry-hold-probe"
-        directory = Path(__file__).with_name("motion-skill" if motion else "skill")
+        fixtures = Path(__file__).with_name("tests") / "fixtures"
+        directory = fixtures / ("motion-skill" if motion else "hold-probe")
         module = "motion.py" if motion else "probe.py"
-        lock = Path(__file__).with_name("skill") / "requirements.lock"
+        lock = fixtures / "hold-probe/requirements.lock"
         return self.install_skill(skill, [directory / "SKILL.md", directory / module, lock])
 
     def install_skill(self, skill, files, version="0.1.0"):

@@ -37,11 +37,11 @@ ss -ltnp | grep -E ':(3000|8034|8035|8036|18463|18464|18467|18468)[[:space:]]'
 
 ### 2.1 启动 DeepSeek 转发
 
-本机曾遇到模型 HTTPS 请求受网络分段影响的问题，因此部署了本机转发。若 `18468` 空闲，在终端一运行下列命令，等出现 `DeepSeek TLS tunnel ready`。若端口已由自己的 `deepseek_transport.py` 监听，使用已有实例。
+本机曾遇到模型 HTTPS 请求受网络分段影响的问题，因此部署了本机转发。若 `18468` 空闲，在终端一运行下列命令，等出现 `DeepSeek TLS tunnel ready`。若端口已由自己的 `deepseek-proxy.py` 监听，使用已有实例。
 
 ```bash
 cd /home/oslab/core_race/EmbodiedOS-Sim
-python3 -u tools/bridge/deepseek_transport.py
+python3 -u scripts/deepseek-proxy.py
 ```
 
 转发仅连接 `api.deepseek.com:443`。Semantic 客户端继续验证 DeepSeek 官方 TLS 证书。本机模型配置如下。
@@ -72,7 +72,7 @@ SEMANTIC_STARRY_CONTROL=1 HTTPS_PROXY=http://127.0.0.1:18468 \
 
 在队友的环境中，先按[桥接 README](../tools/bridge/README.md)将 [Pilot 源码补丁](../tools/bridge/semantic-pilot.patch)应用到 Semantic-Framework 的兼容基线。
 
-如果刚重装或更新 Semantic 发布包，先确认本机的 MuJoCo bundle 使用带改动的 Pilot。需要重新部署时，在 Semantic 和场景离线的状态下运行下列命令。首次替换前保留原版文件。本机先前的原版备份位于 `.output/starry-control/semantic-pilot.release-original`。将 EmbodiedOS-Sim 的 `tools/bridge/control-skill/studio-robot-instructions.md` 合入安装目录下的 `configs/agents/robot/AGENT.md` 中同名章节，供 Studio 模型选择动作。已配置的本机只需在发布包覆盖修改时重新部署。
+如果刚重装或更新 Semantic 发布包，先确认本机的 MuJoCo bundle 使用带改动的 Pilot。需要重新部署时，在 Semantic 和场景离线的状态下运行下列命令。首次替换前保留原版文件。本机先前的原版备份位于 `.output/starry-control/semantic-pilot.release-original`。将 EmbodiedOS-Sim 的 `tools/bridge/skill/studio-robot-instructions.md` 合入安装目录下的 `configs/agents/robot/AGENT.md` 中同名章节，供 Studio 模型选择动作。已配置的本机只需在发布包覆盖修改时重新部署。
 
 ```bash
 cd /home/oslab/core_race/Semantic-Framework
@@ -215,9 +215,9 @@ Windows 可在文件资源管理器访问 `\\wsl.localhost\Ubuntu-20.04-D\home\o
 | EmbodiedOS-Sim | `tools/bridge/control_actions.py`、`control_contract.py` | 基础动作输入校验、位移投影、整圈累计偏航、分段执行和仿真反馈验证 |
 | EmbodiedOS-Sim | `tools/bridge/mission.py`、`verify.py` | 检查获批执行和场景归属，封装原生任务及反馈。处理控制协议、技能安装和验收 |
 | EmbodiedOS-Sim | `tools/bridge/vision.py` | 相机取帧、场景代次检查、缩采样、RGB 封装及视觉闭环验证 |
-| EmbodiedOS-Sim | `tools/bridge/control-skill/{SKILL.md,control_skill.py,studio-robot-instructions.md}` | 技能清单、Worker 输入和结果、运行和停止回调，以及 Studio 的原生技能选择和单位说明 |
-| EmbodiedOS-Sim | `tools/bridge/deepseek_transport.py` | 本机 DeepSeek HTTPS 转发 |
-| EmbodiedOS-Sim | `tools/bridge/{skill,motion-skill}/`、`test_control.py`、`test_axes.py`、`test_vision.py` | 保持和运动验收用技能，基础控制、机械轴和图像回归测试。三个测试脚本均在 `tools/bridge/` |
+| EmbodiedOS-Sim | `tools/bridge/skill/{SKILL.md,control_skill.py,studio-robot-instructions.md}` | 技能清单、Worker 输入和结果、运行和停止回调，以及 Studio 的原生技能选择和单位说明 |
+| EmbodiedOS-Sim | `scripts/deepseek-proxy.py` | 本机 DeepSeek HTTPS 转发 |
+| EmbodiedOS-Sim | `tools/bridge/tests/` | 保持与运动验收Skill，以及基础控制、机械轴和图像回归测试。生产Skill不与这些夹具混放 |
 | EmbodiedOS-Sim | `source/tgoskits/apps/starry/embodied-runtime/edge-agent/{main.c,vision.c,vision.h,vision_test.c}` | guest 启动、报文检查、基础分段计算、颜色检测与转向 |
 | EmbodiedOS-Sim | 同目录的 `mission.c`、`mission.h`、`mission_test.c` | 原生技能决策、动作配对、终态与恢复测试 |
 | EmbodiedOS-Sim | `source/tgoskits/test-suit/starryos/embodied-bridge/` | RISC-V 构建配置、QEMU 模板和 CMake。封装源码指纹并把应用装入 guest |

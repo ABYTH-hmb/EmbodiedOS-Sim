@@ -1,5 +1,18 @@
 # 在本机验证 Semantic 与 StarryOS 的连接
 
+日常联调优先使用仓库根目录的统一生命周期命令：
+
+```bash
+bash scripts/democtl.sh status
+bash scripts/democtl.sh start
+bash scripts/democtl.sh logs
+bash scripts/democtl.sh stop
+```
+
+`start` 使用经过完整测试后生成的 prepared 清单，直接以 QEMU snapshot 模式读取已验证 rootfs，不执行
+多GB测试镜像复制。内核、Edge Agent 或 bridge guest 测试代码变化后，运行一次
+`start-test → prepare → stop` 更新清单。下面的 `verify.py` 和完整 xtask 流程仍用于协议回归和提交前验收。
+
 在 EmbodiedOS-Sim 仓库根目录执行：
 
 ```bash

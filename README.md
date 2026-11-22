@@ -38,3 +38,26 @@ bash scripts/diff-upstream.sh                           # 与上游对账
 ```
 
 环境坑与当前阻塞见 `NOTES.md`。
+
+## Semantic + StarryOS 快速演示
+
+首次或内核、Edge Agent、embodied-bridge 测试代码变化后，先完整验证并准备一次演示清单：
+
+```bash
+bash scripts/democtl.sh start-test   # 完整隔离测试模式，等待 status=ready
+bash scripts/democtl.sh prepare      # 绑定已验证的内核、initramfs 和只读 rootfs
+bash scripts/democtl.sh stop
+```
+
+之后的日常联调和答辩演示直接使用准备好的镜像，不再重复解压和复制 rootfs：
+
+```bash
+bash scripts/democtl.sh start        # 后台启动，默认 prepared 模式
+bash scripts/democtl.sh status       # 分别检查 Semantic、bridge 和 guest
+bash scripts/democtl.sh logs         # 查看 service/qemu 末尾日志
+bash scripts/democtl.sh stop         # 只停止本脚本记录的 bridge/QEMU 进程组
+```
+
+同一时间只允许一个演示实例。状态、锁和准备清单在 `build/run/`、`build/demo/`，持久 rootfs 缓存在
+`build/cache/starry-rootfs/`；这些都是本机产物，不进入 Git。`start` 若报告源码或产物变化，必须重新执行
+`start-test → prepare`，禁止绕过身份检查运行旧内核。

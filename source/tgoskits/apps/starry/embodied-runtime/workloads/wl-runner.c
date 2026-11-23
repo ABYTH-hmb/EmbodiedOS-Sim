@@ -26,6 +26,10 @@
 #define RUNNER_SOURCE_SHA "unknown"
 #endif
 
+/* Bare mode flags, inherited across fork/exec via the child argv. */
+static int g_managed = 0;
+static int g_ablate = 0;
+
 struct child {
     pid_t pid;
     int ready[2];
@@ -135,7 +139,10 @@ static void exec_peer(const char *path, int memory_fd, struct child *c, unsigned
     if (signal(SIGPIPE, SIG_DFL) == SIG_ERR)
         _exit(126);
     char *data_args[] = {(char *)path, text[0], text[1], text[2], fd_count == 4 ? text[3] : NULL, NULL};
-    char *work_args[] = {(char *)path, "--peer", text[0], text[1], text[2], NULL};
+    int managed_work = role == 2 && g_managed;
+    char *work_args[] = {(char *)path, "--peer", text[0], text[1], text[2],
+                         managed_work ? "--managed" : NULL,
+                         managed_work && g_ablate ? "--ablate" : NULL, NULL};
     execv(path, role < 2 ? data_args : work_args);
     perror("runner: exec");
     _exit(127);
@@ -261,8 +268,17 @@ int main(int argc, char **argv)
                  "  [--transport shm|pipe] [--controller PATH] [--background PATH]\n"
                  "  [--background-memory-bytes 0..33554432] [--background-work-ns 1..10000000]\n"
                  "  [--background-period-ns 1..1000000000]\n"
-                 "  [--baseline A|B] [--cpu 0..1023] [--runtime-hi-ns 1..10000000]");
+                 "  [--baseline A|B] [--cpu 0..1023] [--runtime-hi-ns 1..10000000]\n"
+                 "  [--managed] [--ablate]  (managed controller: register HC + job brackets)");
             return 0;
+        }
+        if (!strcmp(argv[i], "--managed")) {
+            g_managed = 1;
+            continue;
+        }
+        if (!strcmp(argv[i], "--ablate")) {
+            g_ablate = 1;
+            continue;
         }
         if (i + 1 >= argc)
             goto usage;
@@ -349,11 +365,11 @@ int main(int argc, char **argv)
     printf("RUNNER_CONFIG frames=%u payload_bytes=%u timeout_ms=%u source_sha256=%s"
            " schema_version=1 planned=%u slots=%u period_ns=%" PRIu64
            " consumer_delay_ns=%" PRIu64 " cursor_start=%" PRIu64
-           " transport=%s controller_enabled=%u background_enabled=%u baseline=%s cpu=%u runtime_hi_ns=%" PRIu64 "\n",
+           " transport=%s controller_enabled=%u background_enabled=%u baseline=%s cpu=%u runtime_hi_ns=%" PRIu64 " managed=%d ablation=%d\n",
            config.frames, WL_PAYLOAD_BYTES, timeout_ms, RUNNER_SOURCE_SHA, config.frames,
            config.slots, config.period_ns, config.consumer_delay_ns, config.cursor_start,
            config.transport ? "pipe" : "shm", config.controller_enabled, config.background_enabled,
-            config.baseline == 1 ? "A" : config.baseline == 2 ? "B" : "none", config.cpu, config.runtime_hi_ns);
+            config.baseline == 1 ? "A" : config.baseline == 2 ? "B" : "none", config.cpu, config.runtime_hi_ns, g_managed, g_ablate);
     fflush(stdout);
     struct child children[WL_MAX_PEERS] = {0};
     for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {

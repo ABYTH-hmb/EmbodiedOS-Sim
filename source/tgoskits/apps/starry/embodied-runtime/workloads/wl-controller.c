@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "shared.h"
 #include "cpu_work.h"
+#include "embodied.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <sched.h>
@@ -32,6 +33,7 @@ struct sample {
     uint64_t finish_ns;
     uint64_t exec_ns;
     uint64_t job_seq;
+    uint32_t mode;
 };
 
 static int timespec_ns(const struct timespec *value, uint64_t *ns)
@@ -73,7 +75,10 @@ static void usage(FILE *stream)
     fprintf(stream, "Usage: wl-controller [--jobs N] [--period-ns N] [--work-ns N]\n"
             "Defaults: jobs=100 period-ns=10000000 work-ns=1000000; D=T.\n"
             "Limits: jobs=1..100000 period-ns=1..60000000000 work-ns=1..1000000000.\n"
-            "This is an unmanaged CPU workload, not a robot actuator controller.\n");
+            "  [--managed] [--ablate]\n"
+            "Managed mode registers the thread as HC with /dev/embodied and brackets\n"
+            "every job with JOB_BEGIN/JOB_END; --ablate sets ABLATION_SCHED_LINK.\n"
+            "Defaults to unmanaged; still a CPU workload, not an actuator controller.\n");
 }
 
 static int positive_integer(const char *text, uint64_t *value)
@@ -144,6 +149,26 @@ static int cpu_work(uint64_t work_ns, uint64_t deadline, uint64_t *elapsed_ns, u
     return 0;
 }
 
+/* --managed / --ablate are bare flags appended by wl-runner after the
+ * positional peer arguments; strip them before the key/value parser runs. */
+static void strip_bare_flags(int *argc, char **argv, int *managed, int *ablate)
+{
+    int kept = 1;
+    for (int i = 1; i < *argc; ++i) {
+        if (strcmp(argv[i], "--managed") == 0) {
+            *managed = 1;
+            continue;
+        }
+        if (strcmp(argv[i], "--ablate") == 0) {
+            *ablate = 1;
+            continue;
+        }
+        argv[kept++] = argv[i];
+    }
+    argv[kept] = NULL;
+    *argc = kept;
+}
+
 int main(int argc, char **argv)
 {
     struct wl_peer peer;
@@ -153,6 +178,8 @@ int main(int argc, char **argv)
         peer_args[0] = argv[0]; peer_args[1] = argv[2]; peer_args[2] = argv[3]; peer_args[3] = argv[4];
         argc -= 4; argv += 4; argv[0] = peer_args[0];
     }
+    int managed = 0, ablate = 0;
+    strip_bare_flags(&argc, argv, &managed, &ablate);
     struct config config = {100, UINT64_C(10000000), UINT64_C(1000000)};
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         usage(stdout);
@@ -200,6 +227,32 @@ int main(int argc, char **argv)
             return 2;
         }
     }
+    /* Managed mode: register this thread with the kernel profile registry so
+     * JOB_BEGIN/JOB_END feed the admission ledger and the LO/HI mode machine.
+     * runtime_lo is the nominal work, runtime_hi twice that, D == T. */
+    int emb_enabled = 0;
+    if (managed) {
+        uint64_t hi = config.work_ns > UINT64_MAX / 2 ? config.work_ns : config.work_ns * 2;
+        if (hi > config.period_ns)
+            hi = config.period_ns;
+        if (emb_open() != 0) {
+            fprintf(stderr, "wl-controller: %s: %s\n", EMB_DEVICE_PATH, strerror(errno));
+            free(samples);
+            return 2;
+        }
+        if (ablate && emb_set_ablation(EMB_ABLATION_SCHED_LINK) != 0) {
+            fprintf(stderr, "wl-controller: ablation: %s\n", strerror(errno));
+            free(samples);
+            return 2;
+        }
+        if (emb_register(EMB_CLASS_HC, config.work_ns, hi, config.period_ns,
+                         config.period_ns) != 0) {
+            fprintf(stderr, "wl-controller: register: %s\n", strerror(errno));
+            free(samples);
+            return 2;
+        }
+        emb_enabled = 1;
+    }
     uint64_t count = 0, skipped = 0, late = 0, cpu_total = 0, checksum = 1;
     uint64_t k = 0;
     while (k < config.jobs) {
@@ -207,11 +260,24 @@ int main(int argc, char **argv)
         sample->job_seq = k;
         sample->release_ns = epoch + k * config.period_ns;
         if (sleep_until(sample->release_ns) != 0 ||
-            read_ns(CLOCK_MONOTONIC, &sample->start_ns) != 0 ||
-            cpu_work(config.work_ns, deadline, &sample->exec_ns, &checksum) != 0 ||
-            read_ns(CLOCK_MONOTONIC, &sample->finish_ns) != 0) {
-            free(samples);
-            return 2;
+            read_ns(CLOCK_MONOTONIC, &sample->start_ns) != 0)
+            goto fail;
+        if (emb_enabled && emb_job_begin() != 0) {
+            fprintf(stderr, "wl-controller: job begin: %s\n", strerror(errno));
+            goto fail;
+        }
+        if (cpu_work(config.work_ns, deadline, &sample->exec_ns, &checksum) != 0)
+            goto fail;
+        if (emb_enabled && emb_job_end() != 0) {
+            fprintf(stderr, "wl-controller: job end: %s\n", strerror(errno));
+            goto fail;
+        }
+        if (read_ns(CLOCK_MONOTONIC, &sample->finish_ns) != 0)
+            goto fail;
+        /* Sampled outside the measured window on purpose. */
+        if (emb_enabled && emb_get_mode(&sample->mode) != 0) {
+            fprintf(stderr, "wl-controller: get mode: %s\n", strerror(errno));
+            goto fail;
         }
         if (sample->start_ns < sample->release_ns ||
             sample->finish_ns < sample->start_ns ||
@@ -236,19 +302,25 @@ int main(int argc, char **argv)
     /* Buffer all samples before printing to keep serial output out of the run. */
     printf("CONTROLLER_CONFIG planned=%" PRIu64 " period_ns=%" PRIu64
            " deadline_ns=%" PRIu64 " work_ns=%" PRIu64 " policy=%d"
-           " mono_resolution_ns=%" PRIu64 " cpu_resolution_ns=%" PRIu64 " source_sha256=%s\n",
+           " mono_resolution_ns=%" PRIu64 " cpu_resolution_ns=%" PRIu64 " managed=%d ablation=%d source_sha256=%s\n",
            config.jobs, config.period_ns, config.period_ns, config.work_ns,
-           policy, mono_resolution, cpu_resolution, CONTROLLER_SOURCE_SHA);
+           policy, mono_resolution, cpu_resolution, managed, ablate, CONTROLLER_SOURCE_SHA);
     puts("release_ns,start_ns,finish_ns,exec_ns,job_seq,task_class,mode,drop_flag");
     for (uint64_t i = 0; i < count; ++i) {
         struct sample *sample = &samples[i];
         printf("%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64
-               ",unmanaged,NA,NA\n", sample->release_ns, sample->start_ns,
-               sample->finish_ns, sample->exec_ns, sample->job_seq);
+               ",%s,%s,NA\n", sample->release_ns, sample->start_ns,
+               sample->finish_ns, sample->exec_ns, sample->job_seq,
+               emb_enabled ? "HC" : "unmanaged",
+               emb_enabled ? emb_mode_name(sample->mode) : "NA");
     }
     printf("CONTROLLER_SUMMARY planned=%" PRIu64 " executed=%" PRIu64
            " skipped=%" PRIu64 " late=%" PRIu64 " cpu_total_ns=%" PRIu64
-           " checksum=%" PRIu64 "\n", config.jobs, count, skipped, late, cpu_total, checksum);
+           " checksum=%" PRIu64 " managed=%d ablation=%d mode_final=%s\n",
+           config.jobs, count, skipped, late, cpu_total, checksum, managed, ablate,
+           emb_enabled && count > 0 ? emb_mode_name(samples[count - 1].mode) : "NA");
+    if (emb_enabled)
+        emb_dump("controller");
     free(samples);
     if (peer_mode && wl_peer_close(&peer))
         return 2;
@@ -257,4 +329,10 @@ int main(int argc, char **argv)
         return 2;
     }
     return 0;
+
+fail:
+    free(samples);
+    if (peer_mode)
+        (void)wl_peer_close(&peer);
+    return 2;
 }

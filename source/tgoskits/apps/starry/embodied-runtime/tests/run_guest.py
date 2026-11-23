@@ -12,7 +12,8 @@ RUNNER_INPUTS = ("CMakeLists.txt", "workloads/shared.h", "workloads/shared.c",
                  "workloads/ring.h", "workloads/ring.c", "workloads/sensor_stream.c",
                  "workloads/wl-runner.c", "workloads/wl-sensor.c", "workloads/wl-perception.c",
                  "workloads/cpu_work.h", "workloads/cpu_work.c", "workloads/transport.h", "workloads/transport.c",
-                 "workloads/wl-background.c", "workloads/wl-controller.c", "workloads/native_sched.h", "workloads/native_sched.c")
+                 "workloads/wl-background.c", "workloads/wl-controller.c", "workloads/native_sched.h", "workloads/native_sched.c",
+                 "workloads/embodied.h", "workloads/embodied.c")
 
 
 def runner_identity(app):

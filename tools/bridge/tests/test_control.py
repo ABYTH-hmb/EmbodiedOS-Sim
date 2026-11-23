@@ -10,7 +10,8 @@ from threading import Event
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from control_actions import execute
-from control_contract import validate_control
+from control_contract import validate_control, validate_execution
+from decision_backends import LinuxDecisionBackend
 from serve_control import Controller
 from verify import ROBOT, SemanticScene
 
@@ -26,6 +27,22 @@ class ControlInput(unittest.TestCase):
                         {"action": "place_object"}):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 validate_control(payload)
+
+    def test_backend_is_explicit_and_defaults_to_starry(self):
+        self.assertEqual(validate_execution({"action": "move_base", "value": 50}),
+                         ("move_base", 50, "starry"))
+        self.assertEqual(validate_execution({"action": "move_base", "value": 50, "backend": "linux"}),
+                         ("move_base", 50, "linux"))
+        with self.assertRaises(ValueError):
+            validate_execution({"action": "move_base", "value": 50, "backend": "other"})
+
+    def test_linux_backend_matches_guest_waypoint_policy(self):
+        backend = LinuxDecisionBackend()
+        backend.task = "linux-test"
+        first = backend.exchange(None, backend.next("move_target", [0, 0, 300, 0, 0]))
+        self.assertEqual((first["status"], first["next"]), ("step", [125, 0]))
+        final = backend.exchange(None, backend.next("move_target", [295, 0, 300, 0, 0]))
+        self.assertEqual((final["status"], final["next"]), ("reached", [295, 0]))
 
     def test_demo_ranges_do_not_restrict_approved_motion(self):
         for action, value in (("move_base", 800), ("move_base", 10),

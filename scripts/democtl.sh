@@ -30,14 +30,26 @@ PY
 }
 
 status() {
-  local bridge_pid="" guest_pid="" state="stopped"
+  local bridge_pid="" guest_pid="" state="stopped" backend="starry" guest_link="disconnected"
   if [ -f "$STATE" ]; then
     state="$(state_value status 2>/dev/null || echo invalid)"
     bridge_pid="$(state_value bridge_pid 2>/dev/null || true)"
     guest_pid="$(state_value guest_pid 2>/dev/null || true)"
+    backend="$(state_value decision_backend 2>/dev/null || echo starry)"
+  fi
+
+  if ss -nt state established "sport = :18463" | grep -q ':18463'; then
+    guest_link="connected"
+  elif [ "$backend" = linux ]; then
+    guest_link="not-required"
+  fi
+  if [ "$state" = ready ] && [ "$backend" = starry ] && [ "$guest_link" != connected ]; then
+    state="degraded"
   fi
 
   printf 'bridge_state=%s\n' "$state"
+  printf 'decision_backend=%s\n' "$backend"
+  printf 'guest_link=%s\n' "$guest_link"
   if [ -n "$bridge_pid" ] && kill -0 "$bridge_pid" 2>/dev/null; then
     printf 'bridge_pid=%s live=yes\n' "$bridge_pid"
   else

@@ -17,10 +17,13 @@ class Input(BaseModel):
                     "left_joint: absolute mrad within R1 Pro travel. left_gripper: absolute mm within R1 Pro travel. "
                     "center_green and hold take no value.")
     value: Optional[StrictInt] = Field(default=None, description="Integer in the action's stated units.")
+    backend: Literal["starry", "linux"] = Field(
+        default="starry",
+        description="Decision backend. Keep starry for normal use; linux is only for controlled A/B experiments.")
 
     @model_validator(mode="after")
     def check_action(self):
-        validate_control(self.model_dump())
+        validate_control(self.model_dump(include={"action", "value"}, exclude_none=True))
         return self
 
 
@@ -35,6 +38,7 @@ class Result(BaseModel):
     value: Optional[int]
     observed: dict
     command_ids: list[str]
+    decision_backend: Literal["starry", "linux"]
 
 
 def call(operation, execution_id, arguments, timeout):

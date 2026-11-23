@@ -17,7 +17,8 @@ import time
 import urllib.error
 
 from control_actions import execute
-from control_contract import COMPATIBLE_VERSIONS, SKILL, VERSION, validate_control
+from control_contract import COMPATIBLE_VERSIONS, SKILL, VERSION, validate_execution
+from decision_backends import LinuxDecisionBackend
 from mission import Mission, authorized_step
 from prepared_guest import DEFAULT_MANIFEST, load as load_prepared, qemu_command
 from verify import Bridge, QEMU_CONFIG, ROBOT, ROOT, STAMP, WORKSPACE, SemanticScene, edge_identity, require
@@ -51,13 +52,14 @@ class SingleInstance:
         self.file.close()
 
 
-def write_state(status, output, guest=None, detail=None):
+def write_state(status, output, guest=None, detail=None, backend="starry"):
     RUN_DIR.mkdir(parents=True, exist_ok=True)
     state = {
         "status": status,
         "bridge_pid": os.getpid(),
         "guest_pid": guest.pid if guest is not None and guest.poll() is None else None,
         "output": str(output.resolve()),
+        "decision_backend": backend,
     }
     if detail:
         state["detail"] = detail
@@ -119,9 +121,10 @@ def start_prepared_guest(manifest, log, log_path):
 
 
 class Controller:
-    def __init__(self, scene, bridge, conn, vision, output):
+    def __init__(self, scene, bridge, conn, vision, output, linux_backend=None):
         self.scene, self.bridge, self.conn, self.vision = scene, bridge, conn, vision
         self.output = output
+        self.linux_backend = linux_backend or LinuxDecisionBackend()
         self.lock = Lock()
         self.active = None
         self.mission = None
@@ -137,9 +140,9 @@ class Controller:
         return execution
 
     def run(self, execution_id, input_data):
-        action, value = validate_control(input_data)
+        action, value, backend_name = validate_execution(input_data)
         execution = self.authorize(execution_id)
-        if execution["status"] not in ("queued", "running") or validate_control(execution["input"]) != (action, value):
+        if execution["status"] not in ("queued", "running") or validate_execution(execution["input"]) != (action, value, backend_name):
             raise ValueError("execution cannot start or differs from the approved input")
 
         with self.lock:
@@ -153,21 +156,28 @@ class Controller:
             self.scene.cancel.clear()
 
         evidence = {"execution_id": execution_id, "semantic_run_id": execution.get("run_id"),
+                    "decision_backend": backend_name, "timings_ns": {"bridge_received": time.time_ns()},
                     "model_selected_input": execution["input"], "project_id": execution["project_id"],
                     "scene_id": self.scene.scene_id, "scene_generation": self.scene.generation,
                     "connections": [], "exchanges": []}
-        self.bridge.evidence = evidence
-        self.bridge.task = "starry-" + hashlib.sha256(execution_id.encode()).hexdigest()[:20]
+        backend = self.bridge if backend_name == "starry" else self.linux_backend
+        backend.evidence = evidence
+        backend.task = backend_name + "-" + hashlib.sha256(execution_id.encode()).hexdigest()[:20]
         result = None
         try:
             self.scene.observe()
-            if self.conn is None:
+            evidence["timings_ns"]["scene_validated"] = time.time_ns()
+            if backend_name == "starry" and self.conn is None:
                 self.conn = self.bridge.accept(4)
-            result = execute(self.scene, self.bridge, self.conn, self.vision, action, value, evidence)
+            evidence["timings_ns"]["decision_backend_ready"] = time.time_ns()
+            if backend_name == "linux" and action == "center_green":
+                raise ValueError("center_green requires the StarryOS vision backend")
+            result = execute(self.scene, backend, self.conn, self.vision, action, value, evidence)
+            result["decision_backend"] = backend_name
         except (OSError, EOFError, ValueError, RuntimeError) as error:
             evidence["error"] = "Semantic HTTP error {}".format(error.code) if isinstance(
                 error, urllib.error.HTTPError) else str(error)
-            if isinstance(error, (OSError, EOFError)) and not isinstance(error, urllib.error.HTTPError):
+            if backend_name == "starry" and isinstance(error, (OSError, EOFError)) and not isinstance(error, urllib.error.HTTPError):
                 if self.conn:
                     self.conn.close()
                     self.conn = None
@@ -175,6 +185,7 @@ class Controller:
             try:
                 self.scene.hold()
                 activity["held"] = bool(self.scene.observe()["in_hold"])
+                evidence["timings_ns"]["hold_confirmed"] = time.time_ns()
                 if not activity["held"]:
                     evidence.setdefault("error", "could not verify final hold")
             except Exception:
@@ -186,6 +197,7 @@ class Controller:
                     evidence["confirmed_hold"] = activity["held"]
                     if result is not None:
                         evidence["result"] = result
+                    evidence["timings_ns"]["bridge_finished"] = time.time_ns()
                     path.write_text(json.dumps(evidence, indent=2) + "\n")
                 finally:
                     activity["done"].set()
@@ -338,7 +350,7 @@ def main():
             print("Waiting for StarryOS, see " + str(args.out / "qemu.log"), flush=True)
             conn = bridge.accept(800)
             (args.out / "guest.json").write_text(json.dumps(handshake, indent=2) + "\n")
-            controller = Controller(scene, bridge, conn, vision, args.out)
+            controller = Controller(scene, bridge, conn, vision, args.out, LinuxDecisionBackend())
             try:
                 with ThreadingHTTPServer(("127.0.0.1", 18464), handler_for(controller)) as server:
                     scene.install_skill(SKILL, [here / "skill/SKILL.md", here / "skill/control_skill.py",

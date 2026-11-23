@@ -2,7 +2,7 @@
 name: starry-control
 description: 执行用户明确要求的本机 StarryOS 仿真控制，支持底盘前后移动、左右旋转、转向对准绿色托盘、左臂第一关节、空载左夹爪和保持
 category: robot_skill
-version: 0.2.1
+version: 0.3.0
 runtime:
   api_version: 1
   python: ">=3.11"

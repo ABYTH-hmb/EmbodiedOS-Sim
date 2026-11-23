@@ -1,7 +1,9 @@
 //! `/dev/embodied` 字符设备（比赛增量，上游无此节点）。
 //!
 //! 控制面入口：guest 通过 ioctl 下发命令、读文本观测计数。
-//! 数据面（mmap 共享缓冲）在 P1 由 lcr 接入 [`DeviceOps::mmap`]。
+//! 数据面（受管缓冲）：`BUF_CREATE` 在配额内分配内核页，用户态用
+//! `mmap(fd, offset=handle)` 走 [`DeviceOps::mmap`] 直接映射这些页（零拷贝），
+//! 页与配额在最后一个引用（台账槽位或任一映射）消失时统一回收。
 //!
 //! 设计参照：上游 `kpu.rs`（feature 门控的加速器设备）与本目录其他字符设备的
 //! DeviceOps 实现风格；DeviceId 沿用主设备号 240（kpu 为 240:1，本设备 240:2）。
@@ -20,7 +22,7 @@ use crate::{
         sched::{accounting, admission, mode, registry},
     },
     mm::{VmMutPtr, VmPtr},
-    pseudofs::{Device, DeviceOps, DirMapping, SimpleFs},
+    pseudofs::{Device, DeviceMmap, DeviceOps, DirMapping, SimpleFs},
     task::UserTaskRef,
 };
 
@@ -85,7 +87,7 @@ impl DeviceOps for EmbodiedDev {
             "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n\
              registered {}\nregistration_rejects {}\n\
              admission_used_per_mille {}\nadmission_denied {}\n\
-             mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
+             mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\njobs_cpu_caliber {}\njobs_wall_fallback {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
              buffer_objects {}\nbuffer_quota_rejects {}\n\
              accel_terminal {}\n",
             info.abi_version,
@@ -101,6 +103,8 @@ impl DeviceOps for EmbodiedDev {
             mode::overload_events(),
             accounting::JOBS_COMPLETED.load(core::sync::atomic::Ordering::Relaxed),
             accounting::JOBS_OVER_BUDGET.load(core::sync::atomic::Ordering::Relaxed),
+            accounting::JOBS_CPU_CALIBER.load(core::sync::atomic::Ordering::Relaxed),
+            accounting::JOBS_WALL_FALLBACK.load(core::sync::atomic::Ordering::Relaxed),
             mode::detect_latency_ns(),
             mode::switch_latency_ns(),
             mode::recovery_latency_ns(),
@@ -199,7 +203,8 @@ impl DeviceOps for EmbodiedDev {
                 let mut spec: abi::EmbBufSpec = (arg as *const abi::EmbBufSpec)
                     .vm_read(current)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
-                spec.out_handle = buffer::pool::create(&spec).map_err(map_abi_error)?;
+                spec.out_handle =
+                    buffer::pool::create(&spec, current.id().as_u64()).map_err(map_abi_error)?;
                 (arg as *mut abi::EmbBufSpec)
                     .vm_write(current, spec)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
@@ -248,6 +253,20 @@ impl DeviceOps for EmbodiedDev {
             }
         }
         Ok(command.output_len())
+    }
+
+    /// 受管缓冲的数据面：`offset` 就是 `BUF_CREATE` 返回的句柄，
+    /// 页表项直接指向内核为该对象分配的物理页；`retain` 让对象随映射存活，
+    /// 因此 `BUF_DESTROY` 后已建立的映射仍然有效，直到 munmap/进程退出。
+    ///
+    /// mmap 层要求 `offset` 页对齐，而句柄低 12 位是对象 id，故用户态
+    /// 传入 `handle << 12`，这里还原回句柄。
+    fn mmap(&self, offset: u64, length: u64) -> DeviceMmap {
+        match buffer::pool::map_for_user(offset >> 12, length) {
+            Some((pages, anchor)) => DeviceMmap::PhysicalPages(pages, Some(anchor)),
+            // 句柄无效/代际过期：不提供映射，交回通用回退路径。
+            None => DeviceMmap::None,
+        }
     }
 
     fn as_any(&self) -> &dyn Any {

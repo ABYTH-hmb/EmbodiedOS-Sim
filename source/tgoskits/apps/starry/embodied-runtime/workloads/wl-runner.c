@@ -29,6 +29,9 @@
 /* Bare mode flags, inherited across fork/exec via the child argv. */
 static int g_managed = 0;
 static int g_ablate = 0;
+/* 0 = unset: leave the controller's compiled defaults alone. */
+static uint64_t g_jobs = 0;
+static uint64_t g_work_ns = 0;
 
 struct child {
     pid_t pid;
@@ -140,9 +143,32 @@ static void exec_peer(const char *path, int memory_fd, struct child *c, unsigned
         _exit(126);
     char *data_args[] = {(char *)path, text[0], text[1], text[2], fd_count == 4 ? text[3] : NULL, NULL};
     int managed_work = role == 2 && g_managed;
-    char *work_args[] = {(char *)path, "--peer", text[0], text[1], text[2],
-                         managed_work ? "--managed" : NULL,
-                         managed_work && g_ablate ? "--ablate" : NULL, NULL};
+    /* Controller-only knobs: baseline A/B must run the same job shape as the
+     * managed groups, otherwise the timing columns are not comparable. */
+    char jobs_text[24] = {0};
+    char work_text[24] = {0};
+    char *work_args[10];
+    int work_argc = 0;
+    work_args[work_argc++] = (char *)path;
+    work_args[work_argc++] = "--peer";
+    work_args[work_argc++] = text[0];
+    work_args[work_argc++] = text[1];
+    work_args[work_argc++] = text[2];
+    if (managed_work)
+        work_args[work_argc++] = "--managed";
+    if (managed_work && g_ablate)
+        work_args[work_argc++] = "--ablate";
+    if (role == 2 && g_jobs) {
+        snprintf(jobs_text, sizeof(jobs_text), "%" PRIu64, g_jobs);
+        work_args[work_argc++] = "--jobs";
+        work_args[work_argc++] = jobs_text;
+    }
+    if (role == 2 && g_work_ns) {
+        snprintf(work_text, sizeof(work_text), "%" PRIu64, g_work_ns);
+        work_args[work_argc++] = "--work-ns";
+        work_args[work_argc++] = work_text;
+    }
+    work_args[work_argc] = NULL;
     execv(path, role < 2 ? data_args : work_args);
     perror("runner: exec");
     _exit(127);
@@ -269,6 +295,7 @@ int main(int argc, char **argv)
                  "  [--background-memory-bytes 0..33554432] [--background-work-ns 1..10000000]\n"
                  "  [--background-period-ns 1..1000000000]\n"
                  "  [--baseline A|B] [--cpu 0..1023] [--runtime-hi-ns 1..10000000]\n"
+                 "  [--jobs 1..100000] [--work-ns 1..1000000000]  (controller peer only)\n"
                  "  [--managed] [--ablate]  (managed controller: register HC + job brackets)");
             return 0;
         }
@@ -340,6 +367,14 @@ int main(int argc, char **argv)
             config.background_work_ns = value;
         } else if (!strcmp(option, "--background-period-ns")) {
             config.background_period_ns = value;
+        } else if (!strcmp(option, "--jobs")) {
+            if (value == 0 || value > 100000)
+                goto usage;
+            g_jobs = value;
+        } else if (!strcmp(option, "--work-ns")) {
+            if (value == 0 || value > 1000000000)
+                goto usage;
+            g_work_ns = value;
         } else if (!strcmp(option, "--cursor-start")) {
             config.cursor_start = value;
         } else {

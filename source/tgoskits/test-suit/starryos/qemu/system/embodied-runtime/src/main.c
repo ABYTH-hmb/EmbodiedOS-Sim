@@ -19,6 +19,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -27,6 +29,9 @@
 #define EMB_IOC_JOB_BEGIN 6u
 #define EMB_IOC_JOB_END 7u
 #define EMB_IOC_GET_MODE 8u
+#define EMB_IOC_BUF_CREATE 16u
+#define EMB_IOC_BUF_DESTROY 17u
+#define EMB_IOC_BUF_QUERY 18u
 
 #define EMB_ABI_VERSION 1u
 #define EMB_TASK_CLASS_HC 0u
@@ -45,6 +50,27 @@ struct emb_profile_v1 {
     uint64_t period_ns;
     uint32_t cpu;
     uint32_t reserved0;
+};
+
+/* 与 kernel abi.rs 的 EmbBufSpec(32B)/EmbBufStatus(48B) 对齐。 */
+struct emb_buf_spec {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    uint32_t task_class;
+    uint32_t flags;
+    uint64_t size;
+    uint64_t out_handle;
+};
+
+struct emb_buf_status {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    uint32_t class;
+    uint32_t flags;
+    uint64_t handle;
+    uint64_t size;
+    uint64_t quota_used;
+    uint64_t quota_limit;
 };
 
 static uint64_t now_ns(void)
@@ -188,6 +214,241 @@ static int managed_case(const char *tag, uint32_t cls, uint64_t lo, uint64_t hi,
     return 0;
 }
 
+/* ---- 受管缓冲数据面用例（P3）---- */
+
+#define BUFFER_CASE_SIZE 8192ull
+#define BUFFER_KEEP_SIZE 4096ull
+#define BUFFER_CHILD_SIZE 65536ull
+
+static int buf_create(uint32_t cls, uint64_t size, uint64_t *handle)
+{
+    _Alignas(8) struct emb_buf_spec spec;
+    memset(&spec, 0, sizeof spec);
+    spec.abi_version = EMB_ABI_VERSION;
+    spec.struct_size = (uint32_t)sizeof spec;
+    spec.task_class = cls;
+    spec.size = size;
+    if (ioctl(fd_dev, EMB_IOC_BUF_CREATE, &spec) != 0)
+        return -1;
+    *handle = spec.out_handle;
+    return 0;
+}
+
+static int buf_query(uint64_t handle, struct emb_buf_status *status)
+{
+    _Alignas(8) struct emb_buf_status value;
+    memset(&value, 0, sizeof value);
+    value.abi_version = EMB_ABI_VERSION;
+    value.struct_size = (uint32_t)sizeof value;
+    value.handle = handle;
+    if (ioctl(fd_dev, EMB_IOC_BUF_QUERY, &value) < 0)
+        return -1;
+    *status = value;
+    return 0;
+}
+
+static int buf_query_used(uint64_t handle, uint64_t *used, uint64_t *limit)
+{
+    struct emb_buf_status status;
+    if (buf_query(handle, &status) != 0)
+        return -1;
+    *used = status.quota_used;
+    *limit = status.quota_limit;
+    return 0;
+}
+
+static void fill_pattern(unsigned char *ptr, size_t size)
+{
+    for (size_t i = 0; i < size; i++)
+        ptr[i] = (unsigned char)((i * 7u + 3u) & 0xFFu);
+}
+
+static int check_pattern(const unsigned char *ptr, size_t size)
+{
+    for (size_t i = 0; i < size; i++) {
+        if (ptr[i] != (unsigned char)((i * 7u + 3u) & 0xFFu))
+            return -1;
+    }
+    return 0;
+}
+
+/* 分配 -> 映射 -> 写读 -> destroy 后映射仍可读 -> munmap 后配额回收 ->
+ * 旧句柄映射被拒 -> 超额申请被拒。 */
+static int buffer_case(void)
+{
+    uint64_t keep = 0;
+    uint64_t mapped = 0;
+    uint64_t used = 0;
+    uint64_t limit = 0;
+    size_t size = (size_t)BUFFER_CASE_SIZE;
+
+    if (buf_create(EMB_TASK_CLASS_HC, BUFFER_KEEP_SIZE, &keep) != 0) {
+        printf("BUFFER_CREATE_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(keep, &used, &limit) != 0) {
+        printf("BUFFER_QUERY_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    uint64_t base = used;
+    printf("BUFFER_ACCOUNTING_BASE used=%llu limit=%llu\n",
+           (unsigned long long)used, (unsigned long long)limit);
+
+    if (buf_create(EMB_TASK_CLASS_HC, BUFFER_CASE_SIZE, &mapped) != 0) {
+        printf("BUFFER_CREATE_FAILED tag=mapped errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(keep, &used, &limit) != 0) {
+        printf("BUFFER_QUERY_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    if (used != base + BUFFER_CASE_SIZE) {
+        printf("BUFFER_ACCOUNTING_MISMATCH used=%llu expected=%llu\n",
+               (unsigned long long)used,
+               (unsigned long long)(base + BUFFER_CASE_SIZE));
+        return 1;
+    }
+    printf("BUFFER_ACCOUNTING_CHARGED used=%llu\n", (unsigned long long)used);
+
+    void *ptr = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_dev,
+                     (off_t)(mapped << 12));
+    if (ptr == MAP_FAILED) {
+        printf("BUFFER_MMAP_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    printf("BUFFER_MAPPED handle=%llu offset=%llu\n",
+           (unsigned long long)mapped,
+           (unsigned long long)(mapped << 12));
+    fill_pattern(ptr, size);
+    if (check_pattern(ptr, size) != 0) {
+        printf("BUFFER_PATTERN_MISMATCH\n");
+        return 1;
+    }
+    printf("BUFFER_PATTERN_OK bytes=%zu\n", size);
+
+    if (ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)mapped) != 0) {
+        printf("BUFFER_DESTROY_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(keep, &used, &limit) != 0) {
+        printf("BUFFER_QUERY_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    if (used != base + BUFFER_CASE_SIZE) {
+        printf("BUFFER_RECLAIM_EARLY used=%llu expected=%llu\n",
+               (unsigned long long)used,
+               (unsigned long long)(base + BUFFER_CASE_SIZE));
+        return 1;
+    }
+    printf("BUFFER_RECLAIM_DEFERRED used=%llu\n", (unsigned long long)used);
+
+    if (check_pattern(ptr, size) != 0) {
+        printf("BUFFER_MAPPING_LOST\n");
+        return 1;
+    }
+    printf("BUFFER_MAPPING_SURVIVES_DESTROY\n");
+
+    if (munmap(ptr, size) != 0) {
+        printf("BUFFER_MUNMAP_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(keep, &used, &limit) != 0) {
+        printf("BUFFER_QUERY_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    if (used != base) {
+        printf("BUFFER_RECLAIM_PENDING used=%llu expected=%llu\n",
+               (unsigned long long)used, (unsigned long long)base);
+        return 1;
+    }
+    printf("BUFFER_PAGES_RECLAIMED used=%llu\n", (unsigned long long)used);
+
+    void *stale = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_dev,
+                       (off_t)(mapped << 12));
+    if (stale != MAP_FAILED) {
+        (void)munmap(stale, size);
+        printf("BUFFER_STALE_HANDLE_ACCEPTED\n");
+        return 1;
+    }
+    printf("BUFFER_STALE_HANDLE_REJECTED errno=%d\n", errno);
+
+    uint64_t big = 0;
+    if (buf_create(EMB_TASK_CLASS_HC, limit, &big) == 0) {
+        (void)ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)big);
+        printf("BUFFER_QUOTA_NOT_ENFORCED size=%llu\n",
+               (unsigned long long)limit);
+        return 1;
+    }
+    printf("BUFFER_QUOTA_ENFORCED errno=%d size=%llu\n", errno,
+           (unsigned long long)limit);
+
+    if (ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)keep) != 0) {
+        printf("BUFFER_DESTROY_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    return 0;
+}
+
+/* 子进程创建对象后直接退出：退出钩子必须按调度器身份回收其对象与配额。 */
+static int exit_reclaim_case(void)
+{
+    uint64_t scratch = 0;
+    uint64_t used = 0;
+    uint64_t limit = 0;
+
+    if (buf_create(EMB_TASK_CLASS_HC, BUFFER_KEEP_SIZE, &scratch) != 0) {
+        printf("BUFFER_CREATE_FAILED tag=scratch errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(scratch, &used, &limit) != 0) {
+        printf("BUFFER_QUERY_FAILED tag=scratch errno=%d\n", errno);
+        return 1;
+    }
+    uint64_t before = used;
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        printf("BUFFER_FORK_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (pid == 0) {
+        uint64_t handle = 0;
+        if (buf_create(EMB_TASK_CLASS_HC, BUFFER_CHILD_SIZE, &handle) != 0)
+            _exit(2);
+        /* 故意不 destroy：验证线程退出时的回收路径。 */
+        _exit(0);
+    }
+
+    int status = 0;
+    if (waitpid(pid, &status, 0) != pid) {
+        printf("BUFFER_WAIT_FAILED errno=%d\n", errno);
+        return 1;
+    }
+
+    uint64_t after = before;
+    int reclaimed = 0;
+    for (int i = 0; i < 200; i++) {
+        if (buf_query_used(scratch, &used, &limit) != 0)
+            break;
+        after = used;
+        if (after == before) {
+            reclaimed = 1;
+            break;
+        }
+        struct timespec pause = {0, 2000000};
+        (void)nanosleep(&pause, NULL);
+    }
+    printf("BUFFER_EXIT_RECLAIM before=%llu after=%llu reclaimed=%d\n",
+           (unsigned long long)before, (unsigned long long)after, reclaimed);
+
+    (void)ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)scratch);
+    if (!reclaimed) {
+        printf("BUFFER_EXIT_RECLAIM_FAILED\n");
+        return 1;
+    }
+    return 0;
+}
+
 static int suite(void)
 {
     printf("RUNTIME_SUITE_BEGIN euid=%u\n", (unsigned)geteuid());
@@ -213,6 +474,12 @@ static int suite(void)
      * 因此这里跑 10 个周期，结束时应回到 LO。 */
     if (managed_case("background-be", EMB_TASK_CLASS_BE, 8000000ull, 12000000ull,
                      50, 8, 10, 0) != 0)
+        return 1;
+    /* 受管缓冲数据面：分配/映射/写读/延迟回收/代际失效/配额拒绝。 */
+    if (buffer_case() != 0)
+        return 1;
+    /* 线程退出回收：子进程建对象后退出，配额必须回到原值。 */
+    if (exit_reclaim_case() != 0)
         return 1;
     dump_counters();
     printf("RUNTIME_SUITE_PASSED\n");

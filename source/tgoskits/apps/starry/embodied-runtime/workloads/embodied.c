@@ -16,6 +16,8 @@ _Static_assert(sizeof(struct emb_profile_v1) == 56,
                "emb_profile_v1 must stay in lockstep with kernel abi.rs");
 _Static_assert(sizeof(struct emb_buf_spec) == 32,
                "emb_buf_spec must stay in lockstep with kernel abi.rs");
+_Static_assert(sizeof(struct emb_buf_status) == 48,
+               "emb_buf_status must stay in lockstep with kernel abi.rs");
 
 static int emb_check(void)
 {
@@ -162,6 +164,26 @@ int emb_buf_destroy(uint64_t handle)
     if (emb_check() != 0)
         return -1;
     return ioctl(g_fd, (unsigned long)EMB_IOC_BUF_DESTROY, (unsigned long)handle);
+}
+
+int emb_buf_query(uint64_t handle, struct emb_buf_status *status)
+{
+    if (emb_check() != 0)
+        return -1;
+    if (status == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
+    _Alignas(EMB_ABI_ALIGN) struct emb_buf_status value;
+    memset(&value, 0, sizeof value);
+    value.abi_version = EMB_ABI_VERSION;
+    value.struct_size = (uint32_t)sizeof value;
+    value.handle = handle;
+    /* BUF_QUERY 回写 48 字节，成功时返回 48；只有负值才是错误。 */
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_BUF_QUERY, &value) < 0)
+        return -1;
+    *status = value;
+    return 0;
 }
 
 void emb_dump(const char *tag)

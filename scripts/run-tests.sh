@@ -15,6 +15,10 @@ ROOT=$PWD
 SRC=$ROOT/source/tgoskits
 source "$HOME/.cargo/env" 2>/dev/null || true
 export PATH="$HOME/local/bin:$HOME/toolchains/riscv64-linux-musl-cross/bin:/usr/bin:$PATH"
+# Keep verified base images and injected case assets between invocations.  The
+# xtask default is a disposable multi-GB directory, which makes every single
+# case spend several minutes extracting the same archive again.
+export AXBUILD_STARRY_ROOTFS_SCOPE_DIR="${AXBUILD_STARRY_ROOTFS_SCOPE_DIR:-$SRC/target/starry-test-rootfs-cache}"
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 OUT=$ROOT/build/logs/tests-$STAMP

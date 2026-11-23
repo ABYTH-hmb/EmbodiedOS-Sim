@@ -66,7 +66,17 @@ python3 tools/bridge/tests/test_axes.py -v
 
 ## Studio 常驻控制
 
-本机 Studio 支持两类控制。精确步进和绿色托盘对准使用 `starry-control@0.2.1`。抓取、放置和导航使用原生技能，由本机 MuJoCo Pilot 等待 StarryOS 决定后下发每个动作。
+本机 Studio 支持两类控制。精确步进和绿色托盘对准使用 `starry-control@0.3.0`。抓取、放置和导航使用原生技能，由本机 MuJoCo Pilot 等待 StarryOS 决定后下发每个动作。
+
+### 公平比较Linux与StarryOS决策后端
+
+完整平台和Bridge启动、`democtl status`显示Guest live后执行：
+
+```bash
+python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
+```
+
+两组都走同一个Skill、Bridge、Semantic Command和MuJoCo路径，仅Skill输入的`backend`不同。脚本交错运行`linux`与`starry`，结果保存到`build/bench/`；不要使用Linux直接Robot API的旧测试作为Starry完整链路的性能对照。
 
 ### 构建带 StarryOS 接入的 Semantic Pilot
 

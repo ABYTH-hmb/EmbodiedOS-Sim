@@ -1,6 +1,6 @@
 # EmbodiedOS-Sim 三阶段计划
 
-更新日期：2026-11-22
+更新日期：2026-11-23
 
 截止日期：2026-12-20（12月19日内部冻结）
 
@@ -53,7 +53,7 @@ EmbodiedOS-Sim/
 
 时间：11月18日—11月30日。
 
-截至11月22日，`lcr`已跑通Semantic Studio自然语言→Pilot/Skill→Host Bridge→StarryOS Edge Agent→MuJoCo并实现安全保持和快速启动；`xmj`已准备Semantic vendor源码。剩余工作是三分支集成、MuJoCo版本固定和基线重复验收。
+截至11月23日，`lcr`已跑通Semantic Studio自然语言→Pilot/Skill→Host Bridge→StarryOS Edge Agent→MuJoCo并实现安全保持和快速启动；同时已选择性合入`hmb`的内核创新代码和测试入口。当前先完成调度接线及QEMU回归，再固定MuJoCo版本、合入Semantic vendor源码并进行10轮基线验收。
 
 1. 固定并导入Semantic与mujoco-runtime源码和许可证。
 2. 独立启动Semantic、plugin-mujoco和StarryOS/QEMU。
@@ -73,10 +73,10 @@ EmbodiedOS-Sim/
 
 当前画像、准入、LO/HI/RECOVERING、buffer配额和AI job软件后端已经存在。下一步只补关键缺口：
 
-1. hmb把已准入画像接入上游EDF/CBS，并阻止受管任务绕过准入。
+1. hmb把已准入画像接入上游EDF/CBS，并阻止受管任务绕过准入；QEMU已暴露并修补当前线程Fair→Deadline时的CBS定时器所有权兼容问题，正在回归。
 2. lcr让真实Guest控制/感知负载使用现有画像和buffer；小消息继续走socket，不强行上共享内存。
 3. xmj让模拟AI负载使用现有accel接口，并采集平台终态和数据。
-4. 运行A=fair、B=原生Deadline/CBS、C=完整联动、C-S=关闭联动的对照实验。
+4. 先用同一Skill—Bridge—Semantic Command—MuJoCo链路，仅切换`linux`/`starry`决策后端做公平平台A/B；再运行A=fair、B=原生Deadline/CBS、C=完整联动、C-S=关闭联动的内核消融实验。
 
 指标：任务成功率、deadline miss、P50/P95/P99、模式切换与恢复时间、CPU利用率。每组至少30个独立run，保持场景、seed、目标和干扰一致。
 

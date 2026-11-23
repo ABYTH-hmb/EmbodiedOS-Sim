@@ -2,7 +2,7 @@
 
 更新日期：2026-11-22
 
-本指南以三分支当前真实代码为准。`lcr`的全链路已经跑通，不再重复实现Bridge、Guest Agent或Skill；下一步先完成三分支集成，再进入内核创新实验和边缘适配。
+本指南以三分支当前真实代码为准。`lcr`的全链路已经跑通，且已选择性合入`hmb`的内核创新主体和测试入口；不再重复实现Bridge、Guest Agent或Skill。下一步先完成调度接线回归与公平A/B，再继续负载联动、正式实验和边缘适配。
 
 ## 1. 当前状态
 
@@ -15,7 +15,7 @@
 - Semantic—StarryOS—MuJoCo真实闭环；
 - prepared快速启动、单实例锁和安全停止。
 
-尚未合入`lcr`：`hmb`的内核创新主体与evidence、`xmj`的Semantic vendor源码和Robot API testdata。mujoco-runtime准确commit、许可证和复现安装方式仍需lcr固定。
+已经合入`lcr`：`hmb`的画像、准入、计账、模式状态机、buffer、accel和sched/buffer/accel/e2e测试入口；画像到上游EDF/CBS的薄适配正在本分支回归。尚未合入：`xmj`的Semantic vendor源码和Robot API testdata。mujoco-runtime准确commit、许可证和复现安装方式仍需lcr固定。
 
 ## 2. 最终文件结构
 
@@ -177,7 +177,7 @@ run_id,task_id,class,job_seq,release_ns,start_ns,finish_ns,deadline_ns,mode
 
 ### 5.2 把画像真正接入上游Deadline/CBS
 
-负责人：hmb。当前`embodied/sched/admission.rs`只维护ΣC/T账本，REGISTER后底层仍可能是Fair，这是最先要补的创新缺口。
+负责人：hmb。11月23日已增加`embodied/sched/apply.rs`：REGISTER把通过准入的HI预算映射为上游Deadline/CBS，UPDATE事务式更新，UNREGISTER恢复原策略，普通调度系统调用拒绝受管任务绕过。以下步骤既是实现说明，也是回归检查表。
 
 先只读核对以下现有接口：
 
@@ -200,11 +200,11 @@ os/StarryOS/kernel/src/embodied/sched/apply.rs
 1. 将`EmbProfileV1.runtime_hi_ns/deadline_ns/period_ns`转换成上游`DeadlinePolicy`。使用HI预算预留，保证B组和C组拥有相同底层带宽。
 2. REGISTER：先完成本项目画像校验和ΣC/T准入，再调用当前线程的`set_policy(Deadline)`；底层拒绝时回滚项目准入和注册表。
 3. UPDATE：先构造并验证新策略；任何一步失败都保留旧画像和旧调度策略，不能出现半更新。
-4. UNREGISTER与线程退出：释放项目准入，并恢复明确记录的原策略；不能假设所有线程原来都是默认nice=0。
+4. REGISTER同步设置StarryOS的`RESET_ON_FORK`元数据，使子线程先以Fair启动并显式注册自己的预算；UNREGISTER释放项目准入，并恢复明确记录的原策略和原reset标志，不能假设所有线程原来都是默认nice=0。
 5. 在注册项中保存应用状态/原策略或等价恢复信息，避免重复REGISTER覆盖恢复点。
 6. `syscall/task/schedule.rs`增加旁路防护：已受管线程不能通过普通`sched_setscheduler`绕开画像事务；返回明确errno。
 
-不要修改`components/ax-task`中的EDF、CBS、run queue或准入算法；这些是上游能力，本项目只做画像适配和策略联动。
+原则上不改`components/ax-task`中的EDF、CBS、run queue或准入算法；这些是上游能力，本项目只做画像适配和策略联动。11月23日真实QEMU回归发现上游“当前线程Fair→Deadline后立即触发CBS到期”存在两个所有权边界缺口，因此仅在`deadline/registration.rs`增加：从`rq->curr`取得当前实体，以及调度切出完成前允许同一owner仍保持`on_cpu`。该兼容补丁必须独立说明并保留panic回归证据，不能扩展为自研EDF实现。
 
 新增/扩展`sched`测试：
 
@@ -224,7 +224,24 @@ FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/emb
 bash scripts/run-tests.sh case qemu/pid1
 ```
 
+`run-tests.sh`默认使用`target/starry-test-rootfs-cache`保存已校验根文件系统和用例注入缓存。第一次准备仍可能耗时约10分钟，后续用例不应重复解压；不要并行运行多个QEMU测试。
+
 验收：相同HC+干扰负载下，Deadline组的deadline miss与Fair组产生稳定差异；注册、更新、退出没有预算泄漏。
+
+### 5.2.1 先做平台决策后端的公平A/B
+
+这项测试用于回答“接入StarryOS后为什么变慢”，不替代A/B/C/C-S内核实验。两组必须经过同一个`starry-control` Skill、Bridge、Semantic Command和MuJoCo，只切换Skill输入中的`backend`：
+
+- `linux`：Host内的等价分段决策；
+- `starry`：经Guest连接交给StarryOS Edge Agent决策。
+
+启动完整平台和Bridge且`democtl status`显示Guest live后执行：
+
+```bash
+python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
+```
+
+脚本交错两组顺序并保存JSON到`build/bench/`。比较`accept_ms`、`first_event_ms`、`total_ms`、位移误差和成功率；再结合Bridge证据中的guest决策区间与物理执行区间定位开销。禁止拿“Linux直接Robot API”与“Starry完整自然语言链路”比较。
 
 ### 5.3 让LO/HI/RECOVERING真正影响全链路负载
 

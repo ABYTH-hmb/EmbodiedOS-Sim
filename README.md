@@ -36,21 +36,22 @@ Semantic负责平台编排和仿真展示，StarryOS参与真实控制计算和�
 
 ## 当前状态
 
-截至2026-11-22，各分支状态如下：
+截至2026-11-23，各分支状态如下：
 
 | 分支 | 当前内容 | 状态 |
 |---|---|---|
 | `main` | TGOSKits固定基线、`/dev/embodied`骨架、基础脚本、最新Plan/Guide | 集成基线 |
 | `hmb` | 画像准入、计账、LO/HI/RECOVERING、buffer、accel、QEMU用例和证据 | 已实现，待按PR合入main |
-| `lcr` | Guest负载、Host Bridge、自然语言Skill、Semantic—StarryOS—MuJoCo闭环和快速启动 | 已跑通，待合并 |
+| `lcr` | 完整闭环、快速启动、公平后端A/B，以及选择性合入的内核创新与调度适配 | 集成验证中 |
 | `xmj` | Semantic vendor源码、平台版本、Robot API证据和实验分析 | 已实现，待合并 |
 
-`main`仍只是集成基线；完整闭环目前在`lcr`分支运行，Semantic vendor源码在`xmj`，内核创新主体在`hmb`。只有三支按Guide验收合并后，才可把这些能力表述为`main`已有。
+`main`仍只是集成基线；完整闭环目前在`lcr`分支运行，`hmb`的内核创新主体已选择性合入`lcr`并开始QEMU回归，Semantic vendor源码仍在`xmj`。只有按Guide验收合并后，才可把这些能力表述为`main`已有。
 
 已有内核增量的主要范围：
 
 - `/dev/embodied`稳定ABI和feature门控；
 - HC/SC/AI/BE任务画像与项目级准入；
+- 画像到上游Deadline/CBS的事务式接线及当前线程策略切换兼容修复；
 - job边界计账和LO/HI/RECOVERING状态机；
 - buffer对象池、类别配额和generation句柄；
 - AI job有界队列、排序、取消、超时和软件后端；
@@ -60,7 +61,7 @@ Semantic负责平台编排和仿真展示，StarryOS参与真实控制计算和�
 
 - 将`xmj`的Semantic源码与`lcr`的Pilot改动合并为一份源码；
 - 固定mujoco-runtime准确版本、许可证和安装方式；
-- 画像到上游Deadline/CBS的真实接线；
+- 完成画像到上游Deadline/CBS真实接线的QEMU回归；
 - A/B/C/C-S正式实验和边缘设备适配。
 
 ## 简化后的目录
@@ -123,11 +124,14 @@ bash scripts/democtl.sh start
 bash scripts/democtl.sh status
 bash scripts/democtl.sh logs
 bash scripts/democtl.sh stop
+
+# 完整平台已启动且Guest live后，公平比较两种决策后端
+python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
 ```
 
 内核、Edge Agent或桥接Guest测试代码变化后，执行一次`start-test → prepare → stop`更新prepared清单，再恢复快速启动。
 
-`hmb`分支包含项目测试入口，合并前可在该分支执行：
+`lcr`已合入项目测试入口，可在当前集成分支执行：
 
 ```bash
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-sched
@@ -136,7 +140,7 @@ FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/emb
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-e2e
 ```
 
-QEMU TCG下单个用例可能需要10—20分钟。不要并行启动多个`run-tests.sh`，否则会争用构建锁。
+QEMU TCG下首个用例可能需要10—20分钟。`run-tests.sh`默认把已校验根文件系统保存在`target/starry-test-rootfs-cache`，后续用例复用；不要并行启动多个测试，否则会争用构建锁和镜像缓存。
 
 ## 三阶段路线
 

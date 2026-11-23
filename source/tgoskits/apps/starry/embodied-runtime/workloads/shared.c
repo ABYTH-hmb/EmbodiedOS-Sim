@@ -214,7 +214,18 @@ int wl_peer_start(struct wl_peer *peer)
         return -1;
     for (;;) {
         struct pollfd pfd = {peer->go_fd, POLLIN, 0};
-        int result = poll(&pfd, 1, 0);
+        uint64_t wait_now = wl_now();
+        if (!wait_now)
+            return -1;
+        if (wait_now >= shared->deadline_ns) {
+            errno = ETIMEDOUT;
+            return -1;
+        }
+        uint64_t remaining_ms = (shared->deadline_ns - wait_now + UINT64_C(999999)) / UINT64_C(1000000);
+        int wait_ms = remaining_ms > UINT64_C(1000) ? 1000 : (int)remaining_ms;
+        if (wait_ms < 1)
+            wait_ms = 1;
+        int result = poll(&pfd, 1, wait_ms);
         if (result < 0 && errno != EINTR)
             return -1;
         if (result > 0) {
@@ -228,8 +239,6 @@ int wl_peer_start(struct wl_peer *peer)
             }
             break;
         }
-        if (wl_pause(shared->deadline_ns))
-            return -1;
     }
     close(peer->go_fd);
     peer->go_fd = -1;

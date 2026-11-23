@@ -147,7 +147,7 @@ static void exec_peer(const char *path, int memory_fd, struct child *c, unsigned
      * managed groups, otherwise the timing columns are not comparable. */
     char jobs_text[24] = {0};
     char work_text[24] = {0};
-    char *work_args[10];
+    char *work_args[12]; /* path,--peer,3 fds,[--managed],[--ablate],[--jobs,N],[--work-ns,N],NULL */
     int work_argc = 0;
     work_args[work_argc++] = (char *)path;
     work_args[work_argc++] = "--peer";

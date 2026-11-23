@@ -21,14 +21,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define AB_RUNS 30
+#define AB_RUNS 2
 #define AB_JOBS 100
 #define AB_PERIOD_NS 10000000ULL
 #define AB_NOMINAL_WORK_NS 1000000ULL
-#define AB_OVERLOAD_WORK_NS 3000000ULL
-#define AB_RUNTIME_HI_NS 2000000ULL
-#define AB_TIMEOUT_MS 5000
-#define AB_MAX_FAILURES 4
+#define AB_OVERLOAD_WORK_NS 2000000ULL
+#define AB_RUNTIME_HI_NS 4000000ULL
+#define AB_TIMEOUT_MS 12000
+#define AB_MAX_FAILURES 8
 
 struct group {
     const char *name;

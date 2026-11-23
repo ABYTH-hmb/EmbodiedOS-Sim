@@ -30,7 +30,7 @@ def main():
     args = parser.parse_args()
     app = Path(__file__).resolve().parents[1]
     workspace = app.parents[2]
-    case = workspace / "test-suit/starryos/qemu/system/embodied-runtime"
+    case = workspace / "test-suit/starryos/qemu/system/embodied-contract"
     inputs = [app / "CMakeLists.txt"] + sorted(
         p for directory in (app / "workloads", app / "tests", app / "telemetry")
         for p in directory.rglob("*") if p.suffix in (".c", ".h", ".py"))
@@ -55,7 +55,7 @@ def main():
     log = args.log or workspace.parents[1] / "build/logs/controller-guest.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     command = ["cargo", "xtask", "starry", "test", "qemu", "--arch", "riscv64",
-               "-c", "embodied-baseline" if args.single_cpu else "qemu/system/embodied-runtime"]
+               "-c", "embodied-baseline" if args.single_cpu else "qemu/system/embodied-contract"]
     identities = []
     runner_identities = []
     expected_runner = runner_identity(app)

@@ -111,7 +111,7 @@ class ControllerContract(unittest.TestCase):
             source.write_text("fixture input\n")
             helper = app / "tests/run_guest.py"
             shutil.copyfile(Path(__file__).with_name("run_guest.py"), helper)
-            case = workspace / "test-suit/starryos/qemu/system/embodied-runtime"
+            case = workspace / "test-suit/starryos/qemu/system/embodied-contract"
             case.mkdir(parents=True)
             tools = workspace / "tools"
             tools.mkdir()
@@ -166,7 +166,7 @@ sys.exit(int(os.environ['FIXTURE_EXIT']))
             source.write_text("first input\n")
             helper = app / "tests/run_guest.py"
             shutil.copyfile(Path(__file__).with_name("run_guest.py"), helper)
-            case = workspace / "test-suit/starryos/qemu/system/embodied-runtime"
+            case = workspace / "test-suit/starryos/qemu/system/embodied-contract"
             case.mkdir(parents=True)
             command = ["python3", str(helper), "--prepare-only"]
             subprocess.run(command, capture_output=True, text=True, check=True)

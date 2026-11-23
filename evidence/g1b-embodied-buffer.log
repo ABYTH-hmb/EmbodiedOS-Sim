@@ -1,0 +1,16 @@
+=== G1b embodied-buffer (feature ON) 2026-11-16 ===
+cmd: FEATURES=starry-kernel/embodied bash scripts/run-tests.sh case qemu/system/embodied-buffer
+PASS: BUF_CREATE rejects size=0 with EINVAL
+PASS: BUF_CREATE rejects unknown class with EINVAL
+PASS: BUF_CREATE returns a nonzero handle
+PASS: BUF_QUERY reports class/size/quota_used
+PASS: BUF_CREATE over quota is rejected with EDQUOT
+PASS: quota rollback: small CREATE still succeeds
+PASS: small object destroyed
+PASS: prefilled HC control object visible in quota
+PASS: BUF_DESTROY frees the object and quota
+PASS: stale handle after destroy is rejected (generation guard)
+PASS: handle=0 rejected with EINVAL
+---
+AXBUILD_TIMING: scope=qemu-case case=qemu/system phase=qemu-run elapsed_s=51.025
+result: 1/1 case(s) passed

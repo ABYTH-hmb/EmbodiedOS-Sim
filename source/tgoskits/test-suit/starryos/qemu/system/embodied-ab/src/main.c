@@ -21,7 +21,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define AB_RUNS 2
+#define AB_RUNS 5
 #define AB_JOBS 100
 #define AB_PERIOD_NS 10000000ULL
 #define AB_NOMINAL_WORK_NS 1000000ULL

@@ -1,0 +1,57 @@
+# 项目状态（进度快照）
+
+更新时间：2026-11-23 22:20（Asia/Shanghai）
+分支：`integration`（`bd28438` 合 hmb@59dbaa7 → `046f23f` 合 xmj@402a441 → 之后为 lcr 的内核与实验提交）
+
+## 1. 分支与合并
+
+| 分支 | 顶点 | 说明 |
+|------|------|------|
+| `main` | `d9717f5` | 停在文档提交（xmj 最早两笔），无集成分支 |
+| `hmb` | `59dbaa7` | 内核控制面（23 提交，11/15–11/18） |
+| `xmj` | `402a441` | 平台 vendoring + 实验工具链（9 提交，11/18–11/21） |
+| `lcr` | `ae94525` | guest 运行时 + A/B 基线 + 平台桥（P0 阶段） |
+| `integration` | 见 `git log` | hmb、xmj 已合并；冲突处置见提交正文 |
+
+合并后 `FEATURES=starry-kernel/embodied` 全量编译通过（`-D warnings`），用例：`qemu/system/embodied-contract` PASS 467s、`qemu/system/embodied-runtime` PASS 637s、`embodied-ab-1cpu` PASS 655s。
+
+## 2. 三项创新点的真实支撑
+
+| 创新 | 已实现 | 缺口 | 归属 |
+|------|--------|------|------|
+| 混合关键性调度（sched） | 画像校验、准入（U_cap 700‰）、LO/HI/RECOVERING 状态机、消融开关、REGISTER 权限（HC 需 euid 0） | **未接入上游 EDF/CBS**（红线：不改 `ax-task`），任务仍由 Fair/Deadline 类调度；`ThreadHandle::runtime()` 口径已由 lcr 接通 | hmb（策略机）+ lcr（记账口径） |
+| 零拷贝实时缓冲（buffer） | 配额（四类 + 全局）、`id + generation` 句柄、**内核分配共享页 + `DeviceOps::mmap` 数据面**、映射期间不回收（`Arc` 引用计数）、退出回收、EDQUOT | 未接 DMA/异构设备；SPSC 环仍在 guest 侧 | lcr |
+| AI 异构资源（accel） | 作业状态机（NEW/QUEUED/RUNNING/COMPLETED/EXPIRED/CANCELED）、绝对 deadline 排序、抢占=取消、软件模拟后端 | 无真实推理后端、无虚拟加速器硬件 | hmb（xmj 未接手） |
+
+## 3. 三人分工与实际偏移
+
+- **hmb**：内核控制面（sched/buffer 台账/accel 软件后端）+ G0/G1 证据 + 三阶段计划（`PLAN.md`）。未接 EDF/CBS。
+- **lcr**：guest 运行时可测负载（controller/runner/sensor/perception/background）、CSV v1、原生调度 A/B、受管负载绑定、**K1 记账口径 / K2 缓冲数据面 / K3 退出身份修复 / K4 上游 Deadline 缺陷发现**、四组对照用例。原计划中的「Bridge」已由 xmj 实现，lcr 未重做。
+- **xmj**：Semantic 平台 vendoring 与自动部署、`tools/bridge/`（PROTOCOL v1、18463/18467）、`tools/analyze/`、`scripts/run-exp.sh`（A/B/C/C-S 预设）、基线记录。**`source/` 下零改动**，无内核贡献。
+
+## 4. 关键路径
+
+1. ~~合并三支~~（已完成）。
+2. **C/CS 组真数据**：`embodied-ab-1cpu` 在单 CPU 入口跑 A/B/C/CS × nominal(1 ms)/overload(2 ms) × N 轮，产物 `build/exp/ab-lcr-20261123/raw/run-<G>-<NN>.csv`，用 `tools/analyze/split_ab.py` + `tools/analyze/analyze.py --deadline-ns 10000000` 汇总。进行中。
+3. **控制闭环**（历史第 72 轮提问）：把 `wl-controller` 的固定负载换成「读关节反馈 → 算控制量 → 写执行器」，10 ms 周期；依赖 bridge（已有）与 MuJoCo runtime（xmj 已 vendor）。
+4. **报告与答辩材料**：`docs/lcr-kernel-contributions-20261123.md` 已写；还需汇总附录（CSV、脚本、证据路径）。
+
+## 5. 环境与操作约定
+
+- WSL：`Ubuntu-20.04-D`，用户 `oslab`，仓库 `/home/oslab/core_race/EmbodiedOS-Sim`；`source build/wsl-env.sh` 后 `riscv64-linux-musl-gcc`/QEMU 8.2.2/e2fsprogs 可用；`CARGO_BUILD_JOBS=2`（7 GB 内存）。
+- **镜像 registry 必须走本机**：`raw.githubusercontent.com` 经常 reset，`source/tgoskits/tmp/axbuild/.image.toml` 已改为 `http://127.0.0.1:18086/default.toml`，服务为 `python3 -m http.server 18086 --directory ~/.local/share/tgoskits-registry`（环境侧改动，不入库）。
+- QEMU 版本：`scripts/run-tests.sh` 把 `/usr/bin` 前置，系统 QEMU 4.2.1 不支持 `max_ioqpairs`；已把 `~/.local/opt/qemu-8.2.2/bin/{qemu-system-riscv64,qemu-img}` 软链到 `~/local/bin`。
+- 单次用例耗时：内核全量重编 ≈360 s + rootfs 25 s + QEMU 41 s ≈ 7–8 min/boot；用例体内预算 120 s（`DEFAULT_CASE_TIMEOUT_SECONDS`）。
+- 4 vCPU 入口下 `SCHED_DEADLINE` 会被拒（`EBUSY`，上游要求 affinity 覆盖全部在线 CPU），B/C/CS 只能在 `max_cpu_num=1` 的入口跑。
+
+## 6. 已知上游问题（不在我们的改动范围，建议上报）
+
+`ax-task` 的 Deadline replenish 在调度出路径上先刷新定时器、后清 `on_cpu`：当某 Deadline 线程在周期内耗尽 `runtime` 预算并随即阻塞（`nanosleep`/`ppoll`）或被 tick 抢占时，触发 `fatal_invariant 0x444c_1108`（`deadline/registration.rs:262`）内核 panic。复现见 `docs/lcr-kernel-contributions-20261123.md` K4。我们不改上游，改用「预算留余量 + 屏障不做抖动轮询」规避。
+
+## 7. 证据索引
+
+- `evidence/lcr-k2-buffer-20261123.log`：K1 计数器 + K2 数据面/生命周期/代际/配额/退出回收断言。
+- `build/logs/tests-20261123T122757Z/`：`embodied-runtime` PASS（K2 用例）。
+- `build/logs/tests-20261123T135030Z/`：`embodied-ab-1cpu` PASS（四组各 2 轮）。
+- `build/exp/ab-lcr-20261123/`：四组 raw CSV + meta + status（多 boot 累积）。
+- `docs/lcr-kernel-contributions-20261123.md`：K1–K4 实现与证据。

@@ -1,40 +1,175 @@
 # EmbodiedOS-Sim
 
-基于 StarryOS（TGOSKits `dev@3686ff71`）的面向具身智能混合关键性内核 —— 操作系统内核赛道。
-完整实施方案在 `E:\比赛\os\EmbodiedOS_操作系统内核赛道完整实施方案(1).md`。
+面向具身智能场景的StarryOS混合关键性扩展，参加操作系统内核赛道。项目以TGOSKits/StarryOS为内核基座，通过仿真验证任务调度、过载降级和资源管理，不依赖真实机器人硬件。
 
-## 结构
+区域赛目标日期：2026-12-20。完整排期见[PLAN.md](PLAN.md)，逐步操作见[GUIDE.md](GUIDE.md)。
+
+## 项目目标
+
+最终答辩链路：
 
 ```text
-README.md                # 本文件
-NOTES.md                 # 环境事实、踩过的坑、当前状态与待办（一页看完）
-scripts/                 # 4 个脚本：上游同步/差异、基线构建、QEMU 启动
-  sync-upstream.sh       #   冻结/同步上游到 source/tgoskits（有未提交改动会拒绝）
-  diff-upstream.sh       #   输出本仓库相对上游的全部改动（贡献清单）
-  build-baseline.sh      #   依赖预检 + rootfs/内核构建，日志落 build/logs/
-  run-baseline.sh        #   QEMU 启动 N 秒，串口日志落 build/logs/
-source/                  # 源码区
-  UPSTREAM_COMMIT.txt    #   冻结的上游基线（可复现实验以此 SHA 为准）
-  tgoskits/              #   TGOSKits 整树 vendor 入库；内核改动直接改这里：
-                         #     新增 os/StarryOS/kernel/src/embodied/{sched,buffer,accel}/
-                         #     新增 os/StarryOS/kernel/src/pseudofs/dev/embodied.rs
-                         #     修改 root.rs / task/* / pseudofs/dev/mod.rs 等
-tools/                   # host 侧工具（联调阶段 W13 才用）
-  bridge/                #   Semantic Pilot → guest 桥接
-  replay/                #   离线 trace 回放
-  analyze/               #   实验数据统计
+Semantic Studio自然语言指令
+→ Semantic Agent / Workflow
+→ Pilot → 薄Skill/Ability入口
+→ Host Bridge
+→ StarryOS Guest Agent
+→ /dev/embodied与Guest控制计算
+→ Host Bridge
+→ Semantic Robot Command API
+→ plugin-mujoco → MuJoCo
+→ 执行结果返回Semantic
 ```
 
-## 分支
+开发时先跑通更短的Robot API基线，再增加自然语言入口：
 
-`main`（集成，只合不直推）+ `hmb` / `lcr` / `xmj`（个人分支，日常只推自己的）。
+```text
+Semantic RobotState
+→ Host Bridge
+→ StarryOS Guest Agent
+→ Guest计算Action
+→ Semantic Robot Command
+→ MuJoCo
+```
 
-## 常用命令（虚拟机内）
+Semantic负责平台编排和仿真展示，StarryOS参与真实控制计算和内核资源管理，MuJoCo负责物理仿真。StarryOS不负责Studio画面渲染。
+
+## 当前状态
+
+截至2026-11-18，各分支状态如下：
+
+| 分支 | 当前内容 | 状态 |
+|---|---|---|
+| `main` | TGOSKits固定基线、`/dev/embodied`骨架、基础脚本、最新Plan/Guide | 集成基线 |
+| `hmb` | 画像准入、计账、LO/HI/RECOVERING、buffer、accel、QEMU用例和证据 | 已实现，待按PR合入main |
+| `lcr` | Guest运行负载和相关验收记录 | 开发中，待合并 |
+| `xmj` | 实验运行与分析工具 | 开发中，待合并 |
+
+`main`当前不能宣称已经跑通Semantic—StarryOS—MuJoCo全链路；Semantic源码、mujoco-runtime、Bridge、Guest Agent和自然语言入口仍需按Guide完成。
+
+已有内核增量的主要范围：
+
+- `/dev/embodied`稳定ABI和feature门控；
+- HC/SC/AI/BE任务画像与项目级准入；
+- job边界计账和LO/HI/RECOVERING状态机；
+- buffer对象池、类别配额和generation句柄；
+- AI job有界队列、排序、取消、超时和软件后端；
+- sched、buffer、accel、e2e、runtime和A/B测试。
+
+仍需重点完成：
+
+- Semantic与mujoco-runtime固定版本导入和部署；
+- 一个Host Bridge和一个StarryOS Guest Agent；
+- RobotState→Guest→Robot Command多步闭环；
+- 答辩用自然语言→Pilot→薄Skill/Ability入口；
+- 画像到上游Deadline/CBS的真实接线；
+- A/B/C/C-S正式实验和边缘设备适配。
+
+## 简化后的目录
+
+```text
+EmbodiedOS-Sim/
+├── source/
+│   ├── UPSTREAM_COMMIT.txt
+│   └── tgoskits/                         # 完整TGOSKits vendor树
+│       ├── os/StarryOS/kernel/src/embodied/
+│       ├── apps/starry/embodied-agent/   # 待新增Guest Agent
+│       └── test-suit/.../embodied-*/
+├── platform/                             # 待新增
+│   ├── semantic/                         # 固定Semantic-Framework源码
+│   ├── mujoco/                           # 固定mujoco-runtime源码
+│   └── VERSIONS.md
+├── tools/
+│   ├── bridge/                           # 待实现Host Bridge
+│   ├── analyze/                          # 实验分析
+│   └── replay/                           # 可选离线回放
+├── scripts/                              # 构建、测试、启动和演示脚本
+├── docs/                                 # 设计与报告
+├── evidence/                             # 合并后保存关键证据
+├── PLAN.md
+├── GUIDE.md
+└── README.md
+```
+
+不再扩展复杂的`integration/`、`workloads/`或多层日志目录。控制循环只保留在Bridge，内核对接只保留在Guest Agent。
+
+## 固定上游
+
+TGOSKits来源记录在`source/UPSTREAM_COMMIT.txt`：
+
+```text
+url=https://github.com/rcore-os/tgoskits.git
+branch=dev
+commit=3686ff71f00072fdf13edc3785c06a790899d47b
+```
+
+上游EDF/CBS、memfd和硬件驱动不能作为本项目原创。项目贡献是具身任务画像、准入适配、模式降级、buffer/accel联动及平台闭环。
+
+## 当前可运行命令
+
+在Ubuntu 22.04开发虚拟机中：
 
 ```bash
-source ~/.cargo/env && bash scripts/build-baseline.sh   # 构建
-bash scripts/run-baseline.sh 600                        # 启动并采串口日志
-bash scripts/diff-upstream.sh                           # 与上游对账
+cd /home/abyth/rust/EmbodiedOS-Sim
+source ~/.cargo/env
+
+# 构建StarryOS基线
+bash scripts/build-baseline.sh
+
+# QEMU启动并保存串口日志，参数为超时秒数
+bash scripts/run-baseline.sh 600
+
+# 输出相对冻结上游的贡献差异
+bash scripts/diff-upstream.sh
 ```
 
-环境坑与当前阻塞见 `NOTES.md`。
+`hmb`分支包含项目测试入口，合并前可在该分支执行：
+
+```bash
+FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-sched
+FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-buffer
+FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-accel
+FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-e2e
+```
+
+QEMU TCG下单个用例可能需要10—20分钟。不要并行启动多个`run-tests.sh`，否则会争用构建锁。
+
+## 三阶段路线
+
+### 1. 全链路基线（11月18日—11月30日）
+
+导入并启动Semantic和MuJoCo；实现Bridge与Guest Agent；通过Semantic现有Robot API跑通多步控制；最后增加答辩需要的自然语言→Pilot→薄Skill/Ability入口。
+
+基线验收：固定场景连续10次至少成功9次；同一`task_id`贯穿链路；StarryOS真实计算Action；异常时通过Semantic调用hold。
+
+### 2. 内核创新（12月1日—12月10日）
+
+建立HC/SC/AI/BE真实负载；把画像接入上游Deadline/CBS；验证LO/HI恢复和buffer/accel联动；完成A、B、C、C-S每组至少30次的可复现实验。
+
+### 3. 边缘硬件（12月11日—12月15日）
+
+优先选择TGOSKits已有板级支持的设备；先跑上游硬件冒烟和网络，再部署带`embodied` feature的StarryOS及同一Guest Agent。只切换Bridge endpoint，不分叉协议和控制代码。
+
+## 分工
+
+| 成员/分支 | 主责 |
+|---|---|
+| hmb | StarryOS Guest、ABI、调度接线、集成和边缘启动 |
+| lcr | mujoco-runtime、Host Bridge、轨迹转换和仿真故障测试 |
+| xmj | Semantic部署、Project/scene自动化、自然语言入口和实验分析 |
+
+公共协议和ABI修改必须同步两端测试。`main`只合入通过对应验收的PR，不直接堆叠未验证功能。
+
+## 文档入口
+
+- [PLAN.md](PLAN.md)：三阶段目标、时间和止损规则；
+- [GUIDE.md](GUIDE.md)：从当前代码开始的完整操作步骤；
+- [NOTES.md](NOTES.md)：开发环境、已知问题和历史验证；
+- [docs/EmbodiedOS_完整实施方案.md](docs/EmbodiedOS_完整实施方案.md)：较完整的设计背景。
+
+## 表述边界
+
+- QEMU数据只用于相对比较，不宣称真实硬实时保证；
+- 当前accel是软件仿真后端，不宣称真实NPU加速；
+- Studio画面来自MuJoCo Runtime，内核影响机器人控制行为而非Viewer渲染帧率；
+- 未合入`main`或未取得实验证据的功能必须标记为“开发中”。

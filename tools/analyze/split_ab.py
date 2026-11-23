@@ -52,8 +52,20 @@ def main() -> int:
     tag = None
     rows = []
     meta = {}
+    in_frame = False
     for line in text.splitlines():
         line = line.replace("\x00", "")
+        # 帧级 CSV（FRAME_CSV_V1_*）的行也以数字开头，但它的列语义是
+        # frame_seq/release/sample/publish/... 与 job CSV 不同，必须整块跳过，
+        # 否则会被当成 job 行混进 raw CSV（表现为 violations 恰好等于帧数）。
+        if line.startswith("FRAME_CSV_V1_BEGIN"):
+            in_frame = True
+            continue
+        if line.startswith("FRAME_CSV_V1_END"):
+            in_frame = False
+            continue
+        if in_frame:
+            continue
         m = BEGIN.match(line)
         if m:
             tag, rows, meta = m.group(1), [], {}

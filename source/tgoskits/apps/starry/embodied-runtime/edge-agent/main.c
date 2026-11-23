@@ -25,6 +25,14 @@
 #define IO_TIMEOUT_MS 25000
 #define STEP_LIMIT_MM 125
 #define POSITION_LIMIT_MM 1000000
+#define EMB_IOC_GET_VERSION 1u
+#define EMB_IOC_REGISTER 3u
+#define EMB_IOC_UNREGISTER 4u
+#define EMB_IOC_JOB_BEGIN 6u
+#define EMB_IOC_JOB_END 7u
+#define EMB_IOC_GET_MODE 8u
+#define EMB_ABI_VERSION 1u
+#define EMB_TASK_CLASS_HC 0u
 
 #ifndef EDGE_SHA
 #define EDGE_SHA "host-test"
@@ -38,6 +46,27 @@ struct request {
     int x, y, target_x, target_y, blocked, ttl_ms, tolerance;
     char subject[81], destination[81], operation[81], digest[65];
 };
+
+struct emb_profile_v1 {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    uint32_t task_class;
+    uint32_t flags;
+    uint64_t runtime_lo_ns;
+    uint64_t runtime_hi_ns;
+    uint64_t deadline_ns;
+    uint64_t period_ns;
+    uint32_t cpu;
+    uint32_t reserved0;
+};
+
+_Static_assert(sizeof(struct emb_profile_v1) == 56, "profile ABI mismatch");
+
+static uint32_t managed_mode(int device)
+{
+    uint32_t mode = UINT32_MAX;
+    return ioctl(device, EMB_IOC_GET_MODE, &mode) < 0 ? UINT32_MAX : mode;
+}
 
 static int64_t now_ms(void)
 {
@@ -271,11 +300,30 @@ int main(int argc, char **argv)
 
     uint64_t abi = 0;
     int device = open("/dev/embodied", O_RDONLY);
-    if (device < 0 || ioctl(device, 1, &abi) != 8 || abi != 1) {
+    if (device < 0 || ioctl(device, EMB_IOC_GET_VERSION, &abi) != 8 || abi != EMB_ABI_VERSION) {
         puts("EDGE_AGENT_FAILED embodied ABI");
+        if (device >= 0)
+            close(device);
         return 1;
     }
-    close(device);
+    _Alignas(8) struct emb_profile_v1 profile = {
+        .abi_version = EMB_ABI_VERSION,
+        .struct_size = sizeof(struct emb_profile_v1),
+        .task_class = EMB_TASK_CLASS_HC,
+        .flags = 0,
+        .runtime_lo_ns = UINT64_C(2000000),
+        .runtime_hi_ns = UINT64_C(10000000),
+        .deadline_ns = UINT64_C(20000000),
+        .period_ns = UINT64_C(20000000),
+        .cpu = 0,
+        .reserved0 = 0,
+    };
+    if (ioctl(device, EMB_IOC_REGISTER, &profile) < 0) {
+        perror("EDGE_AGENT_FAILED register HC profile");
+        close(device);
+        return 1;
+    }
+    puts("EDGE_MANAGED class=HC runtime_lo_ns=2000000 runtime_hi_ns=10000000 deadline_ns=20000000 period_ns=20000000");
 
     char hello[MAX_FRAME];
     snprintf(hello, sizeof(hello),
@@ -315,8 +363,13 @@ int main(int argc, char **argv)
             int x = r.x, y = r.y;
             bool fresh = r.seq > last_seq;
             bool image_action = strcmp(r.action, "vision_align") == 0;
+            bool managed_job = fresh && !image_action;
             struct edge_vision vision = {.x = -1, .y = -1};
             const char *status = "rejected_sequence";
+            if (managed_job && ioctl(device, EMB_IOC_JOB_BEGIN, 0) < 0) {
+                perror("EDGE_AGENT_FAILED JOB_BEGIN");
+                break;
+            }
             if (fresh && image_action) {
                 status = read_vision(&image_addr, &r, start, &vision);
                 x = vision.turn_mrad;
@@ -326,6 +379,15 @@ int main(int argc, char **argv)
                                       r.subject, r.destination, r.operation);
             } else if (fresh) {
                 status = plan(&r, &x, &y);
+            }
+            if (managed_job && ioctl(device, EMB_IOC_JOB_END, 0) < 0) {
+                perror("EDGE_AGENT_FAILED JOB_END");
+                break;
+            }
+            uint32_t mode = managed_mode(device);
+            if (mode == UINT32_MAX) {
+                puts("EDGE_AGENT_FAILED GET_MODE");
+                break;
             }
             if (fresh && strncmp(status, "rejected_", 9) != 0)
                 decisions++;
@@ -338,8 +400,8 @@ int main(int argc, char **argv)
                 snprintf(result_fields, sizeof(result_fields), ",\"digest\":\"%s\"", r.digest);
             snprintf(result, sizeof(result),
                      "{\"type\":\"result\",\"version\":1,\"task_id\":\"%s\",\"sequence\":%d,"
-                     "\"status\":\"%s\",\"next\":[%d,%d],\"decisions\":%d%s}",
-                     r.id, r.seq, status, x, y, decisions, result_fields);
+                     "\"status\":\"%s\",\"next\":[%d,%d],\"decisions\":%d,\"mode\":%" PRIu32 "%s}",
+                     r.id, r.seq, status, x, y, decisions, mode, result_fields);
             if (fresh) {
                 last_seq = r.seq;
                 strcpy(last_frame, frame);
@@ -351,6 +413,9 @@ int main(int argc, char **argv)
                    r.id, r.seq, status, decisions);
             if (strcmp(status, "finished") == 0) {
                 close(fd);
+                if (ioctl(device, EMB_IOC_UNREGISTER, 0) < 0)
+                    perror("EDGE_AGENT_FAILED unregister");
+                close(device);
                 puts("EDGE_AGENT_PASSED");
                 return 0;
             }
@@ -358,6 +423,9 @@ int main(int argc, char **argv)
         close(fd);
         puts("EDGE_DISCONNECTED holding");
     }
+    if (ioctl(device, EMB_IOC_UNREGISTER, 0) < 0)
+        perror("EDGE_AGENT_FAILED unregister");
+    close(device);
     puts("EDGE_AGENT_FAILED session timeout");
     return 1;
 }

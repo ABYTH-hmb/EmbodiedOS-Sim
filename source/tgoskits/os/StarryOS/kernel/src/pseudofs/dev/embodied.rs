@@ -13,10 +13,7 @@ use axfs_ng_vfs::{DeviceId, NodeFlags, NodeType, VfsError, VfsResult};
 
 use crate::{
     embodied::{
-        self,
-        abi,
-        accel,
-        buffer,
+        self, abi, accel, buffer,
         sched::{accounting, admission, mode, registry},
     },
     mm::{VmMutPtr, VmPtr},
@@ -128,7 +125,9 @@ impl DeviceOps for EmbodiedDev {
             return Ok(0);
         }
         if buf.len() > abi::MAX_SUBMISSION_BYTES {
-            return Err(map_abi_error(abi::AbiError::PayloadTooLarge { len: buf.len() }));
+            return Err(map_abi_error(abi::AbiError::PayloadTooLarge {
+                len: buf.len(),
+            }));
         }
         embodied::account_submission(buf.len() as u64);
         Ok(buf.len())
@@ -162,12 +161,24 @@ impl DeviceOps for EmbodiedDev {
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
                 // HC 类别要求管理员（euid == 0）；普通类别任何线程都可注册自己。
                 let privileged = current.as_thread().cred().euid == 0;
-                registry::register(current.id().as_u64(), &profile, privileged)
-                    .map_err(map_abi_error)?;
+                registry::register(
+                    current.id().as_u64(),
+                    &profile,
+                    privileged,
+                    current.reset_on_fork(),
+                )
+                .map_err(map_abi_error)?;
+                // Embodied profiles are per-thread.  Linux clone rejects a
+                // Deadline parent without RESET_ON_FORK before the child can
+                // register its own profile, so keep the task metadata in step
+                // with the Deadline policy installed by the registry.
+                current.set_reset_on_fork(true);
             }
             abi::IoctlCommand::Unregister => {
                 // 只注销调用者自己：tid 取自当前任务，不接受用户传入。
-                registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
+                let original_reset_on_fork =
+                    registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
+                current.set_reset_on_fork(original_reset_on_fork);
             }
             abi::IoctlCommand::Update => {
                 let profile: abi::EmbProfileV1 = (arg as *const abi::EmbProfileV1)
@@ -211,8 +222,7 @@ impl DeviceOps for EmbodiedDev {
                 let mut status: abi::EmbBufStatus = (arg as *const abi::EmbBufStatus)
                     .vm_read(current)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
-                buffer::pool::fill_status(status.handle, &mut status)
-                    .map_err(map_abi_error)?;
+                buffer::pool::fill_status(status.handle, &mut status).map_err(map_abi_error)?;
                 (arg as *mut abi::EmbBufStatus)
                     .vm_write(current, status)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;

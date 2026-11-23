@@ -459,6 +459,10 @@ fn apply_scheduler_update(
     )?;
 
     let thread = scheduler_thread_id(current, pid)?;
+    #[cfg(feature = "embodied")]
+    if crate::embodied::sched::registry::is_managed(thread.as_u64()) {
+        return Err(StarryError::OperationNotPermitted);
+    }
     scheduler::thread::ThreadHandle::lookup(thread)
         .and_then(|thread| thread.set_policy(update.policy))
         .map_err(map_task_error)?;
@@ -824,6 +828,10 @@ fn set_priority_for_tasks(
 }
 
 fn set_thread_scheduler_nice(task: &UserTaskRef, nice: i32) -> crate::StarryResult<()> {
+    #[cfg(feature = "embodied")]
+    if crate::embodied::sched::registry::is_managed(task.id().as_u64()) {
+        return Err(StarryError::OperationNotPermitted);
+    }
     let nice = scheduler::sched::Nice::new(nice as i8).map_err(map_task_error)?;
     let policy = task.base_policy();
     if let scheduler::sched::SchedulePolicy::Fair { mode, .. } = policy {

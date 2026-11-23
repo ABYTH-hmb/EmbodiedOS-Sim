@@ -9,6 +9,7 @@
 //! - [`registry`]：已准入画像的注册表（P1 已落地：REGISTER/UNREGISTER 全链路）
 pub mod accounting;
 pub mod admission;
+pub mod apply;
 pub mod mode;
 pub mod profile;
 pub mod registry;

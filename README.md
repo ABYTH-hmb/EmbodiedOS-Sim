@@ -38,7 +38,7 @@ Semantic负责平台编排和仿真展示，StarryOS参与真实控制计算和�
 
 ## 当前状态
 
-截至2026-11-23，各分支状态如下：
+截至2026-11-25，各分支状态如下：
 
 | 分支 | 当前内容 | 状态 |
 |---|---|---|
@@ -59,11 +59,12 @@ Semantic负责平台编排和仿真展示，StarryOS参与真实控制计算和�
 - AI job有界队列、排序、取消、超时和软件后端；
 - sched、buffer、accel、e2e、runtime和A/B测试。
 
+`lcr`已完成三个创新点的独立Linux A/B QEMU验证：Fair对EDF/CBS、malloc对受管Buffer、FIFO对关键级队列。当前结果和限制见[docs/runtime-baseline.md](docs/runtime-baseline.md)。
+
 仍需重点完成：
 
 - 将`xmj`的Semantic源码与`lcr`的Pilot改动合并为一份源码；
 - 固定mujoco-runtime准确版本、许可证和安装方式；
-- 完成画像到上游Deadline/CBS真实接线的QEMU回归；
 - A/B/C/C-S正式实验和边缘设备适配。
 
 ## 简化后的目录
@@ -131,6 +132,8 @@ python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
 `lcr`已合入项目测试入口，可在当前集成分支执行：
 
 ```bash
+bash scripts/run-tests.sh innovations
+
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-sched
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-buffer
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-accel

@@ -12,11 +12,6 @@
 #include <time.h>
 #include <unistd.h>
 
-
-#ifndef WL_SINGLE_CPU_BASELINE
-#define WL_SINGLE_CPU_BASELINE 0
-#endif
-
 static uint64_t test_now(void)
 {
     struct timespec ts;
@@ -272,7 +267,7 @@ static int check_runner(const char *mode, int success)
         for (unsigned i = 0; i < expected_children; ++i)
             if (!ready[i] || ready[i] >= epoch || epoch - ready[i] < WL_START_MARGIN_NS || start[i] < epoch)
                 failed = 1;
-    } else if (mode && !strcmp(mode, "baseline-B") && !WL_SINGLE_CPU_BASELINE) {
+    } else if (mode && !strcmp(mode, "baseline-B")) {
         if (strcmp(outcome, "failed") || epoch || native_count || frame_rows || csv_blocks)
             failed = 1;
         for (unsigned i = 0; i < child_count; ++i)
@@ -311,7 +306,7 @@ int runner_contract_tests(void)
         printf("RUNNER_CASE_BEGIN %s\n", name);
         fflush(stdout);
         int success = i < 2 || (i >= 9 && strcmp(name, "background-timeout"));
-        if (!strcmp(name, "baseline-B") && !WL_SINGLE_CPU_BASELINE)
+        if (!strcmp(name, "baseline-B"))
             success = 0;
         if (check_runner(modes[i], success)) {
             printf("CONTROLLER_TEST_FAILED: runner contract %s\n", name);

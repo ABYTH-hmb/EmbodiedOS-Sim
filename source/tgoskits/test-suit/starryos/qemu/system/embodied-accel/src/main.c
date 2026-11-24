@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <time.h>
 #include <unistd.h>
 
 /* ---- 项目私有 ABI（与 kernel/src/embodied/abi.rs 保持一致）---- */
@@ -105,6 +106,78 @@ static int wait_terminal(uint64_t job_id, struct emb_acc_status *status,
         usleep(10000);
     }
     return -2;
+}
+
+static uint64_t monotonic_ns(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
+        return 0;
+    return (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
+}
+
+/* One software accelerator slot. Linux baseline is a normal FIFO worker;
+ * managed mode uses the same BE/SC/HC submissions with criticality ordering. */
+static void run_accel_benchmark(void)
+{
+    const uint64_t duration_ms[] = {500, 250, 20};
+    const uint64_t deadline_ms[] = {2000, 1500, 700};
+    const uint32_t classes[] = {ACC_CLASS_BE, ACC_CLASS_SC, ACC_CLASS_HC};
+    uint64_t linux_response[3] = {0};
+    uint64_t start = monotonic_ns();
+    for (unsigned i = 0; i < 3; ++i) {
+        usleep((useconds_t)(duration_ms[i] * 1000));
+        linux_response[i] = monotonic_ns() - start;
+    }
+    unsigned linux_misses = 0;
+    for (unsigned i = 0; i < 3; ++i)
+        linux_misses += linux_response[i] > deadline_ms[i] * 1000000ull;
+
+    struct emb_acc_spec jobs[3];
+    int submitted = 1;
+    for (unsigned i = 0; i < 3; ++i) {
+        jobs[i] = make_spec(classes[i], deadline_ms[i], duration_ms[i]);
+        if (ioctl(fd, EMB_IOC_ACC_SUBMIT, &jobs[i]) != 0)
+            submitted = 0;
+    }
+    CHECK(submitted, "accel benchmark submits the matched BE/SC/HC workload");
+    if (!submitted)
+        return;
+
+    struct emb_acc_status status[3];
+    int completed = 1;
+    for (unsigned i = 0; i < 3; ++i)
+        if (wait_terminal(jobs[i].out_job_id, &status[i], 5000) != 0 ||
+            status[i].state != ACC_STATE_COMPLETED)
+            completed = 0;
+    CHECK(completed, "accel benchmark reaches three completed terminal states");
+    if (!completed)
+        return;
+
+    uint64_t managed_response[3];
+    unsigned managed_misses = 0;
+    for (unsigned i = 0; i < 3; ++i) {
+        managed_response[i] = status[i].finished_ns - status[i].submitted_ns;
+        managed_misses += managed_response[i] > deadline_ms[i] * 1000000ull;
+    }
+    int priority_order = status[0].finished_ns < status[2].finished_ns &&
+                         status[2].finished_ns < status[1].finished_ns;
+
+    printf("ACCEL_BENCH group=linux-fifo jobs=3 misses=%u "
+           "hc_response_ns=%llu sc_response_ns=%llu order=BE-SC-HC\n",
+           linux_misses, (unsigned long long)linux_response[2],
+           (unsigned long long)linux_response[1]);
+    printf("ACCEL_BENCH group=embodied-priority jobs=3 misses=%u "
+           "hc_response_ns=%llu sc_response_ns=%llu order=%s\n",
+           managed_misses, (unsigned long long)managed_response[2],
+           (unsigned long long)managed_response[1],
+           priority_order ? "BE-HC-SC" : "unexpected");
+
+    CHECK(linux_response[2] > deadline_ms[2] * 1000000ull,
+          "Linux FIFO makes the HC job miss its matched deadline");
+    CHECK(managed_response[2] <= deadline_ms[2] * 1000000ull,
+          "Embodied priority queue keeps the HC job within deadline");
+    CHECK(priority_order, "Embodied queue runs HC before earlier SC work");
 }
 
 /* 参数校验：deadline=0 拒绝、未知类别拒绝。 */
@@ -321,6 +394,7 @@ int main(void)
     }
 
     test_param_validation();
+    run_accel_benchmark();
     test_ordering();
     test_cancel_queued();
     test_cancel_running();

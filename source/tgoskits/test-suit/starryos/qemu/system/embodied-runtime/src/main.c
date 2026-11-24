@@ -142,7 +142,7 @@ static int check_run(char *const argv[], const struct expectation *expected)
 }
 
 int runner_contract_tests(void);
-int g0_contract_tests(void);
+int device_contract_tests(void);
 
 int main(void)
 {
@@ -187,8 +187,8 @@ int main(void)
     puts("CONTROLLER_CASE_PASSED invalid_arguments");
     if (runner_contract_tests())
         return 1;
-    if (g0_contract_tests()) {
-        puts("CONTROLLER_TEST_FAILED: G0 rootfs/feature contract");
+    if (device_contract_tests()) {
+        puts("CONTROLLER_TEST_FAILED: runtime/device contract");
         return 1;
     }
     puts("CONTROLLER_TEST_PASSED");

@@ -1,5 +1,0 @@
-cmake_minimum_required(VERSION 3.20)
-project(embodied-baseline C)
-get_filename_component(TGOSKITS_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
-include("${TGOSKITS_ROOT}/test-suit/starryos/qemu/system/common/starry_system_test_runner.cmake")
-add_subdirectory("${TGOSKITS_ROOT}/test-suit/starryos/qemu/system/embodied-runtime" runtime-test)

@@ -356,7 +356,9 @@ def main():
             handshake = {"connections": []}
             bridge = Bridge(control, sha, handshake, guest)
             print("Waiting for StarryOS, see " + str(args.out / "qemu.log"), flush=True)
-            conn = bridge.accept(800)
+            # A clean StarryOS release build can exceed the old 800-second
+            # window on the 101 VM, especially when the feature set changes.
+            conn = bridge.accept(1800)
             (args.out / "guest.json").write_text(json.dumps(handshake, indent=2) + "\n")
             controller = Controller(scene, bridge, conn, vision, args.out, LinuxDecisionBackend())
             try:

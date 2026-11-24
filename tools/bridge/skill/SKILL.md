@@ -22,7 +22,7 @@ debug_input:
 
 ## 输入
 
-调用 `robot.run` 时，skill_name 为 `starry-control`，skill_version 为 `0.2.1`。input 只允许 action 和必要时的整数 value。一次调用只执行用户要求的一个动作。
+调用 `robot.run` 时，skill_name 为 `starry-control`，skill_version 为 `0.3.0`。input 只允许 action 和必要时的整数 value。一次调用只执行用户要求的一个动作。
 
 | action | value | 示例 |
 | --- | --- | --- |

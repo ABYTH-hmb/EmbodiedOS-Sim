@@ -25,8 +25,6 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--log", type=Path)
-    parser.add_argument("--embodied-feature", choices=("off", "on"))
-    parser.add_argument("--single-cpu", action="store_true")
     args = parser.parse_args()
     app = Path(__file__).resolve().parents[1]
     workspace = app.parents[2]
@@ -35,16 +33,11 @@ def main():
         p for directory in (app / "workloads", app / "tests", app / "telemetry")
         for p in directory.rglob("*") if p.suffix in (".c", ".h", ".py"))
     inputs += [p for p in (case / "CMakeLists.txt", case / "src/main.c") if p.is_file()]
-    stamp_case = workspace / "test-suit/starryos/embodied-baseline/c" if args.single_cpu else case
     fingerprint = hashlib.sha256()
-    fingerprint.update(("single-cpu=" + str(args.single_cpu)).encode())
     for path in inputs:
         fingerprint.update(str(path.relative_to(workspace)).encode() + b"\0")
         fingerprint.update(path.read_bytes())
-    stamp = stamp_case / ".controller-inputs.sha256"
-    feature = args.embodied_feature
-    if feature:
-        fingerprint.update(("embodied-feature=" + feature).encode())
+    stamp = case / ".controller-inputs.sha256"
     value = fingerprint.hexdigest() + "\n"
     if not stamp.exists() or stamp.read_text() != value:
         stamp.write_text(value)
@@ -55,15 +48,11 @@ def main():
     log = args.log or workspace.parents[1] / "build/logs/controller-guest.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     command = ["cargo", "xtask", "starry", "test", "qemu", "--arch", "riscv64",
-               "-c", "embodied-baseline" if args.single_cpu else "qemu/system/embodied-runtime"]
+               "-c", "qemu/system/embodied-runtime"]
     identities = []
     runner_identities = []
     expected_runner = runner_identity(app)
     env = dict(os.environ)
-    env["WL_SINGLE_CPU_BASELINE"] = "1" if args.single_cpu else "0"
-    if feature:
-        env["FEATURES"] = "embodied" if feature == "on" else ""
-        env["WL_EXPECT_EMBODIED"] = "1" if feature == "on" else "0"
     with log.open("w") as output:
         process = subprocess.Popen(command, cwd=str(workspace), stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, env=env)

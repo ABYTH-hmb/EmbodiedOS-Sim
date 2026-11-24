@@ -16,12 +16,16 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/syscall.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -226,6 +230,287 @@ static void *heavy_worker(void *raw)
         heavy_outcome[index] = 1;
     }
     return NULL;
+}
+
+/* ---- 调度微基准：同一负载只切换 Fair 与 Embodied->EDF/CBS ---- */
+#define BENCH_BACKGROUND_THREADS 8
+#define BENCH_JOBS 30
+#define BENCH_ROUNDS 4
+#define BENCH_SAMPLES (BENCH_JOBS * BENCH_ROUNDS)
+#define BENCH_PERIOD_NS UINT64_C(20000000)
+#define BENCH_DEADLINE_NS UINT64_C(10000000)
+#define BENCH_WORK_NS UINT64_C(8000000)
+
+struct bench_result {
+    uint64_t response[BENCH_SAMPLES];
+    uint64_t jitter[BENCH_SAMPLES];
+    unsigned samples;
+    unsigned misses;
+    int failed;
+};
+
+struct bench_controller_arg {
+    int managed;
+    uint64_t epoch;
+    atomic_int *start;
+    atomic_int *stop;
+    struct bench_result *result;
+};
+
+struct bench_background_arg {
+    atomic_int *start;
+    atomic_int *stop;
+};
+
+struct bench_sched_attr {
+    uint32_t size;
+    uint32_t policy;
+    uint64_t flags;
+    int32_t nice;
+    uint32_t priority;
+    uint64_t runtime;
+    uint64_t deadline;
+    uint64_t period;
+    uint32_t util_min;
+    uint32_t util_max;
+};
+
+static int observed_policy(void)
+{
+    struct bench_sched_attr attr = {.size = sizeof(attr)};
+    if (syscall(SYS_sched_getattr, 0, &attr, sizeof(attr), 0) != 0)
+        return -1;
+    return (int)attr.policy;
+}
+
+static uint64_t monotonic_ns(void)
+{
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+        return 0;
+    return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+static int sleep_until(uint64_t deadline)
+{
+    struct timespec target = {
+        .tv_sec = (time_t)(deadline / UINT64_C(1000000000)),
+        .tv_nsec = (long)(deadline % UINT64_C(1000000000)),
+    };
+    int rc;
+    do {
+        rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &target, NULL);
+    } while (rc == EINTR);
+    return rc;
+}
+
+static int burn_thread_cpu(uint64_t duration)
+{
+    struct timespec ts;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0)
+        return -1;
+    uint64_t start = (uint64_t)ts.tv_sec * UINT64_C(1000000000) +
+                     (uint64_t)ts.tv_nsec;
+    volatile uint64_t value = start | 1u;
+    for (;;) {
+        for (unsigned i = 0; i < 4096; ++i)
+            value = value * UINT64_C(6364136223846793005) + 1u;
+        if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) != 0)
+            return -1;
+        uint64_t now = (uint64_t)ts.tv_sec * UINT64_C(1000000000) +
+                       (uint64_t)ts.tv_nsec;
+        if (now - start >= duration)
+            break;
+    }
+    return value == 0 ? -1 : 0;
+}
+
+static void *bench_background(void *raw)
+{
+    struct bench_background_arg *arg = raw;
+    while (atomic_load(arg->start) == 0 && atomic_load(arg->stop) == 0)
+        sched_yield();
+    volatile uint64_t value = 1;
+    while (atomic_load(arg->stop) == 0) {
+        for (unsigned i = 0; i < 16384; ++i)
+            value = value * UINT64_C(2862933555777941757) + 3037000493u;
+    }
+    return value == 0 ? (void *)1 : NULL;
+}
+
+static void *bench_controller(void *raw)
+{
+    struct bench_controller_arg *arg = raw;
+    struct bench_result *result = arg->result;
+    int registered = 0;
+    if (arg->managed) {
+        /* Reuse the parameter set exercised by the UPDATE correctness test.
+         * This isolates policy behavior from unsupported-parameter failures. */
+        struct emb_profile_v1 profile =
+            make_profile(EMB_TASK_CLASS_BE, UINT64_C(5000000),
+                         BENCH_WORK_NS, BENCH_DEADLINE_NS,
+                         BENCH_PERIOD_NS);
+        int registered_policy = -1;
+        if (ioctl(fd_shared, EMB_IOC_REGISTER, &profile) != 0 ||
+            (registered_policy = observed_policy()) != 6) {
+            printf("SCHED_BENCH_ERROR stage=managed_register errno=%d policy=%d\n",
+                   errno, registered_policy);
+            result->failed = 1;
+        } else {
+            registered = 1;
+        }
+    } else if (observed_policy() != SCHED_OTHER) {
+        printf("SCHED_BENCH_ERROR stage=fair_policy errno=%d policy=%d\n",
+               errno, observed_policy());
+        result->failed = 1;
+    }
+    while (atomic_load(arg->start) == 0 && atomic_load(arg->stop) == 0)
+        sched_yield();
+    for (unsigned job = 0; job < BENCH_JOBS && !result->failed; ++job) {
+        uint64_t release = arg->epoch + (uint64_t)job * BENCH_PERIOD_NS;
+        if (sleep_until(release) != 0) {
+            printf("SCHED_BENCH_ERROR stage=sleep managed=%d errno=%d\n",
+                   arg->managed, errno);
+            result->failed = 1;
+            break;
+        }
+        uint64_t start = monotonic_ns();
+        if (!start || burn_thread_cpu(BENCH_WORK_NS) != 0) {
+            printf("SCHED_BENCH_ERROR stage=work managed=%d errno=%d\n",
+                   arg->managed, errno);
+            result->failed = 1;
+            break;
+        }
+        uint64_t finish = monotonic_ns();
+        if (finish < start || start < release) {
+            printf("SCHED_BENCH_ERROR stage=clock managed=%d release=%" PRIu64
+                   " start=%" PRIu64 " finish=%" PRIu64 "\n",
+                   arg->managed, release, start, finish);
+            result->failed = 1;
+            break;
+        }
+        result->jitter[result->samples] = start - release;
+        result->response[result->samples] = finish - release;
+        result->misses += finish > release + BENCH_DEADLINE_NS;
+        result->samples++;
+    }
+    if (registered && ioctl(fd_shared, EMB_IOC_UNREGISTER, 0) != 0) {
+        printf("SCHED_BENCH_ERROR stage=managed_unregister errno=%d\n", errno);
+        result->failed = 1;
+    }
+    atomic_store(arg->stop, result->failed ? 2 : 1);
+    return NULL;
+}
+
+static int run_bench_group(int managed, struct bench_result *result)
+{
+    atomic_int start = 0;
+    atomic_int stop = 0;
+    pthread_t controller;
+    pthread_t backgrounds[BENCH_BACKGROUND_THREADS];
+    struct bench_background_arg background_arg = {&start, &stop};
+    struct bench_controller_arg controller_arg = {
+        .managed = managed,
+        .epoch = monotonic_ns() + UINT64_C(200000000),
+        .start = &start,
+        .stop = &stop,
+        .result = result,
+    };
+    if (!controller_arg.epoch)
+        return -1;
+    unsigned created = 0;
+    for (; created < BENCH_BACKGROUND_THREADS; ++created) {
+        int create_error = pthread_create(&backgrounds[created], NULL,
+                                          bench_background, &background_arg);
+        if (create_error != 0) {
+            printf("SCHED_BENCH_ERROR stage=create_background index=%u error=%d\n",
+                   created, create_error);
+            break;
+        }
+    }
+    int controller_error = 0;
+    if (created == BENCH_BACKGROUND_THREADS)
+        controller_error = pthread_create(&controller, NULL, bench_controller,
+                                          &controller_arg);
+    if (created != BENCH_BACKGROUND_THREADS || controller_error != 0) {
+        if (controller_error != 0)
+            printf("SCHED_BENCH_ERROR stage=create_controller error=%d\n",
+                   controller_error);
+        atomic_store(&stop, 2);
+        atomic_store(&start, 1);
+        for (unsigned i = 0; i < created; ++i)
+            pthread_join(backgrounds[i], NULL);
+        return -1;
+    }
+    atomic_store(&start, 1);
+    pthread_join(controller, NULL);
+    for (unsigned i = 0; i < BENCH_BACKGROUND_THREADS; ++i)
+        pthread_join(backgrounds[i], NULL);
+    int final_stop = atomic_load(&stop);
+    if (result->failed || final_stop != 1)
+        printf("SCHED_BENCH_ERROR stage=group_done managed=%d failed=%d stop=%d samples=%u\n",
+               managed, result->failed, final_stop, result->samples);
+    return result->failed || final_stop != 1 ? -1 : 0;
+}
+
+static int compare_u64(const void *left, const void *right)
+{
+    uint64_t a = *(const uint64_t *)left;
+    uint64_t b = *(const uint64_t *)right;
+    return (a > b) - (a < b);
+}
+
+static uint64_t percentile(uint64_t *values, unsigned count, unsigned percent)
+{
+    qsort(values, count, sizeof(*values), compare_u64);
+    unsigned index = (count * percent + 99u) / 100u;
+    if (index == 0)
+        index = 1;
+    return values[index - 1];
+}
+
+static int run_scheduler_benchmark(void)
+{
+    struct bench_result fair = {0}, managed = {0};
+    for (unsigned round = 0; round < BENCH_ROUNDS; ++round) {
+        struct bench_result first = {0}, second = {0};
+        int first_managed = round & 1u;
+        if (run_bench_group(first_managed, &first) != 0 ||
+            run_bench_group(!first_managed, &second) != 0)
+            return -1;
+        struct bench_result *fair_run = first_managed ? &second : &first;
+        struct bench_result *managed_run = first_managed ? &first : &second;
+        if (fair.samples + fair_run->samples > BENCH_SAMPLES ||
+            managed.samples + managed_run->samples > BENCH_SAMPLES)
+            return -1;
+        memcpy(fair.response + fair.samples, fair_run->response,
+               fair_run->samples * sizeof(uint64_t));
+        memcpy(fair.jitter + fair.samples, fair_run->jitter,
+               fair_run->samples * sizeof(uint64_t));
+        fair.samples += fair_run->samples;
+        fair.misses += fair_run->misses;
+        memcpy(managed.response + managed.samples, managed_run->response,
+               managed_run->samples * sizeof(uint64_t));
+        memcpy(managed.jitter + managed.samples, managed_run->jitter,
+               managed_run->samples * sizeof(uint64_t));
+        managed.samples += managed_run->samples;
+        managed.misses += managed_run->misses;
+    }
+    if (fair.samples != BENCH_SAMPLES || managed.samples != BENCH_SAMPLES)
+        return -1;
+    printf("SCHED_BENCH group=linux-fair samples=%u misses=%u response_p95_ns=%" PRIu64
+           " response_p99_ns=%" PRIu64 " jitter_p99_ns=%" PRIu64 "\n",
+           fair.samples, fair.misses,
+           percentile(fair.response, fair.samples, 95),
+           percentile(fair.response, fair.samples, 99),
+           percentile(fair.jitter, fair.samples, 99));
+    printf("SCHED_BENCH group=embodied-edf-cbs samples=%u misses=%u response_p95_ns=%" PRIu64
+           " response_p99_ns=%" PRIu64 " jitter_p99_ns=%" PRIu64 "\n",
+           managed.samples, managed.misses,
+           percentile(managed.response, managed.samples, 95),
+           percentile(managed.response, managed.samples, 99),
+           percentile(managed.jitter, managed.samples, 99));
+    return 0;
 }
 
 int main(void)
@@ -454,6 +739,10 @@ int main(void)
     errno = 0;
     CHECK(ioctl(fd, EMB_IOC_GET_INFO, &info) >= 0,
           "GET_INFO still works after all tests");
+
+    errno = 0;
+    CHECK(run_scheduler_benchmark() == 0,
+          "matched Fair versus Embodied EDF/CBS benchmark completes");
 
     close(fd);
 

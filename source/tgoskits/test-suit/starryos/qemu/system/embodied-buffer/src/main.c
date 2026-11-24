@@ -15,6 +15,7 @@
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
@@ -79,6 +80,68 @@ static struct emb_buf_spec make_spec(uint32_t class, uint64_t size)
     return spec;
 }
 
+#define BUFFER_BENCH_OBJECT_SIZE (1024u * 1024u)
+#define BUFFER_BENCH_MAX_ATTEMPTS 16u
+
+/* Same sensor burst, two policies: ordinary Linux malloc has no class quota;
+ * /dev/embodied enforces the SENSOR budget and keeps the HC class available. */
+static void run_buffer_benchmark(const struct emb_buf_status *sensor_status)
+{
+    uint64_t remaining = sensor_status->quota_limit - sensor_status->quota_used;
+    unsigned attempts = (unsigned)(remaining / BUFFER_BENCH_OBJECT_SIZE) + 1;
+    if (attempts > BUFFER_BENCH_MAX_ATTEMPTS)
+        attempts = BUFFER_BENCH_MAX_ATTEMPTS;
+
+    void *linux_objects[BUFFER_BENCH_MAX_ATTEMPTS] = {0};
+    unsigned linux_accepted = 0;
+    for (unsigned i = 0; i < attempts; ++i) {
+        linux_objects[i] = malloc(BUFFER_BENCH_OBJECT_SIZE);
+        if (!linux_objects[i])
+            break;
+        memset(linux_objects[i], 0, 1);
+        linux_accepted++;
+    }
+
+    uint64_t managed_handles[BUFFER_BENCH_MAX_ATTEMPTS] = {0};
+    unsigned managed_accepted = 0, managed_rejected = 0;
+    for (unsigned i = 0; i < attempts; ++i) {
+        struct emb_buf_spec item =
+            make_spec(EMB_BUF_CLASS_SENSOR, BUFFER_BENCH_OBJECT_SIZE);
+        errno = 0;
+        if (ioctl(fd, EMB_IOC_BUF_CREATE, &item) == 0) {
+            managed_handles[managed_accepted++] = item.out_handle;
+        } else if (errno == EDQUOT) {
+            managed_rejected++;
+        } else {
+            break;
+        }
+    }
+
+    struct emb_buf_spec hc = make_spec(EMB_BUF_CLASS_HC, 4096);
+    int hc_reserved = ioctl(fd, EMB_IOC_BUF_CREATE, &hc) == 0;
+
+    printf("BUFFER_BENCH group=linux-malloc attempts=%u accepted=%u "
+           "over_budget_accepted=%u class_isolation=0\n",
+           attempts, linux_accepted, linux_accepted == attempts);
+    printf("BUFFER_BENCH group=embodied-buffer attempts=%u accepted=%u "
+           "rejected_edquot=%u over_budget_accepted=0 hc_reserve_available=%d\n",
+           attempts, managed_accepted, managed_rejected, hc_reserved);
+
+    CHECK(linux_accepted == attempts,
+          "Linux malloc accepts the burst without a class quota");
+    CHECK(managed_rejected >= 1,
+          "Embodied buffer rejects the request that crosses the SENSOR quota");
+    CHECK(hc_reserved,
+          "HC reserve stays available after SENSOR reaches its quota");
+
+    for (unsigned i = 0; i < linux_accepted; ++i)
+        free(linux_objects[i]);
+    for (unsigned i = 0; i < managed_accepted; ++i)
+        ioctl(fd, EMB_IOC_BUF_DESTROY, managed_handles[i]);
+    if (hc_reserved)
+        ioctl(fd, EMB_IOC_BUF_DESTROY, hc.out_handle);
+}
+
 int main(void)
 {
     fd = open("/dev/embodied", O_RDWR);
@@ -123,6 +186,8 @@ int main(void)
           "BUF_QUERY reports class/size/quota_used");
 
     uint64_t limit_before = status.quota_limit;
+
+    run_buffer_benchmark(&status);
 
     /* 配额拒绝：一次申请 > 上限（4 MiB）→ EDQUOT。 */
     {

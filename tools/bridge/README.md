@@ -68,7 +68,13 @@ python3 tools/bridge/tests/test_axes.py -v
 
 本机 Studio 支持两类控制。精确步进和绿色托盘对准使用 `starry-control@0.3.0`。抓取、放置和导航使用原生技能，由本机 MuJoCo Pilot 等待 StarryOS 决定后下发每个动作。
 
-### 公平比较Linux与StarryOS决策后端
+部署`semantic-pilot.patch`并设置`SEMANTIC_STARRY_CONTROL=1`后，基础控制使用Pilot内置的常驻适配器直接调用`/control/run`，不会为每次执行启动Python Worker。Pilot仍保存正式Execution、锁定机器人并处理`/control/stop`。`skill/control_skill.py`仅作为Schema/安装包内容和旧Pilot兼容回退。Bridge在成功终态不重复Hold；失败、取消或连接不确定时同步Hold并核对状态。
+
+### 产品主对照和辅助后端消融
+
+答辩主结果比较“Linux直接Robot API”与“自然语言→Pilot快路径→Bridge→StarryOS→MuJoCo完整链路”，两者使用相同动作、场景和轨迹参数；冷启动单独报告。
+
+下面的脚本是辅助消融，两组都走相同平台链路，只隔离guest决策：
 
 完整平台和Bridge启动、`democtl status`显示Guest live后执行：
 
@@ -76,11 +82,11 @@ python3 tools/bridge/tests/test_axes.py -v
 python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
 ```
 
-两组都走同一个Skill、Bridge、Semantic Command和MuJoCo路径，仅Skill输入的`backend`不同。脚本交错运行`linux`与`starry`，结果保存到`build/bench/`；不要使用Linux直接Robot API的旧测试作为Starry完整链路的性能对照。
+两组都走同一个Pilot快路径、Bridge、Semantic Command和MuJoCo路径，仅输入的`backend`不同。脚本交错运行`linux`与`starry`，结果保存到`build/bench/`。主对照用于产品结论，辅助消融用于定位guest开销，不能混成一个指标。
 
 ### 构建带 StarryOS 接入的 Semantic Pilot
 
-原生导航、抓取、放置需要同时部署 Semantic-Framework 侧的 Pilot 改动。补丁以 Semantic-Framework 提交 `6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7` 为基线。以下命令假定两个仓库在同一父目录，且 Semantic-Framework 工作树尚未应用该补丁。
+基础控制快路径以及原生导航、抓取、放置的mission gate都需要部署 Semantic-Framework 侧的 Pilot 改动。补丁以 Semantic-Framework 提交 `6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7` 为基线。以下命令假定两个仓库在同一父目录，且 Semantic-Framework 工作树尚未应用该补丁。
 
 ```bash
 cd ../Semantic-Framework

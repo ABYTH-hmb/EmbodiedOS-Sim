@@ -1,8 +1,8 @@
 # EmbodiedOS-Sim 逐步实施指南
 
-更新日期：2026-11-22
+更新日期：2026-11-24
 
-本指南以三分支当前真实代码为准。`lcr`的全链路已经跑通，且已选择性合入`hmb`的内核创新主体和测试入口；不再重复实现Bridge、Guest Agent或Skill。下一步先完成调度接线回归与公平A/B，再继续负载联动、正式实验和边缘适配。
+本指南以三分支当前真实代码为准。`lcr`的全链路已经跑通，并已把基础控制改为“LLM理解→Pilot常驻适配器→Bridge→StarryOS”的热路径；不再为每条`starry-control`执行启动Python Worker。下一步先部署并复测快路径，再继续调度实验、负载联动和边缘适配。
 
 ## 1. 当前状态
 
@@ -13,6 +13,7 @@
 - `embodied-runtime`四类Guest负载、SPSC/pipe对照、遥测和A/B入口；
 - Host Bridge、自然语言正式Skill、视觉与原生任务转发；
 - Semantic—StarryOS—MuJoCo真实闭环；
+- `starry-control@0.3.0`的Pilot常驻快路径，保留执行身份、机器人互斥、取消、终态和异常Hold；
 - prepared快速启动、单实例锁和安全停止。
 
 已经合入`lcr`：`hmb`的画像、准入、计账、模式状态机、buffer、accel和sched/buffer/accel/e2e测试入口；画像到上游EDF/CBS的薄适配正在本分支回归。尚未合入：`xmj`的Semantic vendor源码和Robot API testdata。mujoco-runtime准确commit、许可证和复现安装方式仍需lcr固定。
@@ -38,7 +39,7 @@ tools/
 │   ├── control_actions.py                 # Semantic动作适配
 │   ├── mission.py / vision.py
 │   ├── prepared_guest.py                  # 快速启动身份与产物检查
-│   ├── skill/                             # 唯一正式自然语言Skill
+│   ├── skill/                             # Schema、安装清单与兼容Worker回退
 │   └── tests/                             # 单元测试与验收Skill夹具
 └── analyze/analyze.py                     # 从hmb/xmj合入
 
@@ -87,7 +88,7 @@ FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/emb
 - 集成时以本指南和`PLAN.md`为文档基线，不恢复旧的个人分工版Guide。
 
 Semantic固定基线为`6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7`。合并`xmj`后，将
-`tools/bridge/semantic-pilot.patch`应用到`platform/semantic`并运行Go测试；确认源码内已包含改动后删除补丁副本。MuJoCo运行包、场景资产和许可证只记录在`platform/VERSIONS.md`，不把本机`semantic-stack`部署目录提交到Git。
+`tools/bridge/semantic-pilot.patch`应用到`platform/semantic`并运行Go测试。补丁中的`starry-control@0.3.0`快路径直接调用Bridge的`/control/run`和`/control/stop`；其他原生Skill仍使用Worker/Ability和mission gate。MuJoCo运行包、场景资产和许可证只记录在`platform/VERSIONS.md`，不把本机`semantic-stack`部署目录提交到Git。
 
 ### 4.2 当前虚拟机启动与状态
 
@@ -119,8 +120,7 @@ bash scripts/democtl.sh start
 
 ### 4.4 Bridge与Guest实际边界
 
-生产Bridge入口是`tools/bridge/serve_control.py`，正式自然语言Skill只保留
-`tools/bridge/skill/`。控制协议、任务转发、视觉和prepared启动分别由同目录模块承担；验收Skill和Python测试统一放在`tools/bridge/tests/`。
+生产Bridge入口是`tools/bridge/serve_control.py`。`tools/bridge/skill/`保留Semantic发现所需的Skill清单、输入Schema和未部署Pilot补丁时的兼容Worker；优化后的Pilot不会为`starry-control@0.3.0`逐次启动该Worker。控制协议、任务转发、视觉和prepared启动分别由同目录模块承担。
 
 Guest位于`source/tgoskits/apps/starry/embodied-runtime/edge-agent/`。它读取`/dev/embodied` ABI、校验任务与序号，并在StarryOS内决定分段动作。Host负责Semantic身份授权、轨迹提交、反馈检查和异常hold，不伪装成内核控制器。
 
@@ -130,7 +130,8 @@ Guest位于`source/tgoskits/apps/starry/embodied-runtime/edge-agent/`。它读�
 
 ```text
 Studio自然语言
-→ Pilot / starry-control Skill
+→ Semantic Agent/LLM生成结构化starry-control输入
+→ Pilot常驻Starry适配器（不启动逐次Worker）
 → serve_control.py
 → StarryOS embodied-edge-agent
 → /dev/embodied与Guest决策
@@ -138,6 +139,8 @@ Studio自然语言
 → plugin-mujoco
 → 实际RobotState和执行结果返回Studio
 ```
+
+Pilot仍负责执行ID、项目和机器人绑定、互斥、取消与终态；它不负责自然语言理解。正常完成直接返回已核对终态，不重复Hold；失败、取消、断线或物理状态不确定时必须同步Hold并确认。复杂导航、抓取和放置不走该基础控制快路径。
 
 正式验收至少覆盖正常完成、重复序号、TTL、Guest断线、Runtime断线、取消和最终hold。连接、部署、端口与证据格式详见`docs/semantic-integration.md`，协议详见`tools/bridge/PROTOCOL.md`。
 
@@ -228,9 +231,16 @@ bash scripts/run-tests.sh case qemu/pid1
 
 验收：相同HC+干扰负载下，Deadline组的deadline miss与Fair组产生稳定差异；注册、更新、退出没有预算泄漏。
 
-### 5.2.1 先做平台决策后端的公平A/B
+### 5.2.1 产品主对照与辅助消融
 
-这项测试用于回答“接入StarryOS后为什么变慢”，不替代A/B/C/C-S内核实验。两组必须经过同一个`starry-control` Skill、Bridge、Semantic Command和MuJoCo，只切换Skill输入中的`backend`：
+产品主对照按比赛叙事比较原平台方法和本项目完整方法：
+
+- Linux原平台：直接调用Semantic Robot Command API；
+- StarryOS方案：自然语言→Pilot常驻适配器→Bridge→Guest→Semantic Command→MuJoCo。
+
+固定相同位移、轨迹参数、场景和seed，分别报告请求接受、物理执行、总耗时、成功率和误差。不得把构建或QEMU冷启动混入单条在线动作延迟。
+
+另保留同路径辅助消融：两组经过相同`starry-control`、Pilot快路径、Bridge、Semantic Command和MuJoCo，只切换输入中的`backend`：
 
 - `linux`：Host内的等价分段决策；
 - `starry`：经Guest连接交给StarryOS Edge Agent决策。
@@ -241,7 +251,7 @@ bash scripts/run-tests.sh case qemu/pid1
 python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
 ```
 
-脚本交错两组顺序并保存JSON到`build/bench/`。比较`accept_ms`、`first_event_ms`、`total_ms`、位移误差和成功率；再结合Bridge证据中的guest决策区间与物理执行区间定位开销。禁止拿“Linux直接Robot API”与“Starry完整自然语言链路”比较。
+脚本交错两组顺序并保存JSON到`build/bench/`。主对照回答“完整产品是否优于原平台”，辅助消融回答“额外耗时是否来自guest决策”；两类结论必须分开表述。
 
 ### 5.3 让LO/HI/RECOVERING真正影响全链路负载
 

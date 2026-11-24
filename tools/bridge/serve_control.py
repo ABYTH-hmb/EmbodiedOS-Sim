@@ -182,14 +182,22 @@ class Controller:
                     self.conn.close()
                     self.conn = None
         finally:
-            try:
-                self.scene.hold()
-                activity["held"] = bool(self.scene.observe()["in_hold"])
-                evidence["timings_ns"]["hold_confirmed"] = time.time_ns()
-                if not activity["held"]:
+            # A successful terminal command already has a verified final state.
+            # Holding every success adds another simulator RPC and changes the
+            # state that the next command observes. Keep hold synchronous only
+            # for failure, cancellation and transport uncertainty.
+            must_hold = result is None or "error" in evidence or self.scene.cancel.is_set()
+            if must_hold:
+                try:
+                    self.scene.hold()
+                    activity["held"] = bool(self.scene.observe()["in_hold"])
+                    evidence["timings_ns"]["hold_confirmed"] = time.time_ns()
+                    if not activity["held"]:
+                        evidence.setdefault("error", "could not verify final hold")
+                except Exception:
                     evidence.setdefault("error", "could not verify final hold")
-            except Exception:
-                evidence.setdefault("error", "could not verify final hold")
+            else:
+                evidence["successful_hold_skipped"] = True
             with self.lock:
                 try:
                     if self.scene.cancel.is_set():

@@ -1,6 +1,6 @@
 # Semantic-Framework 与 StarryOS 连接、启动和使用报告
 
-2026 年 11 月 19 日。本报告汇总本机 WSL 2 Ubuntu 的基础动作、视觉对准和原生机器人技能接入，以 `starry-control@0.2.1` 及已接入 StarryOS 的 MuJoCo Pilot 为准。
+2026 年 11 月 24 日。本报告汇总本机基础动作、视觉对准、Pilot常驻快路径和原生机器人技能接入，以 `starry-control@0.3.0` 及已接入 StarryOS 的 MuJoCo Pilot 为准。
 
 ## 1. 连接方式和职责
 
@@ -105,7 +105,7 @@ CARGO_PROFILE_RELEASE_LTO=false CARGO_BUILD_JOBS=1 \
     --out "$run"
 ```
 
-看到 `STARRY_CONTROL_READY skill=starry-control@0.2.1` 后，保留该终端，并记住 `--out` 目录。首次构建或准备 rootfs 较慢时，可以在该目录读 `qemu.log`。在 Studio 的 R1 Pro 对话发出「保持当前位置」并审批，可验证调用、guest 回执和仿真保持。
+看到 `STARRY_CONTROL_READY skill=starry-control@0.3.0` 后，保留该终端，并记住 `--out` 目录。首次构建或准备 rootfs 较慢时，可以在该目录读 `qemu.log`。在 Studio 的 R1 Pro 对话发出「保持当前位置」并审批，可验证调用、guest 回执和仿真保持。
 
 ## 3. 怎样操作与展示
 
@@ -134,9 +134,9 @@ CARGO_PROFILE_RELEASE_LTO=false CARGO_BUILD_JOBS=1 \
 
 ### 4.1 基础动作闭环
 
-1. 模型使用 `robot.run` 指定 `starry-control@0.2.1` 和输入。Pilot 启动技能 Worker。Worker 调用桥接的 `/control/run`，桥接从平台核对已审批输入、版本、机器人和项目，再绑定当前仿真实例。
+1. 模型使用 `robot.run` 指定 `starry-control@0.3.0` 和输入。LLM只负责把自然语言转换为结构化动作；Pilot保留正式Execution、项目/机器人绑定、互斥、取消和终态管理，并通过常驻适配器直接调用桥接的`/control/run`，不为每条基础动作启动Python Worker。桥接再从平台核对已审批输入、版本、机器人和项目，并绑定当前仿真实例。
 2. 以「前进五厘米」为例。假设起点为 `[0,0]` 毫米，车头朝场景的 `+X`，Linux 根据实测朝向将目标换算为 `[50,0]`。桥接把当前位置、目标和容差送给 guest。StarryOS 得到剩余距离 50 毫米，处于 125 毫米的单段上限以内，回传 `step` 和下一目标 `[50,0]`。这次容差由 Linux 从默认 20 毫米收紧到 12 毫米。
-3. Linux 依回执准备底盘轨迹，MuJoCo 执行后再读取实际位置。若在下一次反馈中实际到达 `[47,0]`，StarryOS 算出的误差为 3 毫米，返回 `reached`。Linux 最后确认仿真保持。示例坐标是用来说明计算的输入，实际执行以 `observed` 为准。
+3. Linux 依回执准备底盘轨迹，MuJoCo 执行后再读取实际位置。若在下一次反馈中实际到达 `[47,0]`，StarryOS 算出的误差为 3 毫米，返回 `reached`。成功终态直接返回，不再额外Hold；失败、取消、断线或物理状态不确定时同步Hold并确认。示例坐标是用来说明计算的输入，实际执行以 `observed` 为准。
 
 控制协议使用带长度的 TCP 帧，每次握手核对协议版本、从 `/dev/embodied` 读取的 ABI 和 Edge Agent 源码指纹。动作请求携带任务号和递增序号。guest 对完全相同的最近请求可回放缓存回执，错误序号或不匹配回执无法驱动下一段。
 
@@ -192,7 +192,7 @@ curl -fsS http://127.0.0.1:8036/api/v1/runtime | python3 -c \
 | 文件 | 查看的证据 |
 | --- | --- |
 | `guest.json` | 协议版本、设备 ABI 和运行中的 guest 应用指纹 |
-| `rex-….json` | 基础动作的获批输入、每步请求和回执、MuJoCo 实测、最终保持。视觉任务包含 `vision` 和逐帧校验值 |
+| `rex-….json` | 基础动作的获批输入、每步请求和回执、MuJoCo实测，以及成功时跳过冗余Hold或异常时Hold确认。视觉任务包含`vision`和逐帧校验值 |
 | `mission-rex-….jsonl` | 原生技能送到 guest 的目标、动作、状态，以及每条回执序号 |
 | `qemu.log` | StarryOS 启动、程序握手和 `EDGE_RESULT` 串口输出。可用任务号与序号逐条匹配 |
 | `studio-*.json`、`acceptance.json` | 测试用的 Studio 工具调用、审批、执行终态、仿真结果和证据索引 |
@@ -215,7 +215,7 @@ Windows 可在文件资源管理器访问 `\\wsl.localhost\Ubuntu-20.04-D\home\o
 | EmbodiedOS-Sim | `tools/bridge/control_actions.py`、`control_contract.py` | 基础动作输入校验、位移投影、整圈累计偏航、分段执行和仿真反馈验证 |
 | EmbodiedOS-Sim | `tools/bridge/mission.py`、`verify.py` | 检查获批执行和场景归属，封装原生任务及反馈。处理控制协议、技能安装和验收 |
 | EmbodiedOS-Sim | `tools/bridge/vision.py` | 相机取帧、场景代次检查、缩采样、RGB 封装及视觉闭环验证 |
-| EmbodiedOS-Sim | `tools/bridge/skill/{SKILL.md,control_skill.py,studio-robot-instructions.md}` | 技能清单、Worker 输入和结果、运行和停止回调，以及 Studio 的原生技能选择和单位说明 |
+| EmbodiedOS-Sim | `tools/bridge/skill/{SKILL.md,control_skill.py,studio-robot-instructions.md}` | Agent发现所需的技能清单和输入Schema、旧Pilot兼容Worker，以及 Studio 的技能选择和单位说明 |
 | EmbodiedOS-Sim | `scripts/deepseek-proxy.py` | 本机 DeepSeek HTTPS 转发 |
 | EmbodiedOS-Sim | `tools/bridge/tests/` | 保持与运动验收Skill，以及基础控制、机械轴和图像回归测试。生产Skill不与这些夹具混放 |
 | EmbodiedOS-Sim | `source/tgoskits/apps/starry/embodied-runtime/edge-agent/{main.c,vision.c,vision.h,vision_test.c}` | guest 启动、报文检查、基础分段计算、颜色检测与转向 |
@@ -223,7 +223,7 @@ Windows 可在文件资源管理器访问 `\\wsl.localhost\Ubuntu-20.04-D\home\o
 | EmbodiedOS-Sim | `source/tgoskits/test-suit/starryos/embodied-bridge/` | RISC-V 构建配置、QEMU 模板和 CMake。封装源码指纹并把应用装入 guest |
 | EmbodiedOS-Sim | `tools/bridge/README.md`、`PROTOCOL.md`、本报告 | 启动、协议和验收说明 |
 | EmbodiedOS-Sim | `tools/bridge/semantic-pilot.patch` | 保存 Semantic-Framework 侧的 Pilot 接入和回归测试，供另一个仓库应用 |
-| Semantic-Framework | `cmd/semantic-pilot/main.go`、`internal/pilot/runtime.go`、`internal/pilot/starry.go` | 本机 MuJoCo 启用开关、分发前等待 guest、反馈和收尾检查 |
+| Semantic-Framework | `cmd/semantic-pilot/main.go`、`internal/pilot/runtime.go`、`internal/pilot/starry.go` | 本机 MuJoCo 启用开关、`starry-control@0.3.0`常驻快路径、直接停止与Hold确认，以及原生Skill的guest gate |
 | Semantic-Framework | `internal/pilot/starry_test.go`、本机 `semantic-env.sh` | 测试等待、无效回执、技能内部停止后恢复。本机启动脚本默认开启接入 |
 | 本机安装 | `~/.local/share/semantic/configs/semantic-server.yaml`、`agents/robot/AGENT.md`、`agents/robot/role.yaml` | Flash 默认端点、Robot Agent 技能策略与推理档位。Agent 路径在同一 `configs/` 下 |
 | 本机安装 | `~/.local/share/semantic/current/robot-bundles/r1pro-mujoco-0.5.0-dev/bin/semantic-pilot` | 本机 MuJoCo bundle 使用构建后的 Pilot |

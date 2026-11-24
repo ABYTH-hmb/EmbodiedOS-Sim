@@ -10,9 +10,9 @@
 
 ```text
 Semantic Studio自然语言指令
-→ Semantic Agent / Workflow
-→ Pilot → 薄Skill/Ability入口
-→ Host Bridge
+→ Semantic Agent / LLM生成结构化动作
+→ Pilot常驻Starry适配器
+→ 常驻Host Bridge
 → StarryOS Guest Agent
 → /dev/embodied与Guest控制计算
 → Host Bridge
@@ -33,6 +33,8 @@ Semantic RobotState
 ```
 
 Semantic负责平台编排和仿真展示，StarryOS参与真实控制计算和内核资源管理，MuJoCo负责物理仿真。StarryOS不负责Studio画面渲染。
+
+`starry-control@0.3.0`走Pilot内置常驻快路径：保留平台执行ID、机器人互斥、取消和终态，但不为每条基础动作启动Python Worker。Skill目录继续提供Agent发现所需的Schema和兼容回退；导航、抓取和放置仍走原生Worker/Ability路径。成功动作不重复Hold，异常和取消必须确认Hold。
 
 ## 当前状态
 

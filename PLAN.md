@@ -1,6 +1,6 @@
 # EmbodiedOS-Sim 三阶段计划
 
-更新日期：2026-11-23
+更新日期：2026-11-24
 
 截止日期：2026-12-20（12月19日内部冻结）
 
@@ -11,8 +11,9 @@
 先用最少代码跑通Semantic—StarryOS—MuJoCo基线，再完善已有内核创新，最后适配边缘设备。
 
 ```text
-Semantic Server现有Robot API
- → Host Bridge
+Studio自然语言 → Semantic Agent/LLM → 结构化starry-control输入
+ → Pilot常驻Starry适配器（保留身份、互斥、取消和终态）
+ → 常驻Host Bridge
  → StarryOS Guest Agent
  → /dev/embodied与Guest控制计算
  → Host Bridge
@@ -21,7 +22,7 @@ Semantic Server现有Robot API
  → 新RobotState回到Guest
 ```
 
-基线先通过Robot API验证；答辩要求自然语言入口，因此`lcr`已增加一个正式Skill和最小Pilot转发改动。Bridge仍是唯一控制会话，MuJoCo核心不修改。
+Linux直接Robot API是原平台性能基线。答辩主链保留自然语言和Pilot管理能力，但`starry-control@0.3.0`不再为每次动作启动Python Worker，而由Pilot常驻适配器直接调用Bridge；复杂原生Skill继续走Worker/Ability路径。Bridge仍是唯一控制会话，MuJoCo核心不修改。
 
 ## 2. 简化后的项目结构
 
@@ -53,7 +54,7 @@ EmbodiedOS-Sim/
 
 时间：11月18日—11月30日。
 
-截至11月23日，`lcr`已跑通Semantic Studio自然语言→Pilot/Skill→Host Bridge→StarryOS Edge Agent→MuJoCo并实现安全保持和快速启动；同时已选择性合入`hmb`的内核创新代码和测试入口。当前先完成调度接线及QEMU回归，再固定MuJoCo版本、合入Semantic vendor源码并进行10轮基线验收。
+截至11月24日，`lcr`已跑通Semantic Studio自然语言→Pilot→Host Bridge→StarryOS Edge Agent→MuJoCo，并针对实测瓶颈增加Pilot常驻快路径：基础控制跳过每次Python Worker启动，成功终态不重复Hold，失败、取消和断线仍同步Hold。当前先部署并复测快路径，再固定MuJoCo版本、合入Semantic vendor源码并进行10轮基线验收。
 
 1. 固定并导入Semantic与mujoco-runtime源码和许可证。
 2. 独立启动Semantic、plugin-mujoco和StarryOS/QEMU。
@@ -62,6 +63,7 @@ EmbodiedOS-Sim/
 5. xmj完成Semantic登录、Project、scene及ID配置自动化。
 6. 跑通RobotState→Guest→Action→Semantic→MuJoCo多步循环。
 7. 测试成功、超时、重复任务、Guest断线、Runtime断线和取消。
+8. 测量Linux直连API与Starry完整自然语言链路；热路径目标为请求接受不超过300ms、额外编排不超过800ms，guest两次决策不超过50ms。
 
 验收：Semantic真实管理场景；StarryOS真实计算动作；MuJoCo状态真实变化；同一`task_id`贯穿链路；固定场景连续10次成功不少于9次；异常时机器人hold且只有一个终态。
 
@@ -76,7 +78,7 @@ EmbodiedOS-Sim/
 1. hmb把已准入画像接入上游EDF/CBS，并阻止受管任务绕过准入；QEMU已暴露并修补当前线程Fair→Deadline时的CBS定时器所有权兼容问题，正在回归。
 2. lcr让真实Guest控制/感知负载使用现有画像和buffer；小消息继续走socket，不强行上共享内存。
 3. xmj让模拟AI负载使用现有accel接口，并采集平台终态和数据。
-4. 先用同一Skill—Bridge—Semantic Command—MuJoCo链路，仅切换`linux`/`starry`决策后端做公平平台A/B；再运行A=fair、B=原生Deadline/CBS、C=完整联动、C-S=关闭联动的内核消融实验。
+4. 产品主对照使用“Linux直接Robot API”与“自然语言→Pilot快路径→Bridge→StarryOS→MuJoCo完整链路”；同一Skill链路仅切换`linux`/`starry`后端作为辅助消融，用于分离平台编排和guest决策开销。随后运行A=fair、B=原生Deadline/CBS、C=完整联动、C-S=关闭联动的内核实验。
 
 指标：任务成功率、deadline miss、P50/P95/P99、模式切换与恢复时间、CPU利用率。每组至少30个独立run，保持场景、seed、目标和干扰一致。
 

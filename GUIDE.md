@@ -24,13 +24,9 @@
 
 ```text
 source/tgoskits/
-├── os/StarryOS/kernel/src/embodied/       # 合并hmb后为内核创新主体
+├── os/StarryOS/kernel/src/embodied/       # 内核创新主体
 ├── apps/starry/embodied-runtime/          # Edge Agent、负载、遥测与tests
-└── test-suit/starryos/embodied-*/         # runtime、bridge和内核用例
-
-platform/
-├── semantic/                              # 从xmj合入，并直接承接Pilot改动
-└── VERSIONS.md                            # 固定Semantic/MuJoCo/资产
+└── test-suit/starryos/qemu/system/embodied-*/ # 内核与端到端用例
 
 tools/
 ├── bridge/
@@ -41,18 +37,16 @@ tools/
 │   ├── prepared_guest.py                  # 快速启动身份与产物检查
 │   ├── skill/                             # Schema、安装清单与兼容Worker回退
 │   └── tests/                             # 单元测试与验收Skill夹具
-└── analyze/analyze.py                     # 从hmb/xmj合入
 
 scripts/
 ├── build-baseline.sh                      # 已有
 ├── run-tests.sh                           # 已有
 ├── democtl.sh                             # prepare/start/status/logs/stop
 ├── deepseek-proxy.py                      # 仅在网络分段故障时使用
-├── run-tests.sh                           # 从hmb合入
-└── run-exp.sh                             # 从hmb/xmj合入
+└── run-exp.sh                             # 重复运行内核用例并生成摘要
 ```
 
-不新增Gateway、integration、artifacts、replay或daily日志目录。`build/`和本机部署目录不入Git。
+不新增Gateway、integration、artifacts、evidence、replay或daily日志目录。`build/`和本机部署目录不入Git。CSV字段固定后如确需统计脚本，只新增单文件`tools/analyze.py`，不预建空目录。
 
 ## 3. 开工前检查
 
@@ -76,15 +70,15 @@ FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/emb
 FEATURES="starry-kernel/embodied" bash scripts/run-tests.sh case qemu/system/embodied-e2e
 ```
 
-预期与`evidence/g1a-embodied-sched.log`和`evidence/g3-embodied-e2e.log`一致。若失败先修环境，不改平台代码。
+预期两个用例均输出PASS；本轮日志保存在`build/logs/`。若失败先修环境，不改平台代码。
 
 ## 4. 第一阶段：现行全链路操作
 
 ### 4.1 三分支集成前边界
 
 - `lcr`保留Bridge、Guest负载和仿真闭环；
-- `xmj`提供`platform/semantic`、`platform/VERSIONS.md`、Robot API testdata和分析工具；
-- `hmb`提供内核创新、内核测试、`run-tests.sh`与关键evidence；
+- `xmj`提供可复现的Semantic源码、版本信息和Robot API testdata；
+- `hmb`提供内核创新、内核测试与`run-tests.sh`；
 - 集成时以本指南和`PLAN.md`为文档基线，不恢复旧的个人分工版Guide。
 
 Semantic固定基线为`6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7`。合并`xmj`后，将
@@ -176,7 +170,7 @@ Pilot仍负责执行ID、项目和机器人绑定、互斥、取消与终态；�
 run_id,task_id,class,job_seq,release_ns,start_ns,finish_ns,deadline_ns,mode
 ```
 
-验收：四类负载可单独开关；关闭AI/BE不影响控制闭环；CSV能被`tools/analyze/analyze.py`读取。
+验收：四类负载可单独开关；关闭AI/BE不影响控制闭环；遥测CSV字段固定且能被Python标准库读取。
 
 ### 5.2 把画像真正接入上游Deadline/CBS
 
@@ -332,8 +326,8 @@ C-S C，但设置ABLATION_SCHED_LINK，屏蔽下游联动
 2. 固定HC/SC/AI/BE负载计算量；先预热3次，不计入结果。
 3. A、B、C、C-S按交错顺序运行，避免把机器温度和缓存趋势全部偏给某一组。
 4. 每组至少30个独立run；每个run重置scene和Guest状态。
-5. 原始输出保存到`build/exp/`，只把最终CSV、摘要和必要日志复制进`evidence/`。
-6. 用`tools/analyze/analyze.py`计算成功率、deadline miss、P50/P95/P99、模式切换和恢复时间。
+5. 原始输出、最终CSV和摘要统一保存在`build/exp/`；提交材料时再复制所需结果，不把运行产物混入源码提交。
+6. CSV字段冻结后实现单文件`tools/analyze.py`，计算成功率、deadline miss、P50/P95/P99、模式切换和恢复时间，并为其补最小测试。
 7. C只有在强基线B之上改善关键指标，才能声称创新有效；同时报告吞吐或资源开销。
 
 阶段门禁：

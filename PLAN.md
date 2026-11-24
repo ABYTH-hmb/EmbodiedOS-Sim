@@ -34,21 +34,16 @@ EmbodiedOS-Sim/
 │       ├── os/StarryOS/kernel/src/embodied/
 │       ├── apps/starry/embodied-runtime/ # Edge Agent、负载、遥测与测试
 │       └── test-suit/.../embodied-*/     # 内核、runtime与bridge测试
-├── platform/                             # 从xmj合并
-│   ├── semantic/                         # 固定Semantic源码并承接Pilot改动
-│   └── VERSIONS.md                       # Semantic、MuJoCo运行包和资产版本
 ├── tools/
-│   ├── bridge/                           # Host Bridge、一个正式Skill、tests/
-│   └── analyze/                          # 从hmb/xmj合并
+│   └── bridge/                           # Host Bridge、正式Skill、基准、tests/
 ├── scripts/                              # 构建、启动、演示、测试
-├── docs/                                 # 架构、实验和报告
-├── evidence/                             # 少量关键日志、CSV和图表
+├── docs/                                 # 当前集成和Guest基线说明
 ├── PLAN.md
 ├── GUIDE.md
 └── README.md
 ```
 
-不再新增`integration/`、`artifacts/`、`replay/`或daily日志目录。Guest负载集中在已有`embodied-runtime/workloads/`；生产Bridge与测试夹具分目录，不强行合成单文件。
+不再新增`integration/`、`artifacts/`、`evidence/`、`replay/`或daily日志目录。生成物统一进入被Git忽略的`build/`。Semantic源码只在取得xmj的完整可复现版本后放入`platform/semantic/`，此前保留一个可校验补丁。Guest负载集中在已有`embodied-runtime/workloads/`；生产Bridge与测试夹具分目录，不强行合成单文件。
 
 ## 3. 第一阶段：跑通基线
 

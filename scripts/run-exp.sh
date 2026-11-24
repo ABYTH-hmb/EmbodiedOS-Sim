@@ -67,4 +67,4 @@ done
 PASSES=$(awk '$2=="PASS"' "$SUMMARY" | wc -l)
 echo "total_runs $RUNS passes $PASSES fails $((RUNS - PASSES))" >> "$SUMMARY"
 echo "summary -> $SUMMARY"
-echo "done. analyze with: python3 tools/analyze/analyze.py $OUT"
+echo "done. raw logs and summary are in: $OUT"

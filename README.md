@@ -76,21 +76,16 @@ EmbodiedOS-Sim/
 │       ├── os/StarryOS/kernel/src/embodied/
 │       ├── apps/starry/embodied-runtime/ # Edge Agent、负载、遥测与测试
 │       └── test-suit/.../embodied-*/
-├── platform/                             # 合并xmj后出现
-│   ├── semantic/                         # 固定Semantic源码，直接包含Pilot改动
-│   └── VERSIONS.md                       # MuJoCo运行包与资产也在此固定
 ├── tools/
-│   ├── bridge/                           # Host Bridge、正式Skill与tests/
-│   └── analyze/                          # 合并hmb/xmj后填充
+│   └── bridge/                           # Host Bridge、正式Skill、基准与tests/
 ├── scripts/                              # 构建、测试、启动和演示脚本
-├── docs/                                 # 设计与报告
-├── evidence/                             # 合并后保存关键证据
+├── docs/                                 # 当前集成和Guest基线说明
 ├── PLAN.md
 ├── GUIDE.md
 └── README.md
 ```
 
-不再扩展`integration/`、`artifacts/`或daily日志目录。Guest负载保留在`embodied-runtime/workloads`，Bridge不重复实现Guest控制决策。
+`build/`只保存本机生成的日志、镜像和实验结果，不入Git。Semantic当前通过固定基线补丁接入；只有取得xmj的完整可复现源码后，才增加`platform/semantic/`，不提前建立空目录。Guest负载保留在`embodied-runtime/workloads`，Bridge不重复实现Guest控制决策。
 
 ## 固定上游
 
@@ -174,10 +169,8 @@ QEMU TCG下首个用例可能需要10—20分钟。`run-tests.sh`默认把已校
 
 - [PLAN.md](PLAN.md)：三阶段目标、时间和止损规则；
 - [GUIDE.md](GUIDE.md)：从当前代码开始的完整操作步骤；
-- [NOTES.md](NOTES.md)：开发环境、已知问题和历史验证；
 - [docs/semantic-integration.md](docs/semantic-integration.md)：Semantic、Bridge、StarryOS与MuJoCo的接线说明；
-- [docs/runtime-baseline.md](docs/runtime-baseline.md)：Guest runtime基线、实验结果和复现入口；
-- [docs/EmbodiedOS_完整实施方案.md](docs/EmbodiedOS_完整实施方案.md)：较完整的设计背景。
+- [docs/runtime-baseline.md](docs/runtime-baseline.md)：Guest runtime基线、实验结果和复现入口。
 
 ## 表述边界
 

@@ -157,6 +157,18 @@ RUNTIME_SUITE_PASSED
 
 复现注意（环境）：`scripts/run-tests.sh` 每次运行都会重新拉镜像 registry。本机已把它指向本地 HTTP（`http://127.0.0.1:18086/default.toml`，由 `python3 -m http.server` 提供 `~/.local/share/tgoskits-registry/default.toml`），**该进程被回收后所有用例都会在 rootfs 准备阶段失败**（`Connection refused (os error 111)`，重试 5 次后报 `failed to load Starry qemu test cases`）。第一次跑本轮用例时就踩了这个坑（`build/logs/tests-20261124T101322Z/`，FAIL 393s，已经编译成功但 QEMU 没起来），重启服务后重跑才 PASS。这是环境侧改动，不入库。
 
+## 5.1 改动后的三个内核用例回归
+
+改内核文本观测面（22 → 24 行）有把队友用例的解析打断的风险，所以除了本批用例，还把另外两个内核用例各跑了一遍（同一次编译缓存，不重复重编）：
+
+| 用例 | 归属 | 结果 | 日志 |
+| --- | --- | --- | --- |
+| `qemu/system/embodied-runtime` | lcr（本批） | PASS rc=0 444s | `build/logs/tests-20261124T102008Z/` |
+| `qemu/system/embodied-sched` | hmb（g1a，35 条断言） | PASS rc=0 640s | `build/logs/tests-20261124T102831Z/` |
+| `qemu/system/embodied-contract` | lcr（P0，23/23 + 4 项合同） | PASS rc=0 693s | `build/logs/tests-20261124T103911Z/` |
+
+证据摘录：`evidence/lcr-p1-regression-20261124.log`。`embodied-sched` 是 hmb 的 35 条断言（含 LO→HI→RECOVERING→LO 两级恢复、U_cap 封顶、8 线程并发 stress），它读的是同一份文本观测面——它能过，说明"在中间插入两行"没有破坏既有解析。
+
 ## 6. 结果能说明什么
 
 **能说明**：

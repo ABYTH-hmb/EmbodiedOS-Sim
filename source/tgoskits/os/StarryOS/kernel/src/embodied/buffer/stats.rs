@@ -16,6 +16,12 @@ static USED: RawSpinLock<[u64; (BUF_CLASS_MAX + 1) as usize]> =
 /// 配额拒绝次数（观测面）。
 static QUOTA_REJECTS: AtomicU64 = AtomicU64::new(0);
 
+/// 处于 CLOSING 的对象数（已摘台账、但仍有映射持有页与配额）。
+static CLOSING_OBJECTS: AtomicU64 = AtomicU64::new(0);
+
+/// 处于 CLOSING 的字节数（与 [`CLOSING_OBJECTS`] 同步增减）。
+static CLOSING_BYTES: AtomicU64 = AtomicU64::new(0);
+
 /// 某类当前已用字节。
 pub fn used(class: u32) -> u64 {
     let table = USED.lock();
@@ -30,6 +36,32 @@ pub fn quota_rejects() -> u64 {
 /// 记录一次降级联动拒绝（与配额不足共用同一个观测计数器）。
 pub fn note_quota_reject() {
     QUOTA_REJECTS.fetch_add(1, Ordering::Relaxed);
+}
+
+/// 进入 CLOSING：对象已摘台账，但页与配额要等最后一个映射释放才归还。
+pub fn note_closing(size: u64) {
+    CLOSING_OBJECTS.fetch_add(1, Ordering::Relaxed);
+    CLOSING_BYTES.fetch_add(size, Ordering::Relaxed);
+}
+
+/// 离开 CLOSING（最终销毁）：saturating 防下界，避免异常路径把计数减成负数。
+pub fn note_closing_release(size: u64) {
+    let _ = CLOSING_OBJECTS.try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+        Some(value.saturating_sub(1))
+    });
+    let _ = CLOSING_BYTES.try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+        Some(value.saturating_sub(size))
+    });
+}
+
+/// CLOSING 对象数（观测面）。
+pub fn closing_objects() -> u64 {
+    CLOSING_OBJECTS.load(Ordering::Relaxed)
+}
+
+/// CLOSING 字节数（观测面）。
+pub fn closing_bytes() -> u64 {
+    CLOSING_BYTES.load(Ordering::Relaxed)
 }
 
 /// 配额预检：类别内 checked_add 不超上限且全局不超上限。

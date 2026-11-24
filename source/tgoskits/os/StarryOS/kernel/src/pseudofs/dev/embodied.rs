@@ -89,6 +89,7 @@ impl DeviceOps for EmbodiedDev {
              admission_used_per_mille {}\nadmission_denied {}\n\
              mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\njobs_cpu_caliber {}\njobs_wall_fallback {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
              buffer_objects {}\nbuffer_quota_rejects {}\n\
+             buffer_closing_objects {}\nbuffer_closing_bytes {}\n\
              accel_terminal {}\n",
             info.abi_version,
             info.submissions,
@@ -114,6 +115,8 @@ impl DeviceOps for EmbodiedDev {
             embodied::manager::ablation(),
             buffer::pool::objects_online(),
             buffer::stats::quota_rejects(),
+            buffer::stats::closing_objects(),
+            buffer::stats::closing_bytes(),
             accel::terminal_count()
         );
         let bytes = text.as_bytes();

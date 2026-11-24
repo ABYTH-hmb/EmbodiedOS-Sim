@@ -10,7 +10,7 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::any::Any;
-use core::sync::atomic::{AtomicU64, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use ax_memory_addr::{PAGE_SIZE_4K, PhysAddr};
 
@@ -106,6 +106,7 @@ pub fn create(spec: &EmbBufSpec, owner: u64) -> Result<u64, AbiError> {
         size: spec.size,
         owner,
         pages,
+        closing: AtomicBool::new(false),
     }));
     drop(objects);
     // 提交台账（与 checked_add 成对）。页已就位，此后失败路径只剩引用计数。
@@ -125,7 +126,14 @@ pub fn destroy(handle: u64) -> Result<(), AbiError> {
     let removed = {
         let mut objects = OBJECTS.lock();
         let index = live_index(&objects[..], id, generation)?;
-        objects[index].take()
+        let removed = objects[index].take();
+        if let Some(core) = &removed {
+            // 先进 CLOSING（此后新映射一律被拒），再摘台账；
+            // 页与配额在锁外、最后一个映射释放时才归还。
+            core.mark_closing();
+            stats::note_closing(core.size);
+        }
+        removed
     };
     // 锁外释放：可能是最后一个引用，会触发还页与退配额。
     drop(removed);
@@ -153,6 +161,10 @@ pub fn map_for_user(handle: u64, length: u64) -> Option<(Vec<PhysAddr>, Arc<dyn 
             .find(|core| core.id == id && core.generation == generation)
             .cloned()?
     };
+    if core.is_closing() {
+        // CLOSING：不再接受新映射；既有映射继续持有引用，到期自然回收。
+        return None;
+    }
     let wanted_pages = (length.min(core.size) as usize).div_ceil(PAGE_SIZE_4K);
     let pages = core.pages.get(..wanted_pages.min(core.page_count()))?.to_vec();
     Some((
@@ -169,6 +181,8 @@ pub fn forget_owner(owner: u64) -> usize {
         for slot in objects.iter_mut() {
             if slot.as_ref().is_some_and(|core| core.owner == owner) {
                 if let Some(core) = slot.take() {
+                    core.mark_closing();
+                    stats::note_closing(core.size);
                     removed.push(core);
                 }
             }

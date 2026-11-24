@@ -220,6 +220,27 @@ static int managed_case(const char *tag, uint32_t cls, uint64_t lo, uint64_t hi,
 #define BUFFER_KEEP_SIZE 4096ull
 #define BUFFER_CHILD_SIZE 65536ull
 
+/* 从文本观测面里取单个计数器（"key value" 行，key 后跟一个空格）。 */
+static int counter_value(const char *key, uint64_t *out)
+{
+    char buf[4096];
+    ssize_t n = pread(fd_dev, buf, sizeof buf - 1, 0);
+    if (n <= 0)
+        return -1;
+    buf[n] = '\0';
+    size_t key_len = strlen(key);
+    for (char *line = buf; line && *line;) {
+        if (strncmp(line, key, key_len) == 0 && line[key_len] == ' ') {
+            *out = strtoull(line + key_len + 1, NULL, 10);
+            return 0;
+        }
+        line = strchr(line, '\n');
+        if (line)
+            line++;
+    }
+    return -1;
+}
+
 static int buf_create(uint32_t cls, uint64_t size, uint64_t *handle)
 {
     _Alignas(8) struct emb_buf_spec spec;
@@ -342,6 +363,24 @@ static int buffer_case(void)
     }
     printf("BUFFER_RECLAIM_DEFERRED used=%llu\n", (unsigned long long)used);
 
+    /* CLOSING：destroy 只摘台账不还页，页与配额必须继续计账。 */
+    uint64_t closing_objects = 0;
+    uint64_t closing_bytes = 0;
+    if (counter_value("buffer_closing_objects", &closing_objects) != 0 ||
+        counter_value("buffer_closing_bytes", &closing_bytes) != 0) {
+        printf("BUFFER_CLOSING_UNREADABLE\n");
+        return 1;
+    }
+    if (closing_objects != 1 || closing_bytes < BUFFER_CASE_SIZE) {
+        printf("BUFFER_CLOSING_NOT_ACCOUNTED objects=%llu bytes=%llu\n",
+               (unsigned long long)closing_objects,
+               (unsigned long long)closing_bytes);
+        return 1;
+    }
+    printf("BUFFER_CLOSING_ACCOUNTED objects=%llu bytes=%llu\n",
+           (unsigned long long)closing_objects,
+           (unsigned long long)closing_bytes);
+
     if (check_pattern(ptr, size) != 0) {
         printf("BUFFER_MAPPING_LOST\n");
         return 1;
@@ -362,6 +401,16 @@ static int buffer_case(void)
         return 1;
     }
     printf("BUFFER_PAGES_RECLAIMED used=%llu\n", (unsigned long long)used);
+
+    /* 最后一个映射解除：CLOSING 计数必须回零（唯一一次最终销毁已完成）。 */
+    if (counter_value("buffer_closing_objects", &closing_objects) != 0 ||
+        closing_objects != 0) {
+        printf("BUFFER_CLOSING_LEAKED objects=%llu\n",
+               (unsigned long long)closing_objects);
+        return 1;
+    }
+    printf("BUFFER_CLOSING_RELEASED objects=%llu\n",
+           (unsigned long long)closing_objects);
 
     void *stale = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd_dev,
                        (off_t)(mapped << 12));
@@ -384,6 +433,128 @@ static int buffer_case(void)
 
     if (ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)keep) != 0) {
         printf("BUFFER_DESTROY_FAILED tag=keep errno=%d\n", errno);
+        return 1;
+    }
+    return 0;
+}
+
+/* 负向与回滚用例：非法入参、超额申请、旧句柄、重复销毁都必须被拒，
+ * 且每次失败之后配额台账与调用前完全一致（"二阶段失败不污染账本"）。 */
+static int buffer_negative_case(void)
+{
+    uint64_t probe = 0;
+    uint64_t used = 0;
+    uint64_t limit = 0;
+    _Alignas(8) struct emb_buf_spec spec;
+    struct emb_buf_status status;
+    int rc;
+
+    if (buf_create(EMB_TASK_CLASS_SC, BUFFER_KEEP_SIZE, &probe) != 0) {
+        printf("BUFFER_NEG_SETUP_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(probe, &used, &limit) != 0) {
+        printf("BUFFER_NEG_QUERY_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    uint64_t before = used;
+
+    /* 1) 未知类别：EINVAL，不得建立对象。 */
+    memset(&spec, 0, sizeof spec);
+    spec.abi_version = EMB_ABI_VERSION;
+    spec.struct_size = (uint32_t)sizeof spec;
+    spec.task_class = 9;
+    spec.size = BUFFER_KEEP_SIZE;
+    rc = ioctl(fd_dev, EMB_IOC_BUF_CREATE, &spec);
+    if (rc != -1 || errno != EINVAL) {
+        printf("BUFFER_NEG_CLASS_ACCEPTED rc=%d errno=%d\n", rc, errno);
+        return 1;
+    }
+    printf("BUFFER_NEG_CLASS rejected errno=%d\n", errno);
+
+    /* 2) size=0：EINVAL。 */
+    spec.task_class = EMB_TASK_CLASS_SC;
+    spec.size = 0;
+    rc = ioctl(fd_dev, EMB_IOC_BUF_CREATE, &spec);
+    if (rc != -1 || errno != EINVAL) {
+        printf("BUFFER_NEG_ZERO_ACCEPTED rc=%d errno=%d\n", rc, errno);
+        return 1;
+    }
+    printf("BUFFER_NEG_ZERO rejected errno=%d\n", errno);
+
+    /* 3) 申请整个类别上限：EDQUOT（配额已部分占用）。 */
+    spec.size = limit;
+    rc = ioctl(fd_dev, EMB_IOC_BUF_CREATE, &spec);
+    if (rc != -1 || errno != EDQUOT) {
+        printf("BUFFER_NEG_OVER_ACCEPTED rc=%d errno=%d\n", rc, errno);
+        return 1;
+    }
+    printf("BUFFER_NEG_OVER rejected errno=%d size=%llu\n", errno,
+           (unsigned long long)limit);
+
+    /* 三次失败都不得改动台账。 */
+    if (buf_query_used(probe, &used, &limit) != 0 || used != before) {
+        printf("BUFFER_NEG_LEDGER_DIRTY used=%llu expected=%llu\n",
+               (unsigned long long)used, (unsigned long long)before);
+        return 1;
+    }
+    printf("BUFFER_NEG_LEDGER_STABLE used=%llu\n", (unsigned long long)used);
+
+    /* 4) 未知句柄销毁：ENOENT，且不得影响在位对象。 */
+    rc = ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)0xdeadbeefULL);
+    if (rc != -1 || errno != ENOENT) {
+        printf("BUFFER_NEG_STALE_DESTROY_ACCEPTED rc=%d errno=%d\n", rc, errno);
+        return 1;
+    }
+    printf("BUFFER_NEG_STALE_DESTROY rejected errno=%d\n", errno);
+
+    /* 5) 正常销毁后：查询与重复销毁都必须 ENOENT。 */
+    if (ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)probe) != 0) {
+        printf("BUFFER_NEG_DESTROY_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    memset(&status, 0, sizeof status);
+    status.abi_version = EMB_ABI_VERSION;
+    status.struct_size = (uint32_t)sizeof status;
+    status.handle = probe;
+    rc = ioctl(fd_dev, EMB_IOC_BUF_QUERY, &status);
+    if (rc != -1 || errno != ENOENT) {
+        printf("BUFFER_NEG_QUERY_STALE_ACCEPTED rc=%d errno=%d\n", rc, errno);
+        return 1;
+    }
+    printf("BUFFER_NEG_QUERY_STALE rejected errno=%d\n", errno);
+
+    rc = ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)probe);
+    if (rc != -1 || errno != ENOENT) {
+        printf("BUFFER_NEG_DOUBLE_DESTROY_ACCEPTED rc=%d errno=%d\n", rc, errno);
+        return 1;
+    }
+    printf("BUFFER_NEG_DOUBLE_DESTROY rejected errno=%d\n", errno);
+
+    /* 6) 已销毁句柄不得再映射。 */
+    void *stale = mmap(NULL, BUFFER_KEEP_SIZE, PROT_READ | PROT_WRITE, MAP_SHARED,
+                       fd_dev, (off_t)(probe << 12));
+    if (stale != MAP_FAILED) {
+        (void)munmap(stale, BUFFER_KEEP_SIZE);
+        printf("BUFFER_NEG_STALE_MMAP_ACCEPTED\n");
+        return 1;
+    }
+    printf("BUFFER_NEG_STALE_MMAP rejected errno=%d\n", errno);
+
+    /* 7) 账本回到销毁后的水位；同尺寸重建应恰好回到 before（槽位复用不收额外费）。 */
+    uint64_t reused = 0;
+    if (buf_create(EMB_TASK_CLASS_SC, BUFFER_KEEP_SIZE, &reused) != 0) {
+        printf("BUFFER_NEG_REUSE_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (buf_query_used(reused, &used, &limit) != 0 || used != before) {
+        printf("BUFFER_NEG_REUSE_LEDGER_MISMATCH used=%llu expected=%llu\n",
+               (unsigned long long)used, (unsigned long long)before);
+        return 1;
+    }
+    printf("BUFFER_NEG_REUSE_LEDGER_OK used=%llu\n", (unsigned long long)used);
+    if (ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)reused) != 0) {
+        printf("BUFFER_NEG_CLEANUP_FAILED errno=%d\n", errno);
         return 1;
     }
     return 0;
@@ -477,6 +648,9 @@ static int suite(void)
         return 1;
     /* 受管缓冲数据面：分配/映射/写读/延迟回收/代际失效/配额拒绝。 */
     if (buffer_case() != 0)
+        return 1;
+    /* 负向与回滚：非法入参/超额/旧句柄/重复销毁被拒，且账本不变。 */
+    if (buffer_negative_case() != 0)
         return 1;
     /* 线程退出回收：子进程建对象后退出，配额必须回到原值。 */
     if (exit_reclaim_case() != 0)

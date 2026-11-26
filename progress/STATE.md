@@ -44,6 +44,20 @@
 - 单次用例耗时：内核全量重编 ≈360 s + rootfs 25 s + QEMU 41 s ≈ 7–8 min/boot；用例体内预算 120 s（`DEFAULT_CASE_TIMEOUT_SECONDS`）。
 - 4 vCPU 入口下 `SCHED_DEADLINE` 会被拒（`EBUSY`，上游要求 affinity 覆盖全部在线 CPU），B/C/CS 只能在 `max_cpu_num=1` 的入口跑。
 
+## 5.1 2026-11-26 第二次合并（hmb@5b58c17）后的状态
+
+- 合并提交 `0c4cf6f`：收进 hmb 的「注册即生效」(`embodied/sched/apply.rs`)、`registry` 保存/还原原策略、
+  `syscall/task/schedule.rs` 禁止受管线程自改调度、以及上游 `deadline/registration.rs` 的两处 CBS 修复
+  （正是我们 K4 撞到的 `0x444c_1108` panic 根因）。我们 K1/K2/K3/P1 与全部 lcr 文档/证据/契约用例均保留。
+- 合并后回归（`tests-20261126T114824Z`、`T115627Z`、`T120345Z`）：
+  `embodied-runtime` PASS 483 s、`embodied-contract` PASS 438 s、
+  **`embodied-sched` FAIL 461 s（5 条"过载检测"断言）**。
+- 失败根因不是代码写错：`REGISTER` 现在真的把线程切到 EDF/CBS（超预算会被限流），
+  而 K1 又把 `JOB_END` 的执行量改成 CPU 时间差（被限流时 CPU 时间≈预算），
+  两者叠加导致 `over = elapsed > runtime_hi` 永不成立 → LO/HI 模式机没有触发信号。
+  详见 `docs/lcr-merge-mode-enforcement-conflict-20261126.md`（含三个可选方案）。
+- 未隐藏该失败：日志 `evidence/lcr-merge-sched-conflict-20261126.log`，按队内红线如实记录。
+
 ## 6. 已知上游问题（不在我们的改动范围，建议上报）
 
 `ax-task` 的 Deadline replenish 在调度出路径上先刷新定时器、后清 `on_cpu`：当某 Deadline 线程在周期内耗尽 `runtime` 预算并随即阻塞（`nanosleep`/`ppoll`）或被 tick 抢占时，触发 `fatal_invariant 0x444c_1108`（`deadline/registration.rs:262`）内核 panic。复现见 `docs/lcr-kernel-contributions-20261123.md` K4。我们不改上游，改用「预算留余量 + 屏障不做抖动轮询」规避。

@@ -379,6 +379,8 @@ pub enum AbiError {
     PermissionDenied,
     /// 准入拒绝：Σ C/T 超出利用率上限（回滚后报告）。
     AdmissionDenied,
+    /// 上游EDF/CBS策略构造或调度器准入失败。
+    SchedulerRejected,
     /// JOB_END 无对应的 JOB_BEGIN。
     NoActiveJob,
     /// 缓冲 handle 不存在或代际过期。

@@ -2,7 +2,6 @@
 """Drive the Starry controller through TCP, optionally applying it to Semantic's simulator."""
 import argparse
 import hashlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import math
@@ -12,7 +11,7 @@ import signal
 import socket
 import struct
 import subprocess
-from threading import Event, Lock
+from threading import Event
 import time
 import urllib.error
 import urllib.parse
@@ -251,14 +250,8 @@ class SemanticScene:
         yaw = math.atan2(2 * (d * c + a * b), 1 - 2 * (b * b + c * c))
         return [round(1000 * x), round(1000 * y)], yaw
 
-    def install_probe(self, motion):
-        skill = "starry-motion-demo" if motion else "starry-hold-probe"
-        directory = Path(__file__).with_name("motion-skill" if motion else "skill")
-        module = "motion.py" if motion else "probe.py"
-        lock = Path(__file__).with_name("skill") / "requirements.lock"
-        return self.install_skill(skill, [directory / "SKILL.md", directory / module, lock])
-
     def install_skill(self, skill, files, version="0.1.0"):
+        """Upload a missing skill package and install it on the active robot."""
         name = "/robot-skills/" + skill + "/" + version
         try:
             self.api(name)
@@ -409,133 +402,10 @@ def verify_axes(scene, bridge, conn, evidence):
         evidence["axis_final"][action] = before
 
 
-def verify_pilot(scene, bridge, conn, evidence, skill, motion, axes, cancel_motion, vision=None):
-    """Dispatch through the same Robot Skill debug API as Studio's device view."""
-    ticket = uuid.uuid4().hex
-    done, claimed = Event(), Event()
-    claim_lock = Lock()
-    outcome = {}
-
-    class Receiver(BaseHTTPRequestHandler):
-        timeout = 3
-
-        def send_json(self, status, value):
-            body = json.dumps(value).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def do_POST(self):
-            if motion and self.path == "/cancel/" + ticket:
-                scene.cancel.set()
-                held = done.wait(6) and outcome.get("held", False)
-                outcome["stop_ack"] = held
-                self.send_json(200, {"held": held})
-                return
-            with claim_lock:
-                if self.path != "/probe/" + ticket or claimed.is_set():
-                    self.send_error(404)
-                    return
-                claimed.set()
-
-            try:
-                if motion:
-                    try:
-                        require(not scene.cancel.is_set(), "motion cancelled")
-                        verify_physics(scene, bridge, conn, evidence)
-                        if axes:
-                            verify_axes(scene, bridge, conn, evidence)
-                        if vision:
-                            verify_visual_servo(scene, bridge, conn, vision, evidence)
-                    finally:
-                        scene.hold()
-                        outcome["held"] = scene.observe()["in_hold"]
-                    require(outcome["held"], "could not confirm simulation hold")
-                require(not scene.cancel.is_set(), "motion cancelled")
-                before, _ = scene.pose()
-                request = bridge.next("hold", before + before + [0])
-                result = bridge.exchange(conn, request)
-                check_result(result, "holding", before)
-                receipt = {key: result[key] for key in ("task_id", "sequence", "status")}
-                if motion:
-                    receipt["base_commands"] = len(evidence["physical_commands"])
-                    receipt["axis_commands"] = len(evidence.get("axis_commands", []))
-                outcome["receipt"] = receipt
-                self.send_json(200, receipt)
-            except Exception as error:
-                outcome["error"] = str(error)
-                self.send_json(502, {"status": "failed", "reason": "motion or guest check failed"})
-            finally:
-                done.set()
-
-        def log_message(self, format, *args):
-            # The URL contains a one-time ticket.
-            return
-
-    with ThreadingHTTPServer(("127.0.0.1", 18464), Receiver) as server:
-        server.timeout = 0.15
-        execution = scene.api(scene.project + "/robots/" + ROBOT + "/skill-executions",
-                              {"skill_name": skill, "skill_version": "0.1.0",
-                               "request_key": "starry-" + ticket, "input": {"ticket": ticket}})["execution"]
-        execution_id = execution["id"]
-        evidence["pilot_execution_id"] = execution_id
-        evidence["pilot_skill"] = skill
-        deadline = time.monotonic() + (85 if motion else 18)
-        stop_requested = False
-        try:
-            while time.monotonic() < deadline:
-                server.handle_request()
-                if cancel_motion and scene.active_command and not stop_requested:
-                    command_id = scene.active_command
-                    active = scene.api(scene.robot + "/commands/" + command_id)["command"]["status"]
-                    require(active in ("accepted", "running"), "motion finished before the stop test")
-                    evidence["interrupted_command"] = {"id": command_id, "before": active}
-                    scene.api("/robot-executions/" + execution_id + "/stop", {"reason": "bridge stop verification"})
-                    stop_requested = True
-                execution = scene.api("/robot-executions/" + execution_id)["execution"]
-                status = execution["status"]
-                if cancel_motion and status in ("stopped", "cancelled"):
-                    require(stop_requested and outcome.get("stop_ack") and scene.observe()["in_hold"],
-                            "stop did not reach the bridge or confirm hold")
-                    command_id = evidence["interrupted_command"]["id"]
-                    terminal = scene.api(scene.robot + "/commands/" + command_id)["command"]["status"]
-                    require(terminal == "cancelled", "physical trajectory did not cancel: " + terminal)
-                    before, _ = scene.pose()
-                    time.sleep(0.25)
-                    after, _ = scene.pose()
-                    require(math.dist(before, after) <= 15, "base drifted after stop")
-                    evidence["interrupted_command"].update({"after": terminal, "held_mm": after})
-                    evidence["pilot_status"] = status
-                    return
-                if status in ("completed", "succeeded"):
-                    require(not cancel_motion, "Pilot completed despite the requested stop")
-                    receipt = outcome.get("receipt")
-                    result = execution.get("output") or execution.get("result")
-                    require(receipt and isinstance(result, dict)
-                            and all(result.get(key) == value for key, value in receipt.items()),
-                            "Semantic execution result does not contain the guest receipt")
-                    evidence["pilot_result"] = receipt
-                    evidence["pilot_status"] = status
-                    return
-                require(status not in ("failed", "cancelled", "rejected", "stopped"),
-                        "Pilot execution failed: " + str(outcome.get("error", execution.get("error"))))
-            raise TimeoutError("Pilot execution did not complete")
-        finally:
-            if motion and claimed.is_set() and not done.is_set():
-                scene.cancel.set()
-                done.wait(10)
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--semantic", action="store_true", help="move the simulated base in the running local demo")
-    pilot = parser.add_mutually_exclusive_group()
-    pilot.add_argument("--pilot", action="store_true", help="verify a read-only Semantic Skill")
-    pilot.add_argument("--pilot-motion", action="store_true", help="execute the simulation test through Pilot")
-    parser.add_argument("--cancel-motion", action="store_true", help="stop a running Pilot motion")
     parser.add_argument("--axes", action="store_true", help="test a simulated arm joint and clamp")
     parser.add_argument("--vision", action="store_true", help="verify real RGB steering on the simulated base")
     parser.add_argument("--image-port", type=int, default=18467)
@@ -545,11 +415,9 @@ def main():
     parser.add_argument("--port", type=int, default=PORT, help="Linux Bridge TCP listen port")
     parser.add_argument("--external-qemu", action="store_true", help="listen for an already managed guest")
     args = parser.parse_args()
-    if (args.pilot or args.pilot_motion or args.axes or args.vision) and not args.semantic:
-        parser.error("--pilot, --pilot-motion, --axes and --vision require --semantic")
-    if args.cancel_motion and not args.pilot_motion:
-        parser.error("--cancel-motion requires --pilot-motion")
-    if args.vision and (not 1 <= args.image_port <= 65535 or args.image_port in (args.port, 18464)):
+    if (args.axes or args.vision) and not args.semantic:
+        parser.error("--axes and --vision require --semantic")
+    if args.vision and (not 1 <= args.image_port <= 65535 or args.image_port == args.port):
         parser.error("--image-port must be a distinct TCP port")
     if not 1 <= args.port <= 65535:
         parser.error("--port must be a valid TCP port")
@@ -564,7 +432,6 @@ def main():
         sha = edge_identity()
         STAMP.write_text(sha + "\n")
         scene = SemanticScene(args.api, args.secrets) if args.semantic else None
-        skill = scene.install_probe(args.pilot_motion) if args.pilot or args.pilot_motion else None
         with socket.socket() as listener, socket.socket() as image_listener, (args.out / "qemu.log").open("w") as log:
             channel = None
             if args.vision:
@@ -589,7 +456,7 @@ def main():
             bridge = Bridge(listener, sha, evidence, guest)
             with verify_protocol(bridge) as conn:
                 verify_mission_protocol(bridge, conn)
-                if scene and not args.pilot_motion:
+                if scene:
                     try:
                         verify_physics(scene, bridge, conn, evidence)
                         if args.axes:
@@ -598,9 +465,6 @@ def main():
                             verify_visual_servo(scene, bridge, conn, channel, evidence)
                     finally:
                         scene.hold()
-                if skill:
-                    verify_pilot(scene, bridge, conn, evidence, skill, args.pilot_motion, args.axes,
-                                 args.cancel_motion, channel)
                 finish = bridge.exchange(conn, bridge.next("finish", [0, 0, 0, 0, 0]))
                 check_result(finish, "finished", [0, 0])
             if guest:

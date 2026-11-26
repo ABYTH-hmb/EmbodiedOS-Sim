@@ -13,6 +13,8 @@
 
 use core::sync::atomic::{AtomicU64, Ordering};
 
+use ax_runtime::task::sched::SchedulePolicy;
+
 use crate::embodied::abi::{AbiError, EmbProfileV1};
 use crate::sync::RawSpinLock;
 
@@ -23,6 +25,8 @@ pub const MAX_REGISTRATIONS: usize = 64;
 struct Entry {
     tid: u64,
     profile: EmbProfileV1,
+    original_policy: SchedulePolicy,
+    original_reset_on_fork: bool,
 }
 
 const EMPTY: Option<Entry> = None;
@@ -47,15 +51,25 @@ pub fn rejected() -> u64 {
 }
 
 /// 注册当前线程。`tid` 必须是调用者自己的调度器线程 id。
-pub fn register(tid: u64, profile: &EmbProfileV1, privileged: bool) -> Result<(), AbiError> {
-    let outcome = register_inner(tid, profile, privileged);
+pub fn register(
+    tid: u64,
+    profile: &EmbProfileV1,
+    privileged: bool,
+    original_reset_on_fork: bool,
+) -> Result<(), AbiError> {
+    let outcome = register_inner(tid, profile, privileged, original_reset_on_fork);
     if outcome.is_err() {
         REJECTED.fetch_add(1, Ordering::Relaxed);
     }
     outcome
 }
 
-fn register_inner(tid: u64, profile: &EmbProfileV1, privileged: bool) -> Result<(), AbiError> {
+fn register_inner(
+    tid: u64,
+    profile: &EmbProfileV1,
+    privileged: bool,
+    original_reset_on_fork: bool,
+) -> Result<(), AbiError> {
     // 防御性复校验：设备层已校验过，这里保证任何内部调用方也绕不过去。
     profile.validate()?;
     if profile.is_hard_critical() && !privileged {
@@ -69,15 +83,28 @@ fn register_inner(tid: u64, profile: &EmbProfileV1, privileged: bool) -> Result<
     }
     // 准入事务（注册表锁外；拒绝时无痕）。
     super::admission::admit(tid, profile)?;
-    let inserted = insert(tid, profile);
+    let original_policy = match super::apply::apply_current(profile) {
+        Ok(policy) => policy,
+        Err(error) => {
+            super::admission::release(tid);
+            return Err(error);
+        }
+    };
+    let inserted = insert(tid, profile, original_policy, original_reset_on_fork);
     if inserted.is_err() {
+        let _ = super::apply::restore_current(original_policy);
         // 容量耗尽等注册表侧失败：回滚准入台账。
         super::admission::release(tid);
     }
     inserted
 }
 
-fn insert(tid: u64, profile: &EmbProfileV1) -> Result<(), AbiError> {
+fn insert(
+    tid: u64,
+    profile: &EmbProfileV1,
+    original_policy: SchedulePolicy,
+    original_reset_on_fork: bool,
+) -> Result<(), AbiError> {
     let mut table = TABLE.lock();
     let slot = table
         .iter_mut()
@@ -86,6 +113,8 @@ fn insert(tid: u64, profile: &EmbProfileV1) -> Result<(), AbiError> {
     *slot = Some(Entry {
         tid,
         profile: *profile,
+        original_policy,
+        original_reset_on_fork,
     });
     drop(table);
     ONLINE.fetch_add(1, Ordering::Relaxed);
@@ -121,6 +150,14 @@ fn update_inner(tid: u64, new_profile: &EmbProfileV1, privileged: bool) -> Resul
     };
     // 准入事务：旧预算释放 + 新预算预占一步完成，失败回滚台账（画像不动）。
     super::admission::re_admit(tid, &old_profile, new_profile)?;
+    if let Err(error) = super::apply::apply_current(new_profile) {
+        let rolled_back = super::admission::re_admit(tid, new_profile, &old_profile);
+        debug_assert!(
+            rolled_back.is_ok(),
+            "old admitted profile must remain restorable"
+        );
+        return Err(error);
+    }
     let mut table = TABLE.lock();
     let entry = table
         .iter_mut()
@@ -132,7 +169,17 @@ fn update_inner(tid: u64, new_profile: &EmbProfileV1, privileged: bool) -> Resul
 }
 
 /// 注销当前线程。未注册返回 NotRegistered（调用方可据此区分"重复注销"）。
-pub fn unregister(tid: u64) -> Result<(), AbiError> {
+pub fn unregister(tid: u64) -> Result<bool, AbiError> {
+    let (original_policy, original_reset_on_fork) = {
+        let table = TABLE.lock();
+        table
+            .iter()
+            .flatten()
+            .find(|entry| entry.tid == tid)
+            .map(|entry| (entry.original_policy, entry.original_reset_on_fork))
+            .ok_or(AbiError::NotRegistered)?
+    };
+    super::apply::restore_current(original_policy)?;
     let mut table = TABLE.lock();
     let entry = table
         .iter_mut()
@@ -142,7 +189,7 @@ pub fn unregister(tid: u64) -> Result<(), AbiError> {
     drop(table);
     super::admission::release(tid);
     ONLINE.fetch_sub(1, Ordering::Relaxed);
-    Ok(())
+    Ok(original_reset_on_fork)
 }
 
 /// 查询某线程的画像（计账/调度决策与测试使用）。
@@ -153,6 +200,11 @@ pub fn profile_of(tid: u64) -> Option<EmbProfileV1> {
         .flatten()
         .find(|entry| entry.tid == tid)
         .map(|entry| entry.profile)
+}
+
+/// Whether ordinary scheduler syscalls must be rejected for this managed thread.
+pub fn is_managed(tid: u64) -> bool {
+    TABLE.lock().iter().flatten().any(|entry| entry.tid == tid)
 }
 
 /// 清空某线程的注册（进程退出路径调用；未注册时静默返回）。

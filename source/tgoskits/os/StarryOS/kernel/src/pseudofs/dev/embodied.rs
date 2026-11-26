@@ -71,6 +71,8 @@ fn map_abi_error(error: abi::AbiError) -> VfsError {
         abi::AbiError::UnknownJob => VfsError::NotFound,
         abi::AbiError::AdmissionDenied => VfsError::QuotaExceeded,
         abi::AbiError::CapacityExhausted => VfsError::QuotaExceeded,
+        // 上游 EDF/CBS 拒绝这条画像（构造失败或调度器准入失败）。
+        abi::AbiError::SchedulerRejected => VfsError::PermissionDenied,
         _ => VfsError::InvalidInput,
     }
 }
@@ -169,12 +171,24 @@ impl DeviceOps for EmbodiedDev {
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
                 // HC 类别要求管理员（euid == 0）；普通类别任何线程都可注册自己。
                 let privileged = current.as_thread().cred().euid == 0;
-                registry::register(current.id().as_u64(), &profile, privileged)
-                    .map_err(map_abi_error)?;
+                registry::register(
+                    current.id().as_u64(),
+                    &profile,
+                    privileged,
+                    current.reset_on_fork(),
+                )
+                .map_err(map_abi_error)?;
+                // 画像按线程生效：注册即把本线程切到 EDF/CBS（hmb 的准入强制）。
+                // 子线程默认不继承父线程的预算，必须自己 REGISTER 自己的画像，
+                // 因此这里同时把任务元数据标成 RESET_ON_FORK，与调度策略保持一致。
+                current.set_reset_on_fork(true);
             }
             abi::IoctlCommand::Unregister => {
                 // 只注销调用者自己：tid 取自当前任务，不接受用户传入。
-                registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
+                // 注销会把策略还原成注册前的普通调度，并回传当时的 RESET_ON_FORK。
+                let original_reset_on_fork =
+                    registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
+                current.set_reset_on_fork(original_reset_on_fork);
             }
             abi::IoctlCommand::Update => {
                 let profile: abi::EmbProfileV1 = (arg as *const abi::EmbProfileV1)

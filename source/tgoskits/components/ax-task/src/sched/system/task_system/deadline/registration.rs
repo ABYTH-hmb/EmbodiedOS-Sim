@@ -102,15 +102,26 @@ impl TaskSystem {
 
         loop {
             let owns_bandwidth = sched.deadline.bandwidth.reservation_owner() == Some(owner);
-            let owner_entity = if let Some(active) = core.sched().active_option(sched) {
-                active.base_entity().clone()
-            } else {
-                run_queue
-                    .base_scheduling_entity(core.id())
-                    .unwrap_or_else(|| {
-                        task_runtime::fatal_invariant(0x444c_1101, core.id().as_u64() as usize)
-                    })
-            };
+            let owner_entity = core
+                .sched()
+                .active_option(sched)
+                .map(|active| active.base_entity().clone())
+                .or_else(|| {
+                    // A running task keeps its class entity in rq->curr, not
+                    // in ThreadSchedState or the queued-class indexes.  This
+                    // is observable immediately after changing the current
+                    // thread from Fair to Deadline: the forced schedule-out
+                    // must arm CBS timers from the retained current entity.
+                    run_queue
+                        .current()
+                        .filter(|current| current.thread() == core.id())
+                        .and_then(|_| run_queue.current_scheduling_entity())
+                        .cloned()
+                })
+                .or_else(|| run_queue.base_scheduling_entity(core.id()))
+                .unwrap_or_else(|| {
+                    task_runtime::fatal_invariant(0x444c_1101, core.id().as_u64() as usize)
+                });
             let cbs_scheduler_deadline = owns_bandwidth
                 .then_some(())
                 .and(owner_entity.deadline())
@@ -257,7 +268,14 @@ impl TaskSystem {
         if replenish {
             if sched.lifecycle.state() != ThreadState::Running
                 || sched.placement.queued_cpu() != Some(cpu.owner())
-                || sched.placement.on_cpu().is_some()
+                // Reconciliation also runs from schedule-out before the
+                // context-switch completion clears on_cpu.  Replenishing on
+                // that same owner is valid; a different execution owner is
+                // not.
+                || sched
+                    .placement
+                    .on_cpu()
+                    .is_some_and(|running| running != cpu.owner())
             {
                 task_runtime::fatal_invariant(0x444c_1108, core.id().as_u64() as usize);
             }

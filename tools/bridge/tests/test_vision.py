@@ -1,8 +1,12 @@
 """Validate the host camera envelope without an installed simulator."""
 
 from io import BytesIO
+from pathlib import Path
+import sys
 import unittest
 from unittest.mock import Mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from vision import VisionChannel, extract_rgb, verify_visual_servo
 

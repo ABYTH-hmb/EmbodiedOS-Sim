@@ -9,7 +9,10 @@ from vision import command_yaw, yaw_delta
 
 
 def execute(scene, bridge, conn, vision, action, value, evidence):
+    timings = evidence.setdefault("timings_ns", {})
+    timings["control_started"] = time.time_ns()
     origin, yaw0 = scene.pose()
+    timings["initial_state_ready"] = time.time_ns()
     command_ids = []
     deadline = time.monotonic() + (42 if action == "center_green" else MOTION_TIMEOUT_SECONDS)
 
@@ -19,7 +22,12 @@ def execute(scene, bridge, conn, vision, action, value, evidence):
 
     def requested(kind, values, tolerance=None):
         check_running()
-        return bridge.exchange(conn, bridge.next(kind, values, tolerance=tolerance))
+        started = time.time_ns()
+        result = bridge.exchange(conn, bridge.next(kind, values, tolerance=tolerance))
+        evidence.setdefault("decision_intervals_ns", []).append({
+            "action": kind, "started": started, "finished": time.time_ns()
+        })
+        return result
 
     def id_for(result):
         command_id = "{}-{}".format(bridge.task, result["sequence"])
@@ -104,7 +112,11 @@ def execute(scene, bridge, conn, vision, action, value, evidence):
             require(receipt["status"] == "step" and 0 < math.dist(before, waypoint) <= limit
                     and math.dist(waypoint, target) < math.dist(before, target)
                     and (action == "move_base" or waypoint[1] == 0), "guest waypoint outside motion contract")
+            command_started = time.time_ns()
             require(apply(id_for(receipt), before, waypoint) == "succeeded", "physical command failed")
+            evidence.setdefault("physical_intervals_ns", []).append({
+                "started": command_started, "finished": time.time_ns(), "waypoint": waypoint
+            })
             settle = time.monotonic() + 3
             after = observe()
             while math.dist(after, waypoint) > tolerance and time.monotonic() < settle:
@@ -118,6 +130,7 @@ def execute(scene, bridge, conn, vision, action, value, evidence):
     check_running()
     xy, yaw = scene.pose()
     robot = scene.observe()
+    timings["final_state_ready"] = time.time_ns()
     observed = {
         "base_xy_mm": xy, "base_yaw_mrad": round(yaw * 1000),
         "left_joint_mrad": round(robot["joints"]["left_arm_joint1"]["position"] * 1000),
@@ -127,5 +140,6 @@ def execute(scene, bridge, conn, vision, action, value, evidence):
         observed["green_center_px"] = receipt["vision"]["center"]
     if action == "turn_base":
         observed["base_turn_mrad"] = observe()[0]
+    timings["control_finished"] = time.time_ns()
     return {"guest_task_id": receipt["task_id"], "guest_sequence": receipt["sequence"],
             "action": action, "value": value, "observed": observed, "command_ids": command_ids}

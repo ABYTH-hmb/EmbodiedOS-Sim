@@ -1,13 +1,17 @@
 """Keep model output and Semantic execution authorization separate."""
 from pathlib import Path
 import math
+import sys
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from threading import Event
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from control_actions import execute
-from control_contract import validate_control
+from control_contract import validate_control, validate_execution
+from decision_backends import LinuxDecisionBackend
 from serve_control import Controller
 from verify import ROBOT, SemanticScene
 
@@ -23,6 +27,22 @@ class ControlInput(unittest.TestCase):
                         {"action": "place_object"}):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 validate_control(payload)
+
+    def test_backend_is_explicit_and_defaults_to_starry(self):
+        self.assertEqual(validate_execution({"action": "move_base", "value": 50}),
+                         ("move_base", 50, "starry"))
+        self.assertEqual(validate_execution({"action": "move_base", "value": 50, "backend": "linux"}),
+                         ("move_base", 50, "linux"))
+        with self.assertRaises(ValueError):
+            validate_execution({"action": "move_base", "value": 50, "backend": "other"})
+
+    def test_linux_backend_matches_guest_waypoint_policy(self):
+        backend = LinuxDecisionBackend()
+        backend.task = "linux-test"
+        first = backend.exchange(None, backend.next("move_target", [0, 0, 300, 0, 0]))
+        self.assertEqual((first["status"], first["next"]), ("step", [125, 0]))
+        final = backend.exchange(None, backend.next("move_target", [295, 0, 300, 0, 0]))
+        self.assertEqual((final["status"], final["next"]), ("reached", [295, 0]))
 
     def test_demo_ranges_do_not_restrict_approved_motion(self):
         for action, value in (("move_base", 800), ("move_base", 10),
@@ -41,6 +61,45 @@ class ControlInput(unittest.TestCase):
                 controller.run("redacted", {"action": "move_base", "value": 120})
             scene.observe.assert_not_called()
             self.assertEqual(list(Path(directory).iterdir()), [])
+
+
+class ControllerSafety(unittest.TestCase):
+    def controller(self, directory):
+        scene = Mock(cancel=Event())
+        scene.scene_id = "scene-test"
+        scene.generation = 1
+        scene.observe.return_value = {"in_hold": True}
+        bridge = Mock(task="test-task")
+        controller = Controller(scene, bridge, Mock(), Mock(), Path(directory))
+        controller.authorize = Mock(return_value={
+            "id": "rex-test", "status": "running", "project_id": "project",
+            "run_id": None, "input": {"action": "move_base", "value": 50},
+        })
+        return controller, scene
+
+    def test_success_does_not_issue_redundant_hold(self):
+        with TemporaryDirectory() as directory:
+            controller, scene = self.controller(directory)
+            with patch("serve_control.execute", return_value={
+                    "guest_task_id": "task", "guest_sequence": 1,
+                    "action": "move_base", "value": 50, "observed": {},
+                    "command_ids": ["command-1"]}):
+                result = controller.run("rex-test", {"action": "move_base", "value": 50})
+            self.assertEqual(result["command_ids"], ["command-1"])
+            scene.hold.assert_not_called()
+            evidence = __import__("json").loads((Path(directory) / "rex-test.json").read_text())
+            self.assertTrue(evidence["successful_hold_skipped"])
+            self.assertFalse(evidence["confirmed_hold"])
+
+    def test_failure_holds_and_confirms_safe_state(self):
+        with TemporaryDirectory() as directory:
+            controller, scene = self.controller(directory)
+            with patch("serve_control.execute", side_effect=RuntimeError("motion failed")):
+                result = controller.run("rex-test", {"action": "move_base", "value": 50})
+            self.assertIn("motion failed", result["error"])
+            scene.hold.assert_called_once_with()
+            evidence = __import__("json").loads((Path(directory) / "rex-test.json").read_text())
+            self.assertTrue(evidence["confirmed_hold"])
 
 
 class MotionRegression(unittest.TestCase):

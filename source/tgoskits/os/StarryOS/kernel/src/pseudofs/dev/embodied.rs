@@ -94,6 +94,7 @@ impl DeviceOps for EmbodiedDev {
              mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\njobs_cpu_caliber {}\njobs_wall_fallback {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
              buffer_objects {}\nbuffer_quota_rejects {}\n\
              buffer_closing_objects {}\nbuffer_closing_bytes {}\nbuffer_imported_objects {}\nbuffer_job_leases {}\n\
+             buffer_used_control {}\nbuffer_used_sensor {}\nbuffer_used_inference {}\nbuffer_used_background {}\n\
              accel_terminal {}\n",
             info.abi_version,
             info.submissions,
@@ -123,6 +124,10 @@ impl DeviceOps for EmbodiedDev {
             buffer::stats::closing_bytes(),
             buffer::stats::imported_objects(),
             buffer::pool::job_leases(),
+            buffer::stats::used(abi::TASK_CLASS_HC),
+            buffer::stats::used(abi::TASK_CLASS_SC),
+            buffer::stats::used(abi::TASK_CLASS_AI),
+            buffer::stats::used(abi::TASK_CLASS_BE),
             accel::terminal_count()
         );
         let bytes = text.as_bytes();

@@ -239,6 +239,22 @@ impl DeviceOps for EmbodiedDev {
                     .vm_write(current, status)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
+            abi::IoctlCommand::VisionCheck => {
+                let mut check: abi::EmbVisionCheck = (arg as *const abi::EmbVisionCheck)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let now = ax_runtime::hal::time::monotonic_time_nanos();
+                check.checked_ns = now;
+                check.allowed = u64::from(
+                    check.captured_ns != 0
+                        && now
+                            .checked_sub(check.captured_ns)
+                            .is_some_and(|age| age <= abi::VISION_MAX_AGE_NS),
+                );
+                (arg as *mut abi::EmbVisionCheck)
+                    .vm_write(current, check)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
             abi::IoctlCommand::AccSubmit => {
                 let mut spec: abi::EmbAccSpec = (arg as *const abi::EmbAccSpec)
                     .vm_read(current)

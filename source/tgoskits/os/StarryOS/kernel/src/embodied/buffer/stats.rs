@@ -1,4 +1,4 @@
-//! 配额占用统计（lcr）：每类已用字节 + 事务式增减。
+//! 配额占用统计（lcr）：每类已用字节 + 事务式增减 + 生命周期观测计数。
 //!
 //! checked_add / commit 的两段式调用约定：先 checked 预检（不改状态），
 //! 后 commit 提交。这样调用方可以在预检与提交之间做其他校验，
@@ -16,11 +16,17 @@ static USED: RawSpinLock<[u64; (BUF_CLASS_MAX + 1) as usize]> =
 /// 配额拒绝次数（观测面）。
 static QUOTA_REJECTS: AtomicU64 = AtomicU64::new(0);
 
-/// 处于 CLOSING 的对象数（已摘台账、但仍有映射持有页与配额）。
+/// 处于 CLOSING 的对象数（已摘台账、但仍有映射/租约持有页与配额）。
 static CLOSING_OBJECTS: AtomicU64 = AtomicU64::new(0);
 
 /// 处于 CLOSING 的字节数（与 [`CLOSING_OBJECTS`] 同步增减）。
 static CLOSING_BYTES: AtomicU64 = AtomicU64::new(0);
+
+/// 累计成功导入的 memfd 数量（观测面；只增不减）。
+static IMPORTED_OBJECTS: AtomicU64 = AtomicU64::new(0);
+
+/// 当前有效的作业租约数量（观测面；登记 +1、释放 -1）。
+static JOB_LEASES: AtomicU64 = AtomicU64::new(0);
 
 /// 某类当前已用字节。
 pub fn used(class: u32) -> u64 {
@@ -38,7 +44,7 @@ pub fn note_quota_reject() {
     QUOTA_REJECTS.fetch_add(1, Ordering::Relaxed);
 }
 
-/// 进入 CLOSING：对象已摘台账，但页与配额要等最后一个映射释放才归还。
+/// 进入 CLOSING：对象已摘台账，但页与配额要等最后一个映射/租约释放才归还。
 pub fn note_closing(size: u64) {
     CLOSING_OBJECTS.fetch_add(1, Ordering::Relaxed);
     CLOSING_BYTES.fetch_add(size, Ordering::Relaxed);
@@ -62,6 +68,33 @@ pub fn closing_objects() -> u64 {
 /// CLOSING 字节数（观测面）。
 pub fn closing_bytes() -> u64 {
     CLOSING_BYTES.load(Ordering::Relaxed)
+}
+
+/// 记录一次成功的受管导入（累计值）。
+pub fn note_import() {
+    IMPORTED_OBJECTS.fetch_add(1, Ordering::Relaxed);
+}
+
+/// 累计导入次数（观测面）。
+pub fn imported_objects() -> u64 {
+    IMPORTED_OBJECTS.load(Ordering::Relaxed)
+}
+
+/// 登记一条作业租约。
+pub fn note_lease_acquire() {
+    JOB_LEASES.fetch_add(1, Ordering::Relaxed);
+}
+
+/// 释放一条作业租约（saturating 防下界）。
+pub fn note_lease_release() {
+    let _ = JOB_LEASES.try_update(Ordering::Relaxed, Ordering::Relaxed, |value| {
+        Some(value.saturating_sub(1))
+    });
+}
+
+/// 当前作业租约数（观测面）。
+pub fn job_leases() -> u64 {
+    JOB_LEASES.load(Ordering::Relaxed)
 }
 
 /// 配额预检：类别内 checked_add 不超上限且全局不超上限。

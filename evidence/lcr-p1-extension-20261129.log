@@ -1,0 +1,44 @@
+# lcr P1 补齐证据（2026-11-29）
+# 来源: build/logs/tests-20261129T104048Z/qemu_system_embodied-runtime.log
+# 命令: FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1 bash scripts/run-tests.sh case qemu/system/embodied-runtime
+# 结果: PASS rc=0 633s (qemu-run 15s, suite 2.008s)
+# 说明: 下列每行都是 guest 打印的断言原文，未做改写。
+
+STARRY_SYSTEM_TEST_BEGIN: /usr/bin/starry-test-suit/test-embodied-runtime
+RUNTIME_SUITE_BEGIN euid=0
+MANAGED_REGISTER_OK class=HC tag=controller-lo
+MODE_OBSERVED tag=controller-lo mode=0 expected=0
+MANAGED_REGISTER_OK class=HC tag=controller-hi
+MODE_OBSERVED tag=controller-hi mode=1 expected=1
+MANAGED_REGISTER_OK class=BE tag=background-be
+MODE_OBSERVED tag=background-be mode=0 expected=0
+BUFFER_ACCOUNTING_BASE used=69632 limit=4194304
+BUFFER_ACCOUNTING_CHARGED used=77824
+BUFFER_CLOSING_ACCOUNTED objects=1 bytes=8192
+BUFFER_CLOSING_RELEASED objects=0
+BUFFER_NEG_CLASS rejected errno=22
+BUFFER_NEG_ZERO rejected errno=22
+BUFFER_NEG_OVER rejected errno=122 size=4194304
+BUFFER_NEG_LEDGER_STABLE used=4096
+BUFFER_NEG_STALE_DESTROY rejected errno=2
+BUFFER_NEG_QUERY_STALE rejected errno=2
+BUFFER_NEG_DOUBLE_DESTROY rejected errno=2
+BUFFER_NEG_STALE_MMAP rejected errno=19
+BUFFER_NEG_REUSE_LEDGER_OK used=4096
+BUFFER_EXIT_RECLAIM before=69632 after=69632 reclaimed=1
+EMB_NEGOTIATE kernel=1 guest=1 ok=1
+BUFFER_IMPORT_OK class=SC size=16384 used=20480 limit=4194304
+BUFFER_IMPORT_MMAP_REJECTED errno=ENODEV
+BUFFER_IMPORT_LEASE_ACQUIRED lease=1
+BUFFER_IMPORT_ATTACH_CLOSED errno=ENOENT
+BUFFER_IMPORT_QUERY_CLOSED errno=ENOENT
+BUFFER_IMPORT_LEASE_HELD closing_bytes=16384
+BUFFER_IMPORT_DOUBLE_DETACH errno=ENOENT
+BUFFER_IMPORT_LEASE_RELEASED
+BUFFER_IMPORT_SEAL_MISSING errno=EACCES(13)
+BUFFER_IMPORT_BAD_FD errno=EINVAL(22)
+BUFFER_IMPORT_QUOTA errno=EDQUOT size=4194304
+BUFFER_IMPORT_LEDGER_STABLE used=4096
+RUNTIME_SUITE_PASSED
+STARRY_SYSTEM_TEST_PASSED: /usr/bin/starry-test-suit/test-embodied-runtime elapsed_s=2.008
+STARRY_SYSTEM_TEST_SUMMARY: total=1 passed=1 failed=0 elapsed_s=2.030

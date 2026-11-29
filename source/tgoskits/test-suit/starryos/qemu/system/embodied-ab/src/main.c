@@ -49,11 +49,15 @@ static const struct group GROUPS[] = {
 struct phase {
     const char *name;
     unsigned long long work_ns;
+    /* 本档的每周期 CPU 预算。B/C/CS 三组必须用同一个值，否则"受管开销"的
+     * 比较会把"预算不同"算进去；该值同时喂给原生 sched_setattr（B）和
+     * /dev/embodied 的画像（C/CS，由 wl-controller 按 2*work 推导）。 */
+    unsigned long long hi_ns;
 };
 
 static const struct phase PHASES[] = {
-    {"nominal", AB_NOMINAL_WORK_NS},
-    {"overload", AB_OVERLOAD_WORK_NS},
+    {"nominal", AB_NOMINAL_WORK_NS, 2000000ULL},
+    {"overload", AB_OVERLOAD_WORK_NS, 4000000ULL},
 };
 #define AB_PHASES ((int)(sizeof(PHASES) / sizeof(PHASES[0])))
 
@@ -69,7 +73,7 @@ static int run_once(const struct group *g, const struct phase *p, int run_no)
     snprintf(jobs, sizeof(jobs), "%d", AB_JOBS);
     snprintf(period, sizeof(period), "%llu", AB_PERIOD_NS);
     snprintf(work, sizeof(work), "%llu", p->work_ns);
-    snprintf(hi, sizeof(hi), "%llu", AB_RUNTIME_HI_NS);
+    snprintf(hi, sizeof(hi), "%llu", p->hi_ns);
     snprintf(timeout, sizeof(timeout), "%d", AB_TIMEOUT_MS);
 
     char *argv[32];
@@ -138,12 +142,12 @@ int main(int argc, char **argv)
         puts("test-embodied-ab: A/B/C/CS x nominal/overload x AB_RUNS, driven through wl-runner");
         return 0;
     }
-    printf("AB_PLAN runs=%d groups=%d phases=%d jobs=%d period_ns=%llu "
-           "nominal_work_ns=%llu overload_work_ns=%llu runtime_hi_ns=%llu\n",
-           AB_RUNS, AB_GROUPS, AB_PHASES, AB_JOBS, (unsigned long long)AB_PERIOD_NS,
-           (unsigned long long)AB_NOMINAL_WORK_NS,
-           (unsigned long long)AB_OVERLOAD_WORK_NS,
-           (unsigned long long)AB_RUNTIME_HI_NS);
+    printf("AB_PLAN runs=%d groups=%d phases=%d jobs=%d period_ns=%llu\n", AB_RUNS,
+           AB_GROUPS, AB_PHASES, AB_JOBS, (unsigned long long)AB_PERIOD_NS);
+    for (int pi = 0; pi < AB_PHASES; ++pi) {
+        printf("AB_PHASE name=%s work_ns=%llu runtime_hi_ns=%llu\n", PHASES[pi].name,
+               PHASES[pi].work_ns, PHASES[pi].hi_ns);
+    }
     fflush(stdout);
 
     int failures = 0;

@@ -73,6 +73,8 @@ fn map_abi_error(error: abi::AbiError) -> VfsError {
         abi::AbiError::CapacityExhausted => VfsError::QuotaExceeded,
         // 上游 EDF/CBS 拒绝这条画像（构造失败或调度器准入失败）。
         abi::AbiError::SchedulerRejected => VfsError::PermissionDenied,
+        // 缺 seal 的 memfd 不允许纳入受管（EPERM）。
+        abi::AbiError::SealsMissing { .. } => VfsError::PermissionDenied,
         _ => VfsError::InvalidInput,
     }
 }
@@ -91,7 +93,7 @@ impl DeviceOps for EmbodiedDev {
              admission_used_per_mille {}\nadmission_denied {}\n\
              mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\njobs_cpu_caliber {}\njobs_wall_fallback {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
              buffer_objects {}\nbuffer_quota_rejects {}\n\
-             buffer_closing_objects {}\nbuffer_closing_bytes {}\n\
+             buffer_closing_objects {}\nbuffer_closing_bytes {}\nbuffer_imported_objects {}\nbuffer_job_leases {}\n\
              accel_terminal {}\n",
             info.abi_version,
             info.submissions,
@@ -119,6 +121,8 @@ impl DeviceOps for EmbodiedDev {
             buffer::stats::quota_rejects(),
             buffer::stats::closing_objects(),
             buffer::stats::closing_bytes(),
+            buffer::stats::imported_objects(),
+            buffer::pool::job_leases(),
             accel::terminal_count()
         );
         let bytes = text.as_bytes();
@@ -228,6 +232,29 @@ impl DeviceOps for EmbodiedDev {
             }
             abi::IoctlCommand::BufDestroy => {
                 buffer::pool::destroy(arg as u64).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::BufAttach => {
+                let mut attach: abi::EmbBufAttach = (arg as *const abi::EmbBufAttach)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                attach.out_lease =
+                    buffer::pool::attach_job(attach.handle).map_err(map_abi_error)?;
+                (arg as *mut abi::EmbBufAttach)
+                    .vm_write(current, attach)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::BufDetach => {
+                buffer::pool::detach_job(arg as u64).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::BufImport => {
+                let mut spec: abi::EmbBufImport = (arg as *const abi::EmbBufImport)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                spec.out_handle = buffer::pool::import(&spec, current.id().as_u64())
+                    .map_err(map_abi_error)?;
+                (arg as *mut abi::EmbBufImport)
+                    .vm_write(current, spec)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
             abi::IoctlCommand::BufQuery => {
                 let mut status: abi::EmbBufStatus = (arg as *const abi::EmbBufStatus)

@@ -167,3 +167,109 @@ accel job 结构 `EmbAccSpec` 现有字段：`abi_version/struct_size/class/flag
 - 本文冻结的是**当前实现**，命令号 1–18 已写入 `kernel/src/embodied/abi.rs` 并被 hmb 的六个用例使用；新增命令一律取 19 起，且必须先确认 hmb 的 `abi.rs` 分区表。
 - 改动结构体布局 = 改 ABI，需要同步改 `abi.rs` 的 `const _` 编译期断言、`workloads/embodied.h` 的 `_Static_assert`、以及 hmb 的 `embodied_uapi.h`（GUIDE 要求复用同一套结构）。
 - 额度数值（4 MiB / 16 MiB / 0.5·0.75 缩放）**尚未与 hmb 冻结**，当前值来自 hmb 骨架，变更不需要改 ABI，但要同步 `policy.rs` 与报告里的数字。
+
+
+---
+
+## 13. v1.1 扩展（2026-11-29，lcr）：作业租约与受管导入
+
+v1 冻结的三条命令（16/17/18）语义不变，只在其后追加三条命令。**追加而不改动**
+的目的是让 v1 的既有程序继续可用：内核的 `decode_ioctl` 对未知命令返回 `ENOTTY`，
+所以新程序也可以在老内核上用 `ENOTTY` 探测扩展是否存在。
+
+### 13.1 命令号
+
+| 命令 | 编号 | 入参 | 成功返回值 | 说明 |
+|---|---|---|---|---|
+| `IOC_BUF_ATTACH` | 19 | `struct emb_buf_attach *`（16 字节） | 0 | 为对象登记一条作业租约，回写租约号 |
+| `IOC_BUF_DETACH` | 20 | `uint64_t` 租约号（值参数，非 0） | 0 | 释放租约 |
+| `IOC_BUF_IMPORT` | 21 | `struct emb_buf_import *`（40 字节） | 0 | 把 memfd 纳入配额与生命周期，回写句柄 |
+
+**判错仍然是 `< 0`**（errno 有效）。这三个命令成功时都返回 0，与 `BUF_CREATE`/
+`BUF_DESTROY` 一致；不要套用 `GET_MODE`/`BUF_QUERY` 那种"返回写回字节数"的判据。
+
+### 13.2 结构体布局
+
+`struct emb_buf_attach`（16 字节）
+
+| 偏移 | 字段 | 类型 | 语义 |
+|---|---|---|---|
+| 0 | `handle` | `u64` | 目标对象句柄（`id | generation<<32`） |
+| 8 | `out_lease` | `u64` | 内核回写的租约号，0 表示无效 |
+
+`struct emb_buf_import`（40 字节）
+
+| 偏移 | 字段 | 类型 | 语义 |
+|---|---|---|---|
+| 0 | `abi_version` | `u32` | 必须等于 1 |
+| 4 | `struct_size` | `u32` | 必须等于 40 |
+| 8 | `task_class` | `u32` | 0..3（HC/SC/AI/BE） |
+| 12 | `flags` | `u32` | 必须为 0 |
+| 16 | `fd` | `i32` | 待导入的 memfd |
+| 20 | `reserved` | `u32` | 必须为 0 |
+| 24 | `length` | `u64` | 受管长度：非 0、4 KiB 对齐、不超过文件实际大小 |
+| 32 | `out_handle` | `u64` | 内核回写的句柄 |
+
+两个结构体与内核 `abi.rs` 的 `EmbBufAttach`/`EmbBufImport` 逐字段对应，内核侧有
+编译期 `size_of`/`offset_of` 断言，用户态侧有 `_Static_assert`（16/40 字节）。
+
+### 13.3 作业租约的语义
+
+- **目的**：作业（推理、写盘、跨节点传输）正在读某块缓冲时，`BUF_DESTROY` 不能把
+  页回收掉。租约就是"在途引用"的内核侧凭证。
+- **登记条件**：只能对 LIVE 对象登记。对象一旦进入 CLOSING（`BUF_DESTROY` 或
+  owner 退出），`ATTACH` 返回 `ENOENT`，新映射也被拒。
+- **持有效果**：`BUF_DESTROY` 照常成功（台账引用被摘、对象进 CLOSING、计入
+  `buffer_closing_bytes`），但页与配额不回收；`BUFFER_IMPORT_LEASE_HELD
+  closing_bytes=16384` 就是在证明这件事。
+- **释放**：`DETACH` 之后最后一个引用消失，`BufCore::drop` 执行，页与额度才回账。
+  重复 `DETACH` 返回 `ENOENT`（租约号已被消费），不会重复退账。
+- **退出兜底**：owner 线程退出时 `forget_owner` 同时摘对象与租约，避免"owner 已死、
+  租约却永远钉住对象"。
+- **边界（必须写进报告）**：租约保护的是"内核什么时候回收页"，**不阻止**仍持有可写
+  映射的用户进程改写 payload；它不是数据一致性机制。
+
+### 13.4 受管导入的语义与校验顺序
+
+"导入"不是"复制"。数据页始终在调用者的 memfd 里，内核只做四件事：登记类别与 owner、
+按 `length` 计账、把 memfd 钉住（`BufCore.backing: Option<Arc<Memfd>>`）、发一个带
+代际的句柄。因此：
+
+- 导入对象**没有内核页**，`mmap(handle<<12)` 返回 `ENODEV`（`map_for_user` 对空页表
+  返回 `None`，设备层给 `DeviceMmap::None`，devfs 节点没有 `file_mmap` → ENODEV）。
+  用户要访问数据，直接映射自己那个 fd 即可。
+- 导入对象参与配额与生命周期：超额 `EDQUOT`；`BUF_DESTROY` 后进 CLOSING；owner 退出
+  回收；`BUF_QUERY` 可查到类别、长度、配额。
+
+校验顺序（任一步失败都不提交任何状态，因此"回滚"是天然的）：
+
+1. `struct_size` == 40、`abi_version` == 1（否则 `EINVAL`：`StructSizeTooSmall`/
+   `UnsupportedAbiVersion` 一类）；
+2. `flags` == 0、`reserved` == 0（否则 `EINVAL`）；
+3. 类别 ≤ 3（否则 `EINVAL`）；
+4. `length` 非 0、≤ 16 MiB、4 KiB 对齐（否则 `EINVAL`）；
+5. `fd` 必须解析成 memfd（`<Memfd as FileLike>::from_fd`），普通文件/坏 fd → `EINVAL`；
+6. seal 必须同时包含 `F_SEAL_SHRINK`(0x0002) 与 `F_SEAL_GROW`(0x0004)，否则 `EACCES`(13)
+   （内核 `SealsMissing` → `VfsError::PermissionDenied`；本仓把 PermissionDenied 映射为 EACCES 而不是 EPERM，实测 errno=13）
+   —— 否则用户还能改大小，"内核保存的长度"就不可信；
+7. `length` 不得超过文件实际大小（否则 `EINVAL`）；
+8. 降级联动：HI 模式下低关键类别拒新分配（`EDQUOT`）；
+9. 配额预检 `stats::checked_add`（类别 4 MiB、全局 16 MiB，随降级缩放 500/750/1000‰）；
+10. 提交台账 + `buffer_imported_objects += 1`。
+
+### 13.5 观测面新增两个键
+
+文本观测面从 24 行变 26 行，追加在 `buffer_quota_rejects` 之后：
+
+- `buffer_imported_objects`：自启动以来累计成功导入的对象数（单调计数）；
+- `buffer_job_leases`：当前有效租约数（可增可减，归零表示没有在途作业）。
+
+既有键的偏移不变（新键插在中间而非末尾会让按行号读的脚本失效，这一点已在契约里
+标注：**读文本面必须按 key 匹配，不要按行号**）。
+
+### 13.6 v1.1 仍未实现（如实列出）
+
+- 不做数据复制、不做 DMA/DMA-BUF/IOMMU：导入对象的页始终在用户地址空间里；
+- 不做跨进程映射导出（另一个进程想映射，需要自己拿到那个 fd 并导入）；
+- 作业租约只保护回收时机，不保证 payload 不被恶意改写；
+- 不实现 `mlock`/驻留状态导出（`EmbBufStatus` 没有 `resident` 字段）。

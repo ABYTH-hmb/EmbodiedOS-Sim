@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "embodied.h"
+#include "libembodied.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -10,6 +10,8 @@
 
 #define EMB_DUMP_BYTES 4096u
 
+/* 进程内单例设备 fd。libembodied 不做线程安全的打开/关闭竞争：P1 阶段所有
+ * 使用者都在主线程或 fork 前的父进程里打开。 */
 static int g_fd = -1;
 
 _Static_assert(sizeof(struct emb_profile_v1) == 56,
@@ -18,6 +20,10 @@ _Static_assert(sizeof(struct emb_buf_spec) == 32,
                "emb_buf_spec must stay in lockstep with kernel abi.rs");
 _Static_assert(sizeof(struct emb_buf_status) == 48,
                "emb_buf_status must stay in lockstep with kernel abi.rs");
+_Static_assert(sizeof(struct emb_buf_attach) == 16,
+               "emb_buf_attach must stay in lockstep with kernel abi.rs");
+_Static_assert(sizeof(struct emb_buf_import) == 40,
+               "emb_buf_import must stay in lockstep with kernel abi.rs");
 
 static int emb_check(void)
 {
@@ -36,9 +42,69 @@ int emb_open(void)
     return g_fd < 0 ? -1 : 0;
 }
 
+int emb_close(void)
+{
+    if (g_fd < 0)
+        return 0;
+    int rc = close(g_fd);
+    g_fd = -1;
+    return rc;
+}
+
 int emb_fd(void)
 {
     return g_fd;
+}
+
+int emb_negotiate(uint32_t *kernel_version)
+{
+    if (emb_check() != 0)
+        return -1;
+    /* GET_VERSION 回写 u64，成功时 ioctl 返回 8（不是 0）。 */
+    _Alignas(EMB_ABI_ALIGN) uint64_t version = 0;
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_GET_VERSION, &version) < 0)
+        return -1;
+    if (kernel_version != NULL)
+        *kernel_version = (uint32_t)version;
+    if (version != (uint64_t)EMB_ABI_VERSION) {
+        errno = EPROTO;
+        return -1;
+    }
+    return 0;
+}
+
+const char *emb_errno_name(int error)
+{
+    switch (error) {
+    case 0:
+        return "OK";
+    case EPERM:
+        return "EPERM";
+    case ENOENT:
+        return "ENOENT";
+    case EBADF:
+        return "EBADF";
+    case EINVAL:
+        return "EINVAL";
+    case EACCES:
+        return "EACCES";
+    case EDQUOT:
+        return "EDQUOT";
+    case ENODEV:
+        return "ENODEV";
+    case ENOTTY:
+        return "ENOTTY";
+    case EPROTO:
+        return "EPROTO";
+    case EFAULT:
+        return "EFAULT";
+    case EBUSY:
+        return "EBUSY";
+    case ETIMEDOUT:
+        return "ETIMEDOUT";
+    default:
+        return "EOTHER";
+    }
 }
 
 const char *emb_task_class_name(uint32_t task_class)
@@ -76,7 +142,6 @@ int emb_register(uint32_t task_class, uint64_t runtime_lo_ns, uint64_t runtime_h
 {
     if (emb_check() != 0)
         return -1;
-    /* The kernel copies the payload with an 8-byte alignment requirement. */
     _Alignas(EMB_ABI_ALIGN) struct emb_profile_v1 profile;
     memset(&profile, 0, sizeof profile);
     profile.abi_version = EMB_ABI_VERSION;
@@ -130,7 +195,7 @@ int emb_get_mode(uint32_t *mode)
         return -1;
     }
     _Alignas(EMB_ABI_ALIGN) uint32_t value = 0;
-    /* 内核 ioctl 返回写回字节数（GET_MODE 为 4），只有负值才是错误。 */
+    /* GET_MODE 回写 4 字节，成功时返回 4；只有负值才是错误。 */
     if (ioctl(g_fd, (unsigned long)EMB_IOC_GET_MODE, &value) < 0)
         return -1;
     *mode = value;
@@ -163,6 +228,7 @@ int emb_buf_destroy(uint64_t handle)
 {
     if (emb_check() != 0)
         return -1;
+    /* 值参数：内核要求非 0。 */
     return ioctl(g_fd, (unsigned long)EMB_IOC_BUF_DESTROY, (unsigned long)handle);
 }
 
@@ -184,6 +250,55 @@ int emb_buf_query(uint64_t handle, struct emb_buf_status *status)
         return -1;
     *status = value;
     return 0;
+}
+
+int emb_buf_import(int fd, uint32_t task_class, uint64_t length, uint64_t *handle)
+{
+    if (emb_check() != 0)
+        return -1;
+    if (handle == NULL || fd < 0) {
+        errno = EINVAL;
+        return -1;
+    }
+    _Alignas(EMB_ABI_ALIGN) struct emb_buf_import spec;
+    memset(&spec, 0, sizeof spec);
+    spec.abi_version = EMB_ABI_VERSION;
+    spec.struct_size = (uint32_t)sizeof spec;
+    spec.task_class = task_class;
+    spec.flags = 0;
+    spec.fd = fd;
+    spec.reserved = 0;
+    spec.length = length;
+    spec.out_handle = 0;
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_BUF_IMPORT, &spec) != 0)
+        return -1;
+    *handle = spec.out_handle;
+    return 0;
+}
+
+int emb_buf_attach(uint64_t handle, uint64_t *lease)
+{
+    if (emb_check() != 0)
+        return -1;
+    if (lease == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
+    _Alignas(EMB_ABI_ALIGN) struct emb_buf_attach attach;
+    attach.handle = handle;
+    attach.out_lease = 0;
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_BUF_ATTACH, &attach) != 0)
+        return -1;
+    *lease = attach.out_lease;
+    return 0;
+}
+
+int emb_buf_detach(uint64_t lease)
+{
+    if (emb_check() != 0)
+        return -1;
+    /* 值参数：内核要求非 0。 */
+    return ioctl(g_fd, (unsigned long)EMB_IOC_BUF_DETACH, (unsigned long)lease);
 }
 
 void emb_dump(const char *tag)

@@ -44,6 +44,12 @@ pub const IOC_BUF_CREATE: u32 = 16;
 pub const IOC_BUF_DESTROY: u32 = 17;
 /// 查询缓冲对象与配额占用。arg = `*mut EmbBufStatus`。
 pub const IOC_BUF_QUERY: u32 = 18;
+/// v1.1 扩展（lcr）：读入 [`EmbBufAttach`]，写回作业租约号。
+pub const IOC_BUF_ATTACH: u32 = 19;
+/// v1.1 扩展（lcr）：租约号值参数，释放作业在途引用。
+pub const IOC_BUF_DETACH: u32 = 20;
+/// v1.1 扩展（lcr）：读入 [`EmbBufImport`]，把 memfd 纳入受管。
+pub const IOC_BUF_IMPORT: u32 = 21;
 
 // ---- 加速器子系统（owner: xmj），命令号 32..47 ----
 /// 提交 AI job。arg = `*mut EmbAccSpec`（out_job_id 写回）。
@@ -252,6 +258,39 @@ pub struct EmbAccStatus {
     pub finished_ns: u64,
 }
 
+/// 作业租约请求（v1.1 扩展）：给对象登记一条"在途引用"。
+///
+/// 语义等价于"作业正在读这块数据"，因此即使 `BUF_DESTROY` 已摘台账，
+/// 只要租约还在，页与配额就不回收；租约释放后才走最终销毁。
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbBufAttach {
+    /// 目标缓冲句柄（`BUF_CREATE`/`BUF_IMPORT` 的返回值）。
+    pub handle: u64,
+    /// 写回：租约号（`BUF_DETACH` 时原样传回）。
+    pub out_lease: u64,
+}
+
+/// 受管导入请求（v1.1 扩展）：把一个已封好的 memfd 纳入配额与生命周期管理。
+///
+/// 导入不复制数据：页仍在用户自己的 memfd 里，用户照常用该 fd 做 `mmap`；
+/// 内核只负责"这块内存值多少额度、谁拥有、何时失效、作业在途时不许回收"。
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, bytemuck::NoUninit, bytemuck::AnyBitPattern)]
+pub struct EmbBufImport {
+    pub abi_version: u32,
+    pub struct_size: u32,
+    pub class: u32,
+    pub flags: u32,
+    /// 待导入 memfd 的 fd（同进程打开，且已加 `F_SEAL_SHRINK|F_SEAL_GROW`）。
+    pub fd: u32,
+    pub reserved: u32,
+    /// 受管长度（页对齐，不得大于文件实际长度）。
+    pub length: u64,
+    /// 写回：受管句柄。
+    pub out_handle: u64,
+}
+
 /// ioctl 命令分类（解码后的意图，设备层据此分发）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoctlCommand {
@@ -277,6 +316,12 @@ pub enum IoctlCommand {
     BufDestroy,
     /// 读入/写回 [`EmbBufStatus`]（lcr）。
     BufQuery,
+    /// 读入/写回 [`EmbBufAttach`]，登记作业在途租约（lcr，v1.1）。
+    BufAttach,
+    /// 租约号值参数：释放作业在途租约（lcr，v1.1）。
+    BufDetach,
+    /// 读入/写回 [`EmbBufImport`]，把 memfd 纳入受管（lcr，v1.1）。
+    BufImport,
     /// 读入 [`EmbAccSpec`]，写回 job id（xmj）。
     AccSubmit,
     /// job id 值参数：取消 job（xmj）。
@@ -306,6 +351,8 @@ impl IoctlCommand {
             Self::Register | Self::Update => core::mem::size_of::<EmbProfileV1>(),
             Self::SetAblation => core::mem::size_of::<u32>(),
             Self::BufCreate => core::mem::size_of::<EmbBufSpec>(),
+            Self::BufAttach => core::mem::size_of::<EmbBufAttach>(),
+            Self::BufImport => core::mem::size_of::<EmbBufImport>(),
             Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
             Self::AccSubmit => core::mem::size_of::<EmbAccSpec>(),
             Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
@@ -328,6 +375,9 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
         IOC_BUF_CREATE => Some(IoctlCommand::BufCreate),
         IOC_BUF_DESTROY => Some(IoctlCommand::BufDestroy),
         IOC_BUF_QUERY => Some(IoctlCommand::BufQuery),
+        IOC_BUF_ATTACH => Some(IoctlCommand::BufAttach),
+        IOC_BUF_DETACH => Some(IoctlCommand::BufDetach),
+        IOC_BUF_IMPORT => Some(IoctlCommand::BufImport),
         IOC_ACC_SUBMIT => Some(IoctlCommand::AccSubmit),
         IOC_ACC_CANCEL => Some(IoctlCommand::AccCancel),
         IOC_ACC_QUERY => Some(IoctlCommand::AccQuery),
@@ -379,6 +429,10 @@ pub enum AbiError {
     PermissionDenied,
     /// 准入拒绝：Σ C/T 超出利用率上限（回滚后报告）。
     AdmissionDenied,
+    /// 目标 fd 不是可用的 memfd（已关闭、非 memfd 或跨进程）。
+    ImportNotManaged,
+    /// memfd 缺少必需的 seal（`F_SEAL_SHRINK`/`F_SEAL_GROW`）。
+    SealsMissing { found: u32 },
     /// 上游EDF/CBS策略构造或调度器准入失败。
     SchedulerRejected,
     /// JOB_END 无对应的 JOB_BEGIN。
@@ -421,7 +475,7 @@ pub const fn check_arg(arg: usize, len: usize) -> Result<(), AbiError> {
 pub const fn check_ioctl_arg(cmd: IoctlCommand, arg: usize) -> Result<(), AbiError> {
     match cmd {
         // 值参数（非指针）：句柄 / job id，必须非 0。
-        IoctlCommand::BufDestroy | IoctlCommand::AccCancel => {
+        IoctlCommand::BufDestroy | IoctlCommand::BufDetach | IoctlCommand::AccCancel => {
             if arg == 0 {
                 return Err(AbiError::UnexpectedArgument);
             }
@@ -502,6 +556,14 @@ const _: () = {
     assert!(offset_of!(EmbAccSpec, out_job_id) == 32);
     assert!(size_of::<EmbAccStatus>() == 40);
     assert!(offset_of!(EmbAccStatus, finished_ns) == 32);
+
+    // v1.1 扩展（导入/租约）布局。
+    assert!(size_of::<EmbBufAttach>() == 16);
+    assert!(offset_of!(EmbBufAttach, out_lease) == 8);
+    assert!(size_of::<EmbBufImport>() == 40);
+    assert!(offset_of!(EmbBufImport, fd) == 16);
+    assert!(offset_of!(EmbBufImport, length) == 24);
+    assert!(offset_of!(EmbBufImport, out_handle) == 32);
 
     // 命令字不得重复、不得为 0（0 在部分驱动约定里表示无效命令）。
     assert!(IOC_GET_VERSION != 0 && IOC_GET_INFO != 0);

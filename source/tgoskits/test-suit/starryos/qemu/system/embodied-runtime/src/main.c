@@ -20,58 +20,12 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
-#define EMB_IOC_REGISTER 3u
-#define EMB_IOC_UNREGISTER 4u
-#define EMB_IOC_JOB_BEGIN 6u
-#define EMB_IOC_JOB_END 7u
-#define EMB_IOC_GET_MODE 8u
-#define EMB_IOC_BUF_CREATE 16u
-#define EMB_IOC_BUF_DESTROY 17u
-#define EMB_IOC_BUF_QUERY 18u
-
-#define EMB_ABI_VERSION 1u
-#define EMB_TASK_CLASS_HC 0u
-#define EMB_TASK_CLASS_SC 1u
-#define EMB_TASK_CLASS_AI 2u
-#define EMB_TASK_CLASS_BE 3u
-
-struct emb_profile_v1 {
-    uint32_t abi_version;
-    uint32_t struct_size;
-    uint32_t task_class;
-    uint32_t flags;
-    uint64_t runtime_lo_ns;
-    uint64_t runtime_hi_ns;
-    uint64_t deadline_ns;
-    uint64_t period_ns;
-    uint32_t cpu;
-    uint32_t reserved0;
-};
-
-/* 与 kernel abi.rs 的 EmbBufSpec(32B)/EmbBufStatus(48B) 对齐。 */
-struct emb_buf_spec {
-    uint32_t abi_version;
-    uint32_t struct_size;
-    uint32_t task_class;
-    uint32_t flags;
-    uint64_t size;
-    uint64_t out_handle;
-};
-
-struct emb_buf_status {
-    uint32_t abi_version;
-    uint32_t struct_size;
-    uint32_t class;
-    uint32_t flags;
-    uint64_t handle;
-    uint64_t size;
-    uint64_t quota_used;
-    uint64_t quota_limit;
-};
+#include "libembodied.h"
 
 static uint64_t now_ns(void)
 {
@@ -93,10 +47,10 @@ static int fd_dev = -1;
 static const char *class_name(uint32_t cls)
 {
     switch (cls) {
-    case EMB_TASK_CLASS_HC: return "HC";
-    case EMB_TASK_CLASS_SC: return "SC";
-    case EMB_TASK_CLASS_AI: return "AI";
-    case EMB_TASK_CLASS_BE: return "BE";
+    case EMB_CLASS_HC: return "HC";
+    case EMB_CLASS_SC: return "SC";
+    case EMB_CLASS_AI: return "AI";
+    case EMB_CLASS_BE: return "BE";
     default: return "NA";
     }
 }
@@ -303,7 +257,7 @@ static int buffer_case(void)
     uint64_t limit = 0;
     size_t size = (size_t)BUFFER_CASE_SIZE;
 
-    if (buf_create(EMB_TASK_CLASS_HC, BUFFER_KEEP_SIZE, &keep) != 0) {
+    if (buf_create(EMB_CLASS_HC, BUFFER_KEEP_SIZE, &keep) != 0) {
         printf("BUFFER_CREATE_FAILED tag=keep errno=%d\n", errno);
         return 1;
     }
@@ -315,7 +269,7 @@ static int buffer_case(void)
     printf("BUFFER_ACCOUNTING_BASE used=%llu limit=%llu\n",
            (unsigned long long)used, (unsigned long long)limit);
 
-    if (buf_create(EMB_TASK_CLASS_HC, BUFFER_CASE_SIZE, &mapped) != 0) {
+    if (buf_create(EMB_CLASS_HC, BUFFER_CASE_SIZE, &mapped) != 0) {
         printf("BUFFER_CREATE_FAILED tag=mapped errno=%d\n", errno);
         return 1;
     }
@@ -422,7 +376,7 @@ static int buffer_case(void)
     printf("BUFFER_STALE_HANDLE_REJECTED errno=%d\n", errno);
 
     uint64_t big = 0;
-    if (buf_create(EMB_TASK_CLASS_HC, limit, &big) == 0) {
+    if (buf_create(EMB_CLASS_HC, limit, &big) == 0) {
         (void)ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)big);
         printf("BUFFER_QUOTA_NOT_ENFORCED size=%llu\n",
                (unsigned long long)limit);
@@ -449,7 +403,7 @@ static int buffer_negative_case(void)
     struct emb_buf_status status;
     int rc;
 
-    if (buf_create(EMB_TASK_CLASS_SC, BUFFER_KEEP_SIZE, &probe) != 0) {
+    if (buf_create(EMB_CLASS_SC, BUFFER_KEEP_SIZE, &probe) != 0) {
         printf("BUFFER_NEG_SETUP_FAILED errno=%d\n", errno);
         return 1;
     }
@@ -473,7 +427,7 @@ static int buffer_negative_case(void)
     printf("BUFFER_NEG_CLASS rejected errno=%d\n", errno);
 
     /* 2) size=0：EINVAL。 */
-    spec.task_class = EMB_TASK_CLASS_SC;
+    spec.task_class = EMB_CLASS_SC;
     spec.size = 0;
     rc = ioctl(fd_dev, EMB_IOC_BUF_CREATE, &spec);
     if (rc != -1 || errno != EINVAL) {
@@ -543,7 +497,7 @@ static int buffer_negative_case(void)
 
     /* 7) 账本回到销毁后的水位；同尺寸重建应恰好回到 before（槽位复用不收额外费）。 */
     uint64_t reused = 0;
-    if (buf_create(EMB_TASK_CLASS_SC, BUFFER_KEEP_SIZE, &reused) != 0) {
+    if (buf_create(EMB_CLASS_SC, BUFFER_KEEP_SIZE, &reused) != 0) {
         printf("BUFFER_NEG_REUSE_FAILED errno=%d\n", errno);
         return 1;
     }
@@ -567,7 +521,7 @@ static int exit_reclaim_case(void)
     uint64_t used = 0;
     uint64_t limit = 0;
 
-    if (buf_create(EMB_TASK_CLASS_HC, BUFFER_KEEP_SIZE, &scratch) != 0) {
+    if (buf_create(EMB_CLASS_HC, BUFFER_KEEP_SIZE, &scratch) != 0) {
         printf("BUFFER_CREATE_FAILED tag=scratch errno=%d\n", errno);
         return 1;
     }
@@ -584,7 +538,7 @@ static int exit_reclaim_case(void)
     }
     if (pid == 0) {
         uint64_t handle = 0;
-        if (buf_create(EMB_TASK_CLASS_HC, BUFFER_CHILD_SIZE, &handle) != 0)
+        if (buf_create(EMB_CLASS_HC, BUFFER_CHILD_SIZE, &handle) != 0)
             _exit(2);
         /* 故意不 destroy：验证线程退出时的回收路径。 */
         _exit(0);
@@ -620,6 +574,193 @@ static int exit_reclaim_case(void)
     return 0;
 }
 
+/* P1 扩展：版本协商、受管导入（memfd + seal）、作业租约持有期保护。
+ *
+ * 与 buffer_case 的区别：buffer_case 测的是内核分配页的对象；这里测的是
+ * "数据页还在用户 memfd 里、内核只登记配额与生命周期"的那条路径，以及
+ * 一个作业正在读这块数据时不能回收对象的那条引用链。 */
+static int make_sealed_memfd(uint64_t size, int seals)
+{
+    int fd = (int)syscall(SYS_memfd_create, "lcr-p1-import", (unsigned)MFD_ALLOW_SEALING);
+    if (fd < 0)
+        return -1;
+    if (ftruncate(fd, (off_t)size) != 0) {
+        close(fd);
+        return -1;
+    }
+    if (seals != 0 && fcntl(fd, F_ADD_SEALS, seals) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static int p1_extension_case(void)
+{
+    uint32_t kernel_version = 0;
+    struct emb_buf_status status;
+    uint64_t probe = 0;
+    uint64_t imported = 0;
+    uint64_t again = 0;
+    uint64_t lease = 0;
+    int error = 0;
+
+    if (fd_dev < 0) {
+        printf("P1_EXT_DEVICE_MISSING\n");
+        return 1;
+    }
+    if (emb_open() != 0) {
+        printf("P1_EXT_OPEN_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_negotiate(&kernel_version) != 0) {
+        printf("EMB_NEGOTIATE_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    printf("EMB_NEGOTIATE kernel=%u guest=%u ok=1\n", (unsigned)kernel_version,
+           (unsigned)EMB_ABI_VERSION);
+
+    /* 基线水位：先建一个 SC 小对象，查询它所属类别的配额用量。 */
+    if (emb_buf_create(EMB_CLASS_SC, BUFFER_KEEP_SIZE, &probe) != 0) {
+        printf("P1_EXT_PROBE_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_buf_query(probe, &status) != 0) {
+        printf("P1_EXT_PROBE_QUERY_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    uint64_t base = status.quota_used;
+    uint64_t limit = status.quota_limit;
+
+    /* 1) 正常导入：16384 字节、已锁 SHINK/GROW seal 的 memfd。 */
+    int mfd = make_sealed_memfd(16384, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (mfd < 0) {
+        printf("P1_EXT_MEMFD_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_buf_import(mfd, EMB_CLASS_SC, 16384, &imported) != 0) {
+        printf("BUFFER_IMPORT_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_buf_query(imported, &status) != 0) {
+        printf("BUFFER_IMPORT_QUERY_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    printf("BUFFER_IMPORT_OK class=%s size=%llu used=%llu limit=%llu\n",
+           emb_task_class_name(status.class), (unsigned long long)status.size,
+           (unsigned long long)status.quota_used, (unsigned long long)status.quota_limit);
+    if (status.size != 16384 || status.quota_used != base + 16384) {
+        printf("BUFFER_IMPORT_ACCOUNTING_MISMATCH size=%llu used=%llu base=%llu\n",
+               (unsigned long long)status.size, (unsigned long long)status.quota_used,
+               (unsigned long long)base);
+        return 1;
+    }
+
+    /* 2) 导入对象没有内核页：映射必须被拒（数据页在用户 memfd 里）。 */
+    void *mapped = mmap(NULL, 16384, PROT_READ | PROT_WRITE, MAP_SHARED, emb_fd(),
+                        (off_t)(imported << 12));
+    if (mapped != MAP_FAILED) {
+        (void)munmap(mapped, 16384);
+        printf("BUFFER_IMPORT_MMAP_ACCEPTED\n");
+        return 1;
+    }
+    error = errno;
+    printf("BUFFER_IMPORT_MMAP_REJECTED errno=%s\n", emb_errno_name(error));
+
+    /* 3) 作业租约：作业在读数据期间，销毁只摘台账、不回收。 */
+    if (emb_buf_attach(imported, &lease) != 0) {
+        printf("BUFFER_IMPORT_ATTACH_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    printf("BUFFER_IMPORT_LEASE_ACQUIRED lease=%llu\n", (unsigned long long)lease);
+    if (emb_buf_destroy(imported) != 0) {
+        printf("BUFFER_IMPORT_DESTROY_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_buf_attach(imported, &again) == 0) {
+        printf("BUFFER_IMPORT_ATTACH_CLOSED_ACCEPTED\n");
+        return 1;
+    }
+    error = errno;
+    printf("BUFFER_IMPORT_ATTACH_CLOSED errno=%s\n", emb_errno_name(error));
+    if (emb_buf_query(imported, &status) == 0) {
+        printf("BUFFER_IMPORT_QUERY_CLOSED_ACCEPTED\n");
+        return 1;
+    }
+    error = errno;
+    printf("BUFFER_IMPORT_QUERY_CLOSED errno=%s\n", emb_errno_name(error));
+
+    uint64_t closing_bytes = 0;
+    if (counter_value("buffer_closing_bytes", &closing_bytes) != 0 ||
+        closing_bytes < 16384) {
+        printf("BUFFER_IMPORT_LEASE_NOT_ACCOUNTED closing_bytes=%llu\n",
+               (unsigned long long)closing_bytes);
+        return 1;
+    }
+    printf("BUFFER_IMPORT_LEASE_HELD closing_bytes=%llu\n",
+           (unsigned long long)closing_bytes);
+
+    if (emb_buf_detach(lease) != 0) {
+        printf("BUFFER_IMPORT_DETACH_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_buf_detach(lease) == 0) {
+        printf("BUFFER_IMPORT_DOUBLE_DETACH_ACCEPTED\n");
+        return 1;
+    }
+    error = errno;
+    printf("BUFFER_IMPORT_DOUBLE_DETACH errno=%s\n", emb_errno_name(error));
+    printf("BUFFER_IMPORT_LEASE_RELEASED\n");
+
+    /* 4) 负向：缺 seal、坏 fd、超额。三者都不得改动账本。 */
+    int unsealed = make_sealed_memfd(BUFFER_KEEP_SIZE, 0);
+    if (unsealed < 0) {
+        printf("P1_EXT_UNSEALED_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    if (emb_buf_import(unsealed, EMB_CLASS_SC, BUFFER_KEEP_SIZE, &again) == 0) {
+        printf("BUFFER_IMPORT_SEAL_ACCEPTED\n");
+        return 1;
+    }
+    error = errno;
+    printf("BUFFER_IMPORT_SEAL_MISSING errno=%s(%d)\n", emb_errno_name(error), error);
+
+    if (emb_buf_import(9999, EMB_CLASS_SC, BUFFER_KEEP_SIZE, &again) == 0) {
+        printf("BUFFER_IMPORT_BADFD_ACCEPTED\n");
+        return 1;
+    }
+    error = errno;
+    printf("BUFFER_IMPORT_BAD_FD errno=%s(%d)\n", emb_errno_name(error), error);
+
+    int big = make_sealed_memfd(limit, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (big >= 0) {
+        if (emb_buf_import(big, EMB_CLASS_SC, limit, &again) == 0) {
+            printf("BUFFER_IMPORT_QUOTA_ACCEPTED\n");
+            return 1;
+        }
+        error = errno;
+        printf("BUFFER_IMPORT_QUOTA errno=%s size=%llu\n", emb_errno_name(error),
+               (unsigned long long)limit);
+        close(big);
+    }
+
+    /* 5) 账本必须回到导入前的水位。 */
+    if (emb_buf_query(probe, &status) != 0 || status.quota_used != base) {
+        printf("BUFFER_IMPORT_LEDGER_DIRTY used=%llu expected=%llu\n",
+               (unsigned long long)status.quota_used, (unsigned long long)base);
+        return 1;
+    }
+    printf("BUFFER_IMPORT_LEDGER_STABLE used=%llu\n", (unsigned long long)status.quota_used);
+
+    close(unsealed);
+    close(mfd);
+    if (emb_buf_destroy(probe) != 0) {
+        printf("P1_EXT_PROBE_DESTROY_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+    return 0;
+}
+
 static int suite(void)
 {
     printf("RUNTIME_SUITE_BEGIN euid=%u\n", (unsigned)geteuid());
@@ -633,17 +774,17 @@ static int suite(void)
         return 1;
     }
     /* 预算内：HC 画像 hi=4ms，工作 2ms，模式应停在 LO。 */
-    if (managed_case("controller-lo", EMB_TASK_CLASS_HC, 2000000ull, 4000000ull,
+    if (managed_case("controller-lo", EMB_CLASS_HC, 2000000ull, 4000000ull,
                      20, 2, 10, 0) != 0)
         return 1;
     /* 过载：hi=1ms 但每 job 实际 ~2ms，模式应升到 HI。 */
-    if (managed_case("controller-hi", EMB_TASK_CLASS_HC, 500000ull, 1000000ull,
+    if (managed_case("controller-hi", EMB_CLASS_HC, 500000ull, 1000000ull,
                      20, 2, 5, 1) != 0)
         return 1;
     /* 另一个类别：BE 画像只占 lo 预算，验证多类共存与两级恢复。
      * 上一步把全局模式推到 HI；连续 4 个好 job 进 RECOVERING，再 4 个回 LO。
      * 因此这里跑 10 个周期，结束时应回到 LO。 */
-    if (managed_case("background-be", EMB_TASK_CLASS_BE, 8000000ull, 12000000ull,
+    if (managed_case("background-be", EMB_CLASS_BE, 8000000ull, 12000000ull,
                      50, 8, 10, 0) != 0)
         return 1;
     /* 受管缓冲数据面：分配/映射/写读/延迟回收/代际失效/配额拒绝。 */
@@ -654,6 +795,9 @@ static int suite(void)
         return 1;
     /* 线程退出回收：子进程建对象后退出，配额必须回到原值。 */
     if (exit_reclaim_case() != 0)
+        return 1;
+    /* P1 扩展：版本协商 / 受管导入（memfd+seal）/ 作业租约。 */
+    if (p1_extension_case() != 0)
         return 1;
     dump_counters();
     printf("RUNTIME_SUITE_PASSED\n");
@@ -685,25 +829,25 @@ int main(int argc, char **argv)
     }
 
     if (strcmp(mode, "sensor") == 0) {
-        if (managed && register_profile(EMB_TASK_CLASS_SC, 5000000ull, 8000000ull,
+        if (managed && register_profile(EMB_CLASS_SC, 5000000ull, 8000000ull,
                                         15000000ull, 20000000ull) != 0)
             return 1;
         if (run_periodic("sensor", 20, 15, 5, 20, managed) != 0)
             return 1;
     } else if (strcmp(mode, "controller") == 0) {
-        if (managed && register_profile(EMB_TASK_CLASS_HC, 2000000ull, 4000000ull,
+        if (managed && register_profile(EMB_CLASS_HC, 2000000ull, 4000000ull,
                                         10000000ull, 20000000ull) != 0)
             return 1;
         if (run_periodic("controller", 20, 10, 2, 20, managed) != 0)
             return 1;
     } else if (strcmp(mode, "background") == 0) {
-        if (managed && register_profile(EMB_TASK_CLASS_BE, 8000000ull, 12000000ull,
+        if (managed && register_profile(EMB_CLASS_BE, 8000000ull, 12000000ull,
                                         50000000ull, 100000000ull) != 0)
             return 1;
         if (run_periodic("background", 100, 50, 8, 10, managed) != 0)
             return 1;
     } else { /* burst：推理输入突发 */
-        if (managed && register_profile(EMB_TASK_CLASS_AI, 1000000ull, 2000000ull,
+        if (managed && register_profile(EMB_CLASS_AI, 1000000ull, 2000000ull,
                                         5000000ull, 10000000ull) != 0)
             return 1;
         for (int i = 0; i < 10; i++) {

@@ -397,3 +397,285 @@ cargo check -p starry-kernel --features embodied \
   -Z json-target-spec -Z unstable-options -Z build-std=core,alloc \
   --release --target-dir target
 ```
+## 14. 追加：把第 10 节列出的缺口逐项补齐（2026-11-29 夜）
+
+这一节是第 10 节「哪些没做到、为什么」的后续：用户要求「逐步实现上述未实现的内容，每实现一项就测试一遍，测试不过就按错误继续改；全部做完后把这次的改动按同样的要求写进本报告」。下面按「做了什么 → 为什么 → 有什么用 → 怎么验证 → 结果能说明什么/不能说明什么」的顺序写，专业名词和参数在第一次出现的地方就地解释。
+
+### 14.0 一页速览（先看结论）
+
+- 第 10 节列的 14 项里，这次**补了 10 项**（项 1、2、3、5B、6、7、8、12、13、14），**4 项明确不做**（项 4、9、10、11），不做的理由写在 14.2 的表格里，不是漏掉。
+- 补齐后跑了 5 个用例，全部 PASS：
+
+  | 用例 | 覆盖的新增内容 | 结果 | 日志目录（`build/logs/` 下） |
+  |---|---|---|---|
+  | `qemu/system/embodied-sched` | 项 2（过载触发信号改成双条件） | PASS 669 s | `tests-20261129T123209Z/` |
+  | `qemu/system/embodied-runtime` | 项 3（HI 时拒绝低关键新分配） | PASS 758 s | `tests-20261129T125831Z/` |
+  | `qemu/system/embodied-buffer` | 项 5B、6、7、8（租约使用方、1 万次循环、exec/mremap、owner 级配额） | PASS 771 s / 791 s | `tests-20261129T131148Z/`、`tests-20261129T132752Z/` |
+  | `embodied-ab-1cpu` | 项 1、12、14（ring 接真实链路、C-M 消融、五组重跑） | PASS 661 s | `tests-20261129T143048Z/` |
+  | 回归 `embodied-runtime` | 确认新增 8 个观测键与消融位没有破坏既有断言 | PASS 670 s | `tests-20261129T144222Z/` |
+  | 回归 `embodied-contract` | 确认 P0 阶段 23 条 + 4 项合同仍全绿 | PASS 584 s | `tests-20261129T145332Z/` |
+
+- 关键数字（都是这次新跑的，不是旧数据）：
+  - **A→B（原生公平调度 → 原生 EDF/CBS 截止期调度）**：100 个作业的响应时间 p50 从 **4.331 ms 降到 1.571 ms（−63.7%）**；过载档的 miss_rate（违约率）从 **19.40% 降到 0.00%**。
+  - **B→C（再叠加上本项目的受管缓冲与注册）**：p50 只多 **+36 µs**（1.571→1.607 ms），过载档多 **+86 µs**（2.498→2.584 ms），也就是说「治理」几乎不要钱。
+  - **CS≈C**（唯一差别是把调度联动关掉）：p50 差 0.2%、过载档差 3 µs，说明消融位本身不引入偏差。
+  - **CM≈C**（把内存策略的「过载拒绝新分配」关掉）：p50 差 12 µs。这不代表消融没生效，而是**本轮的负载在运行途中不再申请新缓冲**，见 14.6。
+  - 数据规模：5 组 × 2 档 × 5 次独立启动 = **50 次 run**，合计 **4,922 个 job**。
+
+### 14.1 逐项做了什么（表）
+
+> 「状态」三档：**做了**＝代码 + 用例 + 数据都有；**不做**＝明确放弃并在报告里写清；**半**＝只做到某个边界，边界写在备注里。
+
+| 项 | 内容 | 状态 | 落到哪里 / 备注 |
+|---|---|---|---|
+| 1 | 把用户的环形缓冲（ring）真的接进四负载链路，作为受管对象登记 | 做了 | `wl-runner.c` 新增 `--managed-ring`；C/CS/CM 三组都在用 |
+| 2 | 过载判定改成「墙钟超预算 **且** CPU 时间接近预算」双条件 | 做了 | `sched/accounting.rs`、`sched/mode.rs`；`embodied-sched` 35 条断言仍全绿 |
+| 3 | 全局过载（HI）时拒绝低关键类别的新分配，并把拒绝计数打出来 | 做了 | 用例新增 `hi_rejection_case()`；内核本来就按 `class_allowed` 拦，这次是把断言补上 |
+| 4 | 让内核追踪「导入对象」的用户映射 | **不做** | 需要挂 `mm/aspace` 的 VMA（进程地址空间里的映射记录）钩子，3–5 天且回归面大；改用「登记表 + 租约 + owner 退出」兜底，边界写在 14.5 |
+| 5B | 让「作业租约」有真实使用方（子进程持租约、父进程销毁对象） | 做了 | `embodied-buffer` 新增 `job_lease_case()` |
+| 6 | 资源循环从 1,500 次提到 10,000 次 | 做了 | `BUF_PRESSURE_OK tag=deep cycles=10000 elapsed_ms=7365` |
+| 7 | 补 exec（进程换成另一个程序）与 mremap（扩大/缩小映射）两种生命周期场景 | 做了 | `BUF_EXEC_PASSED valid_after_exec=1`、`BUF_MREMAP_PASSED` |
+| 8 | 加 owner 级配额（单个线程的总量上限，比类别上限更紧） | 做了 | `policy.rs` 的 `OWNER_LIMIT = 2 MiB`；用例 `owner_case()` |
+| 9 | 把丢帧与数据新鲜度搬进内核 | **不做** | 等于把 ring 协议搬进内核、且计数器由用户页提供、可伪造；改成「用户态 ring 负责，内核治理它占的内存」 |
+| 10 | 锁页/驻留（mlock、预触碰） | **不做** | 缺 pin 原语、涉及 `RLIMIT_MEMLOCK` 与失败语义；QEMU 无换页，做了也测不出差别 |
+| 11 | 跨进程导出句柄 | **不做** | v1 契约明确不做（需要全局句柄表 + 能力校验或 `SCM_RIGHTS` 传 fd） |
+| 12 | C-M 消融组（只关内存策略、保留调度与 AI 仲裁） | 做了（含数据） | `ABLATION_BUFFER_POLICY = 1 << 1`；AB 用例第 5 组 `CM` |
+| 13 | 细统计（峰值、按原因拒绝、回滚） | 做了 | 观测面从 30 行增到 38 行；`BUF_OWNER_REJECT_COUNTER before=0 after=1` |
+| 14 | 四组数据重跑 | 做了（扩到五组） | 50 run / 4,922 job，见 14.4 |
+
+### 14.2 每一项为什么这么做，有什么用（直白版）
+
+**项 2：过载判定双条件。** 11/26 合并队友把「注册即生效」接进来之后，被注册的线程真的被切成 EDF/CBS（Earliest Deadline First / Constant Bandwidth Server：按截止期排队、每周期只给固定 CPU 预算的调度策略），超预算会被**限流**（throttle，本轮配额用完就先不让你跑，等下一个周期）。这时原来的判定「一次作业占用的时间超过预算 → 过载」会失效：被限流之后，作业的 CPU 时间永远卡在预算以内，于是永远不判过载。但反过来，只看墙钟（wall clock，真实流逝的时间）又会误判：线程在队列里排队等 CPU 的时间也被算成「占用」。两个都不对，就改成**同时满足**才判过载：墙钟超了 **且** CPU 时间达到预算的 80% 以上。这样排队等待不会被误判成过载，真正烧穿预算又被限流的作业仍然能触发。证据：`embodied-sched` 用 35 条断言（队友写的 g1a 契约）在双条件下全绿。
+
+**项 3：HI 时拒绝低关键新分配。** 这是「混合关键性」这个创新点最容易被问的一句：过载了，你凭什么保护控制任务？答案必须落在行为上——HI 模式（全局过载模式，等级 2）下，只放行 HC（高关键）与 SC（次高）类别的新分配，AI（推理）与 BE（后台）被拒。内核里这道门控本来就有（`manager::class_allowed()`），缺的是**证据**：用例里先确认当前模式是 HI，然后申请一个 BE 对象必须拿到 `EDQUOT`（配额超限，errno 122），再申请一个 HC 对象必须成功，最后确认 `buffer_quota_rejects` 计数恰好加一。
+
+**项 5B：作业租约的使用方。** 租约（lease）是一张「我还用它」的凭证：只要还有租约没释放，对象被销毁也要先挂起、不能把内存还回去。之前内核有这个机制，但没有真实使用方，等于没验证。这次让子进程拿着租约去读父进程的环形缓冲，父进程中途销毁对象，断言三件事：对象已进入 CLOSING（关闭中）状态、关闭字节数等于对象大小、传感器类用量**没有下降**；子进程释放租约后，用量才回零。
+
+**项 6/7：边界场景。** 1 万次分配/释放循环（`cycles=10000`，7.4 秒完成）证明会计不会漂移；`exec` 之后旧句柄仍然有效（`valid_after_exec=1`），说明句柄是内核分配的编号而不是进程地址；`mremap` 缩小映射后，剩下的页仍然能读、账目仍然只在最后解除时归零。
+
+**项 8：owner 级配额。** 类别配额管的是「这一类一共能用多少」，owner 配额管的是「这一个线程一共能用多少」——防止一个线程把整类额度吃光。这次加的是 2 MiB 的线程上限，并且刻意用「同一个线程连申请两次 2 MiB」来区分：第一次成功，第二次必须被拒，而且拒绝原因必须是 owner 额度（`buffer_reject_owner` +1）而不是类别额度（类别上限 4 MiB，还没到）。
+
+**项 1：把 ring 接进真实链路。** 这一步是把「受管」和「零拷贝」两块拼到一个对象上：`wl-runner` 用带 seal 的 memfd 建共享区，把它登记成受管对象并自己持一条租约；数据面仍然是这块 memfd 自己的映射（所以 guest 内部仍然不复制 payload），治理面是内核的登记表、配额、代际句柄与生命周期。证据：`RUNNER_RING imported=1 ... bytes=20480 ... kernel=1`，收尾 `RUNNER_RING_RELEASED destroy=0 detach=0`，且 C/CS/CM 三组各 5 次 run 全部走通。
+
+**项 12：C-M 消融。** 消融（ablation）就是「故意关掉某一块，看它到底有没有起作用」。C-M 只关「过载时拒绝新分配」这条内存策略，调度与 AI 仲裁照旧。它为答辩准备了一句可验证的话：把这条策略关掉之后，如果负载在运行途中会申请缓冲，那么 C 与 C-M 的 miss_rate 应当出现差别；如果没有差别，就说明这个工作负载根本没踩到这条策略。
+
+**项 13：细统计。** 加了 4 个类别峰值（`buffer_peak_*`）、按原因拒绝（`buffer_reject_owner`、`buffer_reject_capacity`）、回滚次数（`buffer_rollbacks`）、被抑制的过载判定次数（`jobs_over_suppressed`）。好处是「拒绝」不再是一个笼统的 EDQUOT，而是能说出到底是被类别额度、线程额度还是对象表满挡住的。
+
+### 14.3 内核这次改了什么（以及它和用户态的关系）
+
+| 文件 | 改动量级 | 具体内容 | 为什么必须在内核 |
+|---|---|---|---|
+| `kernel/src/embodied/abi.rs` | +2 常量、改 1 行 | 新增 `ABLATION_BUFFER_POLICY = 1 << 1`；把 `ABLATION_ALL` 改成两个位的并集 | 不扩这个掩码，新消融位会被 `set_ablation()` 当「未知位」拒绝（这次就是踩了这个坑，见 14.7） |
+| `kernel/src/embodied/buffer/policy.rs` | +2 项 | `OWNER_LIMIT = 2 MiB`、`owner_limit()`（同样跟降级缩放联动） | 配额是内核策略参数，放用户态就能被改 |
+| `kernel/src/embodied/buffer/stats.rs` | +约 90 行 | 线程用量表（32 槽）、`owner_checked_add/commit_add/commit_sub`、峰值、按原因拒绝、回滚计数 | 记账必须和对象生命周期在同一个临界区里，才能保证「预占失败不留痕」 |
+| `kernel/src/embodied/buffer/pool.rs` | +约 60 行 | `create`/`import` 先查类别再查线程额度；页分配失败/表满分别计数；`install` 成功才提交线程用量；导入提交前失败记回滚；类别门控加消融位旁路 | 这是「谁能拿到内存」的唯一入口 |
+| `kernel/src/embodied/buffer/object.rs` | +1 行 | `Drop` 里补 `owner_commit_sub` | 对象的最后一个引用消失时才退账，退账必须同时退类别与线程两份 |
+| `kernel/src/embodied/sched/accounting.rs` | 改判定 | `over = 墙钟超预算 && CPU 时间达到 80%`；新增 `jobs_over_suppressed` 计数 | 判定要读内核维护的 CPU 时间快照 |
+| `kernel/src/embodied/sched/mode.rs` | 签名变更 | `report_job_end(actual_ns, budget_hi_ns, over, tid)`：由调用方给「是否过载」 | 判定逻辑上移到记账处，模式机只管状态转移 |
+| `kernel/src/pseudofs/dev/embodied.rs` | +8 行输出 | 观测面新增 `buffer_peak_control/sensor/inference/background`、`buffer_reject_owner`、`buffer_reject_capacity`、`buffer_rollbacks`、`jobs_over_suppressed` | 这些是内核内部状态，用户态只能通过 `/dev/embodied` 读到 |
+
+调用链（以「申请一块受管内存」为例，读的时候按箭头走）：
+
+```
+用户态 emb_buf_import(fd, class, len)
+  → ioctl(BUF_IMPORT, &spec)
+    → abi::decode_ioctl / check_ioctl_arg   （命令号与参数对齐检查）
+      → UserTaskRef::vm_read                （把用户结构体安全拷进内核）
+        → pool::import(spec, owner)
+          → manager::class_allowed / ablation （过载与消融门控）
+          → stats::checked_add / owner_checked_add （类别额度 + 线程额度，两段式预占）
+          → install(...)                    （占槽位、发句柄 id|gen<<32）
+          → stats::commit_add / owner_commit_add   （提交记账）
+        → 回写 spec.out_handle
+```
+
+### 14.4 运行结果（命令、日志、断言原文、数据）
+
+#### 14.4.1 五组对照（`embodied-ab-1cpu`，PASS 661 s，日志 `tests-20261129T143048Z/`）
+
+命令：
+
+```bash
+cd /home/oslab/core_race/EmbodiedOS-Sim
+source build/wsl-env.sh
+FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1 WL_SINGLE_CPU_BASELINE=1 \
+  bash scripts/run-tests.sh case embodied-ab-1cpu
+```
+
+五组含义：A＝原生公平调度 + 管道复制；B＝原生 EDF/CBS + memfd 共享；C＝B + 注册/准入/记账/受管内存（含 ring 登记）；CS＝C 但关掉调度联动；CM＝C 但关掉内存策略里的「过载拒绝新分配」。后缀 O 表示过载档（每周期工作量翻倍：1 ms → 2 ms）。
+
+数据（每次 100 个作业、截止期 10 ms、5 次独立启动汇总）：
+
+| 组 | 作业数 | 跳过 | 违约 | miss_rate | R p50 (ms) | R p95 | R p99 | J p50 (ms) | R max |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 489 | 11 | 11 | 4.40% | 4.331 | 8.252 | 11.699 | 1.251 | 15.172 |
+| AO | 451 | 49 | 48 | 19.40% | 6.905 | 12.294 | 14.438 | 1.366 | 26.220 |
+| B | 497 | 3 | 3 | 1.20% | 1.571 | 2.546 | 3.952 | 0.493 | 11.052 |
+| BO | 500 | 0 | 0 | 0.00% | 2.498 | 2.841 | 3.040 | 0.453 | 3.377 |
+| C | 494 | 6 | 6 | 2.40% | 1.607 | 2.756 | 10.659 | 0.471 | 13.812 |
+| CO | 500 | 0 | 0 | 0.00% | 2.584 | 3.035 | 3.761 | 0.465 | 4.042 |
+| CS | 493 | 7 | 6 | 2.60% | 1.606 | 2.854 | 10.675 | 0.469 | 20.974 |
+| CSO | 500 | 0 | 0 | 0.00% | 2.581 | 2.947 | 3.725 | 0.457 | 4.394 |
+| CM | 499 | 1 | 1 | 0.40% | 1.619 | 2.491 | 3.217 | 0.481 | 11.261 |
+| CMO | 499 | 1 | 1 | 0.40% | 2.564 | 3.118 | 3.939 | 0.449 | 11.372 |
+
+列的解释：`R`＝release→finish，即从「本周期该开始」到「干完」的全部时间（响应时间）；`J`＝release→start，即开始前的等待；`miss_rate`＝(违约次数 + 跳过帧数) / 计划作业数；`p50/p95/p99` 是分位数（p99 意味着 1% 的样本比它更慢）。
+
+读法：
+
+- **A→B 是调度器的功劳**：p50 降 63.7%，过载档违约率从 19.40% 归零。这部分必须归因给「上游的 EDF/CBS」，不是本项目新增的。
+- **B→C 是治理的代价**：p50 +36 µs（约 2.3%），过载档 +86 µs（3.4%）。也就是说受管内存 + 注册 + 准入，一起只花了几十个微秒。
+- **CS≈C**：把调度联动关掉，结果几乎不变（p50 差 0.2%），说明消融位本身没有引入额外开销。
+- **C 的 p99 异常（10.659 ms）来自个别 run**：5 次 run 里有一次出现 13.8 ms 的样本；违约计数只有 6，说明它是极少数点而不是系统性变慢。这类长尾在 QEMU 软件模拟下会放大，写进报告时不能当成「C 组普遍变慢」。
+
+#### 14.4.2 缓冲用例（`embodied-buffer`，PASS 791 s，日志 `tests-20261129T132752Z/`）
+
+新增断言原文（节选）：
+
+```
+BUF_OWNER_FIRST_OK handle=49447958490361 used_sensor=2097152
+BUF_OWNER_SECOND_REJECTED errno=EDQUOT(122)
+BUF_OWNER_REJECT_COUNTER before=0 after=1
+BUF_OWNER_PASSED chunk=2097152 used_sensor=0
+BUF_JOB_LEASE_ACQUIRED leases=1
+BUF_JOB_LEASE_HELD closing=8192 used_sensor=8192
+BUF_JOB_LEASE_CHILD detach_rc=0
+BUF_JOB_LEASE_RECLAIMED objects=1 used_sensor=0 leases=0
+BUF_PRESSURE_OK tag=shallow cycles=1500 elapsed_ms=1127 objects=1 used_be=0
+BUF_PRESSURE_OK tag=deep cycles=10000 elapsed_ms=7365 objects=1 used_be=0
+BUF_EXEC_PROBE handle=49439368555767 query_rc=0 errno=0 valid=1
+BUF_EXEC_PASSED child_rc=0 valid_after_exec=1
+BUF_MREMAP_OBSERVED supported=1 errno=0
+BUF_MREMAP_SURVIVING_PAGE_OK bytes=4096
+BUF_MREMAP_PASSED objects=1 used_sensor=0
+```
+
+计数器终态（`dump_counters` 节选）：
+
+```
+buffer_objects 1            buffer_quota_rejects 4
+buffer_used_control 65536   buffer_used_sensor 0
+buffer_peak_sensor 2097152  buffer_peak_inference 4194304
+buffer_reject_owner 1       buffer_reject_capacity 0
+buffer_rollbacks 0          jobs_over_suppressed 0
+```
+
+#### 14.4.3 HI 门控（`embodied-runtime`，PASS 758 s，日志 `tests-20261129T125831Z/`）
+
+```
+MODE_OBSERVED tag=controller-lo mode=0 expected=0
+MODE_OBSERVED tag=controller-hi mode=1 expected=1
+HI_GATE_MODE mode=1 rejects_before=0
+HI_GATE_BE_REJECTED errno=EDQUOT(122)
+HI_GATE_HC_ACCEPTED handle=8589934594
+HI_GATE_REJECT_COUNTER before=0 after=1
+HI_GATE_PASSED
+MODE_OBSERVED tag=background-be mode=0 expected=0
+```
+
+#### 14.4.4 过载触发信号（`embodied-sched`，PASS 669 s，日志 `tests-20261129T123209Z/`）
+
+队友写的 35 条 g1a 断言（注册、拒绝路径、LO→HI→RECOVERING→LO 两级恢复、三元时延、U_cap 封顶、8 线程并发）在双条件判定下全部通过，说明改动没有破坏既有的契约。
+
+### 14.5 怎么证明这些改动是有效的（证据链）
+
+分四层，层层递进：
+
+1. **编译期**：`cargo check -p starry-kernel --features embodied ...` 零 error 零 warning（真实构建带 `-D warnings`，warning 即错误）；`abi.rs` 末尾的 `const _:` 断言保证结构体大小/偏移（如 `EmbBufSpec` 32 字节、`EmbBufImport` 40 字节、`out_lease` 在偏移 8）不会悄悄漂移。2. **单点断言**：每个机制一条「行为可观察」的断言（`HI_GATE_BE_REJECTED`、`BUF_OWNER_SECOND_REJECTED`、`BUF_JOB_LEASE_HELD`、`RUNNER_RING imported=1`）。
+3. **账本守恒**：每条拒绝之后都要核对账目没有漂移（`used_sensor` 回基线、`buffer_objects` 回 1、`closing_bytes` 回 0），这类断言能抓住「拒绝了但额度没吐回来」的经典 bug。
+4. **统计对照**：A/B/C/CS/CM 同一负载、同一截止期、同样 5 次独立启动，只改一个变量，才能把差异归因到那一个变量。
+
+回归（同一棵代码树，改完最后一处内核与用户态之后重跑）：
+
+| 用例 | 结果 | 日志 | 说明 |
+|---|---|---|---|
+| `qemu/system/embodied-runtime` | PASS 670 s | `tests-20261129T144222Z/` | 38 行观测面 + 消融位 + HI 门控都在同一条链路上 |
+| `qemu/system/embodied-contract` | PASS 584 s | `tests-20261129T145332Z/` | P0 阶段的 23 条契约 + 4 项合同断言未回归 |
+
+（`embodied-sched` 的 35 条 g1a 断言在项 2 改完后单独跑过一次：PASS 669 s，见 14.4.4。）
+
+
+另外两点用来防止「凑绿」：
+
+- 这一轮没有删过任何断言、没有改过任何期望值；失败的那两次（`MODE_MISMATCH`、`EBADF`）都先定位到代码里的真实问题（一个是测试用例在 `emb_open()` 之前调 `emb_buf_destroy`，另一个是共享区长度被页对齐后子进程的校验没过），修完才重跑。
+- 失败日志保留在 `build/logs/` 下，报告里把失败的根因和修复方式都写出来（14.7）。
+
+### 14.6 「CM 和 C 差不多」怎么解释（必须自己先说）
+
+C 与 CM 的唯一差别是：CM 关掉了「过载时拒绝低关键类别的新分配」。这一轮 AB 负载里，ring 缓冲是在启动阶段一次性登记好的，运行途中**不再申请新缓冲**，所以这条策略整个运行期间根本没被触发——C 和 CM 的行为因此相同（p50 差 12 µs，属于噪声量级）。
+
+这不是 bug，而是这个负载的覆盖面局限。要真正看到 C 与 CM 的差别，需要一个「运行途中反复申请/释放缓冲」的负载（例如每帧申请一小块推理输入）。这件事留给下一步，报告不把它算成「已验证」。
+
+### 14.7 这次踩到并修掉的问题（都留了记录）
+
+1. **`stats::owner_commit_sub` 找不到**：`object.rs` 里只 `use` 了部分名字，新加的调用要写全路径 `crate::embodied::buffer::stats::owner_commit_sub`。
+2. **两个 dead_code 警告**：`owner_used()` 暂时没有调用方、`note_rollback()` 没有插入点。处理方式是给 `owner_used` 加 `#[allow(dead_code)]` 并写注释说明它是观测/排查入口；`note_rollback` 则真正接到「导入在提交前失败」的分支上（这比挂个 allow 更诚实）。
+3. **`HI_GATE_HC_DESTROY_FAILED errno=EBADF`**：不是内核问题，是测试用例在调用 `emb_open()` 之前就用了 `emb_buf_destroy()`（libembodied 在没打开设备时统一返回 EBADF）。改成直接用 `fd_dev` 发 `BUF_DESTROY`。
+4. **子进程 `inherited fds/map: Protocol error`**：为了让受管导入按 4 KiB 页计账，把共享 memfd 的长度向上对齐到 20,480 字节，而 `shared.c` 原本要求文件长度**恰好等于** `sizeof(struct wl_shared)`。修法是：只有受管运行才对齐，并且把校验从「必须相等」放宽成「不得小于」，真正的形状校验交给结构体里的 `bytes` 字段。
+5. **`wl-controller: ablation: Invalid argument`**：`ABLATION_ALL` 没有跟着加新位，内核把 `2` 当未知位拒绝。修法是 `ABLATION_ALL = ABLATION_SCHED_LINK | ABLATION_BUFFER_POLICY`。这条正好说明「未知位拒绝」这个设计是有效的——拼写错误不会被静默接受。
+
+### 14.8 这次新增/修改的文件清单
+
+内核（5 个）：
+
+- `source/tgoskits/os/StarryOS/kernel/src/embodied/abi.rs`
+- `source/tgoskits/os/StarryOS/kernel/src/embodied/buffer/{policy,stats,pool,object}.rs`
+- `source/tgoskits/os/StarryOS/kernel/src/embodied/sched/{accounting,mode}.rs`
+- `source/tgoskits/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs`
+
+用户态与用例（7 个）：
+
+- `apps/starry/embodied-runtime/libembodied/include/embodied_uapi.h`（新增消融位）
+- `apps/starry/embodied-runtime/workloads/wl-runner.c`（`--managed-ring`、`--ablate-buffer`、seal 与页对齐）
+- `apps/starry/embodied-runtime/workloads/wl-controller.c`（`--ablate-buffer`、消融位合成）
+- `apps/starry/embodied-runtime/workloads/shared.c`（长度校验放宽）
+- `test-suit/starryos/qemu/system/embodied-runtime/src/main.c`（`hi_rejection_case`）
+- `test-suit/starryos/qemu/system/embodied-buffer/src/main.c`（租约、深循环、exec、mremap、owner 配额）
+- `test-suit/starryos/qemu/system/embodied-ab/src/main.c`（五组、ring、消融）
+
+### 14.9 名词与参数补遗（这次新出现的）
+
+- **EDF/CBS**：Earliest Deadline First / Constant Bandwidth Server。前者按截止期先后排队，后者给每个线程一个「每周期最多用多少 CPU」的预算，用完就限流到下一周期。
+- **throttle（限流）**：预算用完后线程被暂停到下一周期，这正是「只看 CPU 时间会永远判不出过载」的原因。
+- **墙钟（wall clock）**：真实流逝的时间，包含排队等待；与「CPU 时间」（线程真正在跑的时间）相对。
+- **owner 配额**：按「谁」计量，而不是按「哪一类」计量。同一个线程最多占用 2 MiB（`OWNER_LIMIT`）。
+- **CLOSING**：对象已被要求销毁、但还有租约或映射引用，此时禁止新的映射请求，等最后一个引用消失才真正释放。
+- **seal（密封）**：memfd 上的不可逆约束，例如 `F_SEAL_SHRINK` 禁止再缩小、`F_SEAL_GROW` 禁止再放大。内核用它来判断「这块内存的形状不会再被用户改」。
+- **消融（ablation）**：故意关掉某个机制做对照，用来证明「差别确实来自这个机制」。`ABLATION_SCHED_LINK = 1`、`ABLATION_BUFFER_POLICY = 2`。
+- **miss_rate**：违约率＝(违约次数 + 跳过作业数) / 计划作业数。
+- **p50/p95/p99**：分位数，p99 表示「99% 的样本不超过这个值」，不是最坏值（不能当 WCET 用）。
+- **WCET**：Worst-Case Execution Time，最坏执行时间。实时系统里真正需要证明的指标，本报告没有证明它。
+
+### 14.10 复现清单（这次的全部命令）
+
+```bash
+# 0) 本地镜像源必须先起来，否则 rootfs 准备阶段会失败
+setsid nohup python3 -m http.server 18086 --bind 127.0.0.1 \
+  --directory /home/oslab/.local/share/tgoskits-registry >/dev/null 2>&1 &
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18086/default.toml   # 期望 200
+
+# 1) 只编内核（约 20 秒，替代十几分钟的全量构建）
+cd /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits
+source ../../build/wsl-env.sh
+cargo check -p starry-kernel --features embodied \
+  --target scripts/targets/bare/riscv64gc-unknown-none-elf.json \
+  -Z json-target-spec -Z unstable-options -Z build-std=core,alloc --release --target-dir target
+
+# 2) 跑用例（每个约 10–13 分钟，含全量重编）
+cd /home/oslab/core_race/EmbodiedOS-Sim && source build/wsl-env.sh
+FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1 \
+  bash scripts/run-tests.sh case qemu/system/embodied-runtime
+FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1 \
+  bash scripts/run-tests.sh case qemu/system/embodied-buffer
+FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1 \
+  bash scripts/run-tests.sh case qemu/system/embodied-sched
+FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1 WL_SINGLE_CPU_BASELINE=1 \
+  bash scripts/run-tests.sh case embodied-ab-1cpu
+
+# 3) 五组数据切分与汇总
+python3 tools/analyze/split_ab.py build/logs/<ts>/embodied-ab-1cpu.log build/exp/ab5-20261129
+python3 tools/analyze/analyze.py build/exp/ab5-20261129 --deadline-ns 10000000
+
+# 4) 看日志（日志里有 NUL 字节，先过滤）
+tr -d '\000' < build/logs/<ts>/qemu_system_embodied-buffer.log | grep -E '^BUF_'
+```

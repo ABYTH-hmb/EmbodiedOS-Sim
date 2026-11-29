@@ -62,8 +62,12 @@ pub const IOC_ACC_QUERY: u32 = 34;
 // ---- 消融开关位（IOC_SET_ABLATION 的入参）----
 /// 关闭调度模式对 buffer/accel 的降级联动（C-S 对照：只有模式，没有联动）。
 pub const ABLATION_SCHED_LINK: u32 = 1 << 0;
+
+/// 消融位：关掉“受管内存在过载/降级时拒绝低关键新分配”这条策略，
+/// 但保留调度联动与 AI 仲裁，用于 C-M 对照组。
+pub const ABLATION_BUFFER_POLICY: u32 = 1 << 1;
 /// 全部已定义位。未定义位由 set_ablation 拒绝，防止拼写错误静默生效。
-pub const ABLATION_ALL: u32 = ABLATION_SCHED_LINK;
+pub const ABLATION_ALL: u32 = ABLATION_SCHED_LINK | ABLATION_BUFFER_POLICY;
 
 /// 全部 ABI 结构体的天然对齐（字段均为 u64）。
 pub const ABI_ALIGN: usize = 8;

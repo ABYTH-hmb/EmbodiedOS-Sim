@@ -36,13 +36,16 @@ struct group {
     const char *transport;
     int managed;
     int ablate;
+    int ablate_buffer;
+    int ring;
 };
 
 static const struct group GROUPS[] = {
-    {"A", "A", "pipe", 0, 0},
-    {"B", "B", "shm", 0, 0},
-    {"C", "B", "shm", 1, 0},
-    {"CS", "B", "shm", 1, 1},
+    {"A", "A", "pipe", 0, 0, 0, 0},
+    {"B", "B", "shm", 0, 0, 0, 0},
+    {"C", "B", "shm", 1, 0, 0, 1},
+    {"CS", "B", "shm", 1, 1, 0, 1},
+    {"CM", "B", "shm", 1, 0, 1, 1},
 };
 #define AB_GROUPS ((int)(sizeof(GROUPS) / sizeof(GROUPS[0])))
 
@@ -107,6 +110,10 @@ static int run_once(const struct group *g, const struct phase *p, int run_no)
         push(argv, &argc, "--managed");
     if (g->ablate)
         push(argv, &argc, "--ablate");
+    if (g->ablate_buffer)
+        push(argv, &argc, "--ablate-buffer");
+    if (g->ring)
+        push(argv, &argc, "--managed-ring");
     argv[argc] = NULL;
 
     printf("===CSV-BEGIN=== %s-%02d-%s\n", g->name, run_no, p->name);

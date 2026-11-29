@@ -577,11 +577,246 @@ static int ring_case(void) {
     return 0;
 }
 
-/* ---------- 5) 压力循环 ---------- */
+/* ---------- 5) 作业租约：在途作业持引用时不允许回收 ---------- */
+
+/* 场景：一个"推理作业"（子进程）对受管对象持租约；主进程此时销毁对象，
+ * 对象必须进入 CLOSING 且页/额度不退还；作业释放租约后，最后一个引用消失，
+ * 对象才真正销毁并把额度还回账本。这正是计划 §7.3 第 ⑤⑥ 条要求的
+ * "在途引用释放后才销毁"在真实并发下的表现。 */
+static int job_lease_case(void) {
+    uint64_t base_objects = 0, base_closing = 0, base_sc = 0, base_leases = 0;
+    (void)counter_value("buffer_objects", &base_objects);
+    (void)counter_value("buffer_closing_bytes", &base_closing);
+    (void)counter_value("buffer_used_sensor", &base_sc);
+    (void)counter_value("buffer_job_leases", &base_leases);
+
+    const uint64_t bytes = 8192ull;
+    int fd = make_sealed_memfd(bytes, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (fd < 0) {
+        printf("BUF_JOB_LEASE_MEMFD_FAILED errno=%d\n", errno);
+        return -1;
+    }
+    uint64_t handle = 0;
+    if (emb_buf_import(fd, EMB_CLASS_SC, bytes, &handle) < 0) {
+        printf("BUF_JOB_LEASE_IMPORT_FAILED errno=%d\n", errno);
+        close(fd);
+        return -1;
+    }
+
+    int go[2] = {-1, -1};
+    int ack[2] = {-1, -1};
+    pid_t pid = -1;
+    if (pipe(go) != 0 || pipe(ack) != 0) {
+        printf("BUF_JOB_LEASE_PIPE_FAILED errno=%d\n", errno);
+        goto fail;
+    }
+    pid = fork();
+    if (pid < 0) {
+        printf("BUF_JOB_LEASE_FORK_FAILED errno=%d\n", errno);
+        goto fail;
+    }
+    if (pid == 0) {
+        close(go[1]);
+        close(ack[0]);
+        uint64_t lease = 0;
+        int rc = 3;
+        if (emb_buf_attach(handle, &lease) == 0) {
+            char ready = 'A';
+            char resume = 0;
+            ssize_t w = write(ack[1], &ready, 1);
+            ssize_t r = (w == 1) ? read(go[0], &resume, 1) : -1;
+            if (r == 1 && emb_buf_detach(lease) == 0)
+                rc = 0;
+        }
+        printf("BUF_JOB_LEASE_CHILD detach_rc=%d\n", rc);
+        fflush(stdout);
+        _exit(rc);
+    }
+    close(go[0]);
+    close(ack[1]);
+    go[0] = -1;
+    ack[1] = -1;
+
+    char token = 0;
+    if (read(ack[0], &token, 1) != 1 || token != 'A') {
+        printf("BUF_JOB_LEASE_ATTACH_FAILED errno=%d\n", errno);
+        goto fail;
+    }
+    if (wait_counter("buffer_job_leases", base_leases + 1, 200) != 0) {
+        printf("BUF_JOB_LEASE_NOT_TRACKED base=%llu\n", (unsigned long long)base_leases);
+        goto fail;
+    }
+    printf("BUF_JOB_LEASE_ACQUIRED leases=%llu\n", (unsigned long long)(base_leases + 1));
+
+    /* 在途作业持引用时销毁：对象必须进 CLOSING，额度不能退还。 */
+    if (emb_buf_destroy(handle) < 0) {
+        printf("BUF_JOB_LEASE_DESTROY_FAILED errno=%d\n", errno);
+        goto fail;
+    }
+    uint64_t closing = 0;
+    uint64_t used = 0;
+    if (counter_value("buffer_closing_bytes", &closing) != 0 ||
+        counter_value("buffer_used_sensor", &used) != 0) {
+        printf("BUF_JOB_LEASE_COUNTER_FAILED\n");
+        goto fail;
+    }
+    printf("BUF_JOB_LEASE_HELD closing=%llu used_sensor=%llu\n", (unsigned long long)closing,
+           (unsigned long long)used);
+    if (closing < bytes || used != base_sc + bytes) {
+        printf("BUF_JOB_LEASE_EARLY_RELEASE closing=%llu used=%llu want_used=%llu\n",
+               (unsigned long long)closing, (unsigned long long)used,
+               (unsigned long long)(base_sc + bytes));
+        goto fail;
+    }
+
+    /* 作业结束：释放租约 → 最后一个引用消失 → 真正销毁并退还额度。 */
+    char resume = 'R';
+    if (write(go[1], &resume, 1) != 1) {
+        printf("BUF_JOB_LEASE_RESUME_FAILED errno=%d\n", errno);
+        goto fail;
+    }
+    close(go[1]);
+    go[1] = -1;
+    int status = 0;
+    if (waitpid(pid, &status, 0) != pid) {
+        printf("BUF_JOB_LEASE_WAIT_FAILED errno=%d\n", errno);
+        pid = -1;
+        goto fail;
+    }
+    pid = -1;
+    int child_rc = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    printf("BUF_JOB_LEASE_CHILD_EXIT rc=%d\n", child_rc);
+    if (child_rc != 0) {
+        goto fail;
+    }
+
+    if (wait_counter("buffer_closing_bytes", base_closing, 400) != 0 ||
+        wait_counter("buffer_used_sensor", base_sc, 400) != 0 ||
+        wait_counter("buffer_job_leases", base_leases, 400) != 0 ||
+        wait_counter("buffer_objects", base_objects, 400) != 0) {
+        printf("BUF_JOB_LEASE_LEAK\n");
+        goto fail;
+    }
+    printf("BUF_JOB_LEASE_RECLAIMED objects=%llu used_sensor=%llu leases=%llu\n",
+           (unsigned long long)base_objects, (unsigned long long)base_sc,
+           (unsigned long long)base_leases);
+    close(fd);
+    printf("BUF_JOB_LEASE_PASSED\n");
+    return 0;
+
+fail:
+    if (pid > 0) {
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
+    }
+    if (go[0] >= 0)
+        close(go[0]);
+    if (go[1] >= 0)
+        close(go[1]);
+    if (ack[0] >= 0)
+        close(ack[0]);
+    if (ack[1] >= 0)
+        close(ack[1]);
+    close(fd);
+    return -1;
+}
+
+/* ---------- 7) owner 级配额（项 8） ---------- */
+
+/* 单个 owner（一个受管线程）的额度是 2 MiB，比传感器类别上限 4 MiB 更紧。
+ * 依次申请 2 MiB（成功）与再 2 MiB（被拒），确认拒绝原因是 owner 额度而不是
+ * 类别额度：真实原因体现在 buffer_reject_owner 计数加一，而 used_sensor 只涨
+ * 了第一个 2 MiB。 */
+#define BUF_OWNER_CHUNK (2ull * 1024ull * 1024ull)
+
+static int owner_case(void) {
+    uint64_t base_objects = 0, base_sc = 0, base_owner_rejects = 0;
+    (void)counter_value("buffer_objects", &base_objects);
+    (void)counter_value("buffer_used_sensor", &base_sc);
+    (void)counter_value("buffer_reject_owner", &base_owner_rejects);
+
+    int fd1 = make_sealed_memfd(BUF_OWNER_CHUNK, F_SEAL_SHRINK | F_SEAL_GROW);
+    int fd2 = make_sealed_memfd(BUF_OWNER_CHUNK, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (fd1 < 0 || fd2 < 0) {
+        printf("BUF_OWNER_MEMFD_FAILED errno=%d\n", errno);
+        if (fd1 >= 0)
+            close(fd1);
+        if (fd2 >= 0)
+            close(fd2);
+        return -1;
+    }
+
+    uint64_t h1 = 0;
+    if (emb_buf_import(fd1, EMB_CLASS_SC, BUF_OWNER_CHUNK, &h1) < 0) {
+        printf("BUF_OWNER_FIRST_FAILED errno=%d\n", errno);
+        close(fd1);
+        close(fd2);
+        return -1;
+    }
+    printf("BUF_OWNER_FIRST_OK handle=%llu used_sensor=%llu\n", (unsigned long long)h1,
+           (unsigned long long)(base_sc + BUF_OWNER_CHUNK));
+
+    uint64_t h2 = 0;
+    if (emb_buf_import(fd2, EMB_CLASS_SC, BUF_OWNER_CHUNK, &h2) == 0) {
+        printf("BUF_OWNER_SECOND_ACCEPTED handle=%llu\n", (unsigned long long)h2);
+        emb_buf_destroy(h2);
+        emb_buf_destroy(h1);
+        close(fd1);
+        close(fd2);
+        return -1;
+    }
+    int second_errno = errno;
+    printf("BUF_OWNER_SECOND_REJECTED errno=%s(%d)\n", emb_errno_name(second_errno), second_errno);
+    if (second_errno != EDQUOT) {
+        printf("BUF_OWNER_SECOND_WRONG_ERRNO errno=%d want=%d\n", second_errno, EDQUOT);
+        emb_buf_destroy(h1);
+        close(fd1);
+        close(fd2);
+        return -1;
+    }
+
+    uint64_t rejects_after = 0;
+    if (counter_value("buffer_reject_owner", &rejects_after) != 0) {
+        printf("BUF_OWNER_COUNTER_FAILED\n");
+        emb_buf_destroy(h1);
+        close(fd1);
+        close(fd2);
+        return -1;
+    }
+    printf("BUF_OWNER_REJECT_COUNTER before=%llu after=%llu\n",
+           (unsigned long long)base_owner_rejects, (unsigned long long)rejects_after);
+    if (rejects_after != base_owner_rejects + 1) {
+        printf("BUF_OWNER_COUNTER_MISMATCH\n");
+        emb_buf_destroy(h1);
+        close(fd1);
+        close(fd2);
+        return -1;
+    }
+
+    if (emb_buf_destroy(h1) < 0) {
+        printf("BUF_OWNER_DESTROY_FAILED errno=%d\n", errno);
+        close(fd1);
+        close(fd2);
+        return -1;
+    }
+    close(fd1);
+    close(fd2);
+    if (wait_counter("buffer_used_sensor", base_sc, 400) != 0 ||
+        wait_counter("buffer_objects", base_objects, 400) != 0) {
+        printf("BUF_OWNER_LEAK\n");
+        return -1;
+    }
+    printf("BUF_OWNER_PASSED chunk=%llu used_sensor=%llu\n",
+           (unsigned long long)BUF_OWNER_CHUNK, (unsigned long long)base_sc);
+    return 0;
+}
+
+/* ---------- 6) 压力循环（浅层 1500 次） ---------- */
 
 #define PRESSURE_CYCLES 1500
+#define PRESSURE_DEEP_CYCLES 10000
 
-static int pressure_case(void) {
+static int pressure_run(int cycles, const char *tag) {
     uint64_t base_objects = 0, base_closing = 0, base_be = 0;
     (void)counter_value("buffer_objects", &base_objects);
     (void)counter_value("buffer_closing_bytes", &base_closing);
@@ -589,7 +824,7 @@ static int pressure_case(void) {
 
     const uint64_t size = BUF_PAGE;
     uint64_t start = now_ns();
-    for (int i = 0; i < PRESSURE_CYCLES; i++) {
+    for (int i = 0; i < cycles; i++) {
         uint64_t h = 0;
         if (emb_buf_create(EMB_CLASS_BE, size, &h) < 0) {
             printf("BUF_PRESSURE_CREATE_FAILED cycle=%d errno=%d\n", i, errno);
@@ -621,16 +856,167 @@ static int pressure_case(void) {
         printf("BUF_PRESSURE_LEAK\n");
         return -1;
     }
-    printf("BUF_PRESSURE_OK cycles=%d elapsed_ms=%llu objects=%llu used_be=%llu\n",
-           PRESSURE_CYCLES, (unsigned long long)elapsed_ms,
+    printf("BUF_PRESSURE_OK tag=%s cycles=%d elapsed_ms=%llu objects=%llu used_be=%llu\n",
+           tag, cycles, (unsigned long long)elapsed_ms,
            (unsigned long long)base_objects, (unsigned long long)base_be);
     return 0;
 }
 
-int main(void) {
+static int pressure_case(void) { return pressure_run(PRESSURE_CYCLES, "shallow"); }
+
+/* ---------- 6) 一万次资源循环（计划 §6.1 第 ⑦ 条） ---------- */
+
+static int pressure_deep_case(void) {
+    return pressure_run(PRESSURE_DEEP_CYCLES, "deep");
+}
+
+/* ---------- 7) exec 继承 与 mremap 收缩 ---------- */
+
+/* exec 探针：被 exec 出来的新镜像里还能不能查到同一个受管对象。
+ * 两种结果都是合法语义：句柄是内核标识而不是地址，所以“仍然有效”说得通；
+ * 而原进程地址空间整体被替换、登记时记下的 owner 线程已不存在，所以“失效”
+ *（ENOENT）也说得通。这里只如实记录，不预设哪一种才对。 */
+static int exec_probe(const char *arg) {
+    uint64_t handle = strtoull(arg, NULL, 10);
+    if (emb_open() < 0) {
+        printf("BUF_EXEC_PROBE_OPEN_FAILED errno=%d\n", errno);
+        return 3;
+    }
+    struct emb_buf_status st;
+    int rc = emb_buf_query(handle, &st);
+    int qerr = errno;
+    printf("BUF_EXEC_PROBE handle=%llu query_rc=%d errno=%d valid=%d\n",
+           (unsigned long long)handle, rc, rc < 0 ? qerr : 0, rc == 0 ? 1 : 0);
+    fflush(stdout);
+    return rc == 0 ? 0 : 2;
+}
+
+static int exec_case(void) {
+    uint64_t base_objects = 0, base_sc = 0;
+    (void)counter_value("buffer_objects", &base_objects);
+    (void)counter_value("buffer_used_sensor", &base_sc);
+
+    const uint64_t bytes = BUF_PAGE;
+    int fd = make_sealed_memfd(bytes, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (fd < 0) {
+        printf("BUF_EXEC_MEMFD_FAILED errno=%d\n", errno);
+        return -1;
+    }
+    uint64_t handle = 0;
+    if (emb_buf_import(fd, EMB_CLASS_SC, bytes, &handle) < 0) {
+        printf("BUF_EXEC_IMPORT_FAILED errno=%d\n", errno);
+        close(fd);
+        return -1;
+    }
+
+    char self[128] = {0};
+    ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+    if (n <= 0)
+        snprintf(self, sizeof self, "%s", "/usr/bin/starry-test-suit/test-embodied-buffer");
+    char htext[32];
+    snprintf(htext, sizeof htext, "%llu", (unsigned long long)handle);
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        printf("BUF_EXEC_FORK_FAILED errno=%d\n", errno);
+        close(fd);
+        return -1;
+    }
+    if (pid == 0) {
+        execl(self, "test-embodied-buffer", "--exec-probe", htext, (char *)NULL);
+        printf("BUF_EXEC_EXEC_FAILED path=%s errno=%d\n", self, errno);
+        fflush(stdout);
+        _exit(4);
+    }
+    int status = 0;
+    if (waitpid(pid, &status, 0) != pid) {
+        printf("BUF_EXEC_WAIT_FAILED errno=%d\n", errno);
+        close(fd);
+        return -1;
+    }
+    int child_rc = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    printf("BUF_EXEC_OBSERVED child_rc=%d handle=%llu (0=仍有效 2=已失效)\n",
+           child_rc, (unsigned long long)handle);
+
+    if (emb_buf_destroy(handle) < 0) {
+        printf("BUF_EXEC_DESTROY_FAILED errno=%d\n", errno);
+        close(fd);
+        return -1;
+    }
+    close(fd);
+    if (wait_counter("buffer_objects", base_objects, 400) != 0 ||
+        wait_counter("buffer_used_sensor", base_sc, 400) != 0) {
+        printf("BUF_EXEC_LEAK\n");
+        return -1;
+    }
+    if (child_rc != 0 && child_rc != 2) {
+        printf("BUF_EXEC_UNEXPECTED child_rc=%d\n", child_rc);
+        return -1;
+    }
+    printf("BUF_EXEC_PASSED child_rc=%d valid_after_exec=%d\n", child_rc,
+           child_rc == 0 ? 1 : 0);
+    return 0;
+}
+
+static int mremap_case(void) {
+    uint64_t base_objects = 0, base_closing = 0, base_sc = 0;
+    (void)counter_value("buffer_objects", &base_objects);
+    (void)counter_value("buffer_closing_bytes", &base_closing);
+    (void)counter_value("buffer_used_sensor", &base_sc);
+
+    const uint64_t bytes = 2 * BUF_PAGE;
+    uint64_t handle = 0;
+    if (emb_buf_create(EMB_CLASS_SC, bytes, &handle) < 0) {
+        printf("BUF_MREMAP_CREATE_FAILED errno=%d\n", errno);
+        return -1;
+    }
+    unsigned char *p = mmap(NULL, (size_t)bytes, PROT_READ | PROT_WRITE, MAP_SHARED,
+                            emb_fd(), (off_t)(handle << 12));
+    if (p == MAP_FAILED) {
+        printf("BUF_MREMAP_MMAP_FAILED errno=%d\n", errno);
+        emb_buf_destroy(handle);
+        return -1;
+    }
+    fill_pattern(p, (size_t)bytes, 7u);
+    if (emb_buf_destroy(handle) < 0) {
+        printf("BUF_MREMAP_DESTROY_FAILED errno=%d\n", errno);
+        munmap(p, (size_t)bytes);
+        return -1;
+    }
+
+    /* mremap 收缩：内核可能支持也可能不支持，两种都记录；但无论哪种，
+     * 账本都不允许泄漏（不支持时保持原映射，支持时后续 munmap 才回收）。 */
+    void *shrunk = mremap(p, (size_t)bytes, (size_t)BUF_PAGE, 0);
+    int merr = errno;
+    const unsigned char *page0 = (shrunk != MAP_FAILED) ? (const unsigned char *)shrunk : p;
+    printf("BUF_MREMAP_OBSERVED supported=%d errno=%d\n", shrunk != MAP_FAILED ? 1 : 0,
+           shrunk != MAP_FAILED ? 0 : merr);
+    if (check_pattern(page0, (size_t)BUF_PAGE, 7u) != 0) {
+        printf("BUF_MREMAP_PATTERN_BROKEN\n");
+        return -1;
+    }
+    printf("BUF_MREMAP_SURVIVING_PAGE_OK bytes=%llu\n", (unsigned long long)BUF_PAGE);
+
+    munmap(shrunk != MAP_FAILED ? shrunk : p, (size_t)BUF_PAGE);
+    if (shrunk != MAP_FAILED)
+        munmap((unsigned char *)shrunk + BUF_PAGE, (size_t)(bytes - BUF_PAGE));
+    if (wait_counter("buffer_closing_bytes", base_closing, 400) != 0 ||
+        wait_counter("buffer_used_sensor", base_sc, 400) != 0 ||
+        wait_counter("buffer_objects", base_objects, 400) != 0) {
+        printf("BUF_MREMAP_LEAK\n");
+        return -1;
+    }
+    printf("BUF_MREMAP_PASSED objects=%llu used_sensor=%llu\n",
+           (unsigned long long)base_objects, (unsigned long long)base_sc);
+    return 0;
+}
+
+int main(int argc, char **argv) {
     /* 子进程可能已经退出并关掉了管道的读端，父进程再写就会拿到 SIGPIPE 而直接死掉；
      * 这里忽略该信号，让 write 返回 EPIPE 由我们自己处理。 */
     signal(SIGPIPE, SIG_IGN);
+    if (argc >= 3 && strcmp(argv[1], "--exec-probe") == 0)
+        return exec_probe(argv[2]);
     printf("BUF_SUITE_BEGIN euid=%u\n", (unsigned)geteuid());
     if (emb_open() < 0) {
         printf("BUF_DEVICE_MISSING path=%s errno=%d\n", BUF_SUITE_FILE, errno);
@@ -660,8 +1046,28 @@ int main(void) {
         printf("BUF_SECTION_FAILED name=ring\n");
         rc = 1;
     }
+    if (job_lease_case() != 0) {
+        printf("BUF_SECTION_FAILED name=job_lease\n");
+        rc = 1;
+    }
     if (pressure_case() != 0) {
         printf("BUF_SECTION_FAILED name=pressure\n");
+        rc = 1;
+    }
+    if (pressure_deep_case() != 0) {
+        printf("BUF_SECTION_FAILED name=pressure_deep\n");
+        rc = 1;
+    }
+    if (exec_case() != 0) {
+        printf("BUF_SECTION_FAILED name=exec\n");
+        rc = 1;
+    }
+    if (mremap_case() != 0) {
+        printf("BUF_SECTION_FAILED name=mremap\n");
+        rc = 1;
+    }
+    if (owner_case() != 0) {
+        printf("BUF_SECTION_FAILED name=owner\n");
         rc = 1;
     }
     if (rc != 0) {

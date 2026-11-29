@@ -60,6 +60,9 @@ enum emb_mode {
 /* 消融位：打开后"sched 联动"在观测面上被隐藏，用于 CS 对照。 */
 #define EMB_ABLATION_SCHED_LINK 1u
 
+/* 消融位：关掉受管内存策略里的“过载拒绝低关键新分配”，用于 C-M 对照。 */
+#define EMB_ABLATION_BUFFER_POLICY 2u
+
 /* EmbProfileV1：56 字节。period/deadline 用绝对纳秒，runtime_lo<=runtime_hi<=deadline。 */
 struct emb_profile_v1 {
     uint32_t abi_version;

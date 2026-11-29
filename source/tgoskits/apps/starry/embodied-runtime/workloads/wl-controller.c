@@ -75,7 +75,7 @@ static void usage(FILE *stream)
     fprintf(stream, "Usage: wl-controller [--jobs N] [--period-ns N] [--work-ns N]\n"
             "Defaults: jobs=100 period-ns=10000000 work-ns=1000000; D=T.\n"
             "Limits: jobs=1..100000 period-ns=1..60000000000 work-ns=1..1000000000.\n"
-            "  [--managed] [--ablate]\n"
+            "  [--managed] [--ablate] [--ablate-buffer]\n"
             "Managed mode registers the thread as HC with /dev/embodied and brackets\n"
             "every job with JOB_BEGIN/JOB_END; --ablate sets ABLATION_SCHED_LINK.\n"
             "Defaults to unmanaged; still a CPU workload, not an actuator controller.\n");
@@ -151,7 +151,8 @@ static int cpu_work(uint64_t work_ns, uint64_t deadline, uint64_t *elapsed_ns, u
 
 /* --managed / --ablate are bare flags appended by wl-runner after the
  * positional peer arguments; strip them before the key/value parser runs. */
-static void strip_bare_flags(int *argc, char **argv, int *managed, int *ablate)
+static void strip_bare_flags(int *argc, char **argv, int *managed, int *ablate,
+                            int *ablate_buffer)
 {
     int kept = 1;
     for (int i = 1; i < *argc; ++i) {
@@ -161,6 +162,10 @@ static void strip_bare_flags(int *argc, char **argv, int *managed, int *ablate)
         }
         if (strcmp(argv[i], "--ablate") == 0) {
             *ablate = 1;
+            continue;
+        }
+        if (strcmp(argv[i], "--ablate-buffer") == 0) {
+            *ablate_buffer = 1;
             continue;
         }
         argv[kept++] = argv[i];
@@ -178,8 +183,8 @@ int main(int argc, char **argv)
         peer_args[0] = argv[0]; peer_args[1] = argv[2]; peer_args[2] = argv[3]; peer_args[3] = argv[4];
         argc -= 4; argv += 4; argv[0] = peer_args[0];
     }
-    int managed = 0, ablate = 0;
-    strip_bare_flags(&argc, argv, &managed, &ablate);
+    int managed = 0, ablate = 0, ablate_buffer = 0;
+    strip_bare_flags(&argc, argv, &managed, &ablate, &ablate_buffer);
     struct config config = {100, UINT64_C(10000000), UINT64_C(1000000)};
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         usage(stdout);
@@ -240,7 +245,12 @@ int main(int argc, char **argv)
             free(samples);
             return 2;
         }
-        if (ablate && emb_set_ablation(EMB_ABLATION_SCHED_LINK) != 0) {
+        uint32_t ablation_flags = 0;
+        if (ablate)
+            ablation_flags |= EMB_ABLATION_SCHED_LINK;
+        if (ablate_buffer)
+            ablation_flags |= EMB_ABLATION_BUFFER_POLICY;
+        if (ablation_flags && emb_set_ablation(ablation_flags) != 0) {
             fprintf(stderr, "wl-controller: ablation: %s\n", strerror(errno));
             free(samples);
             return 2;

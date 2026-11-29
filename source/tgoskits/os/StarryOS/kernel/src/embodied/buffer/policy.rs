@@ -24,3 +24,14 @@ pub fn limit_of(class: u32) -> u64 {
     base.saturating_mul(crate::embodied::manager::quota_scale_per_mille()) / 1000
 }
 
+/// 单个 owner（一个受管线程）能占用的字节上限。
+///
+/// 与类别上限正交：类别上限约束"某一类合计"，owner 上限约束"某一个任务"，
+/// 防止单个任务把整类额度吃光，也让"谁占了多少"可以单独追责。
+pub const OWNER_LIMIT: u64 = 2 * 1024 * 1024;
+
+/// 查单个 owner 的当前上限（降级期间同样按千分比收紧）。
+pub fn owner_limit() -> u64 {
+    OWNER_LIMIT.saturating_mul(crate::embodied::manager::quota_scale_per_mille()) / 1000
+}
+

@@ -41,6 +41,8 @@ pub static JOBS_OVER_BUDGET: AtomicU64 = AtomicU64::new(0);
 pub static JOBS_CPU_CALIBER: AtomicU64 = AtomicU64::new(0);
 /// 回落到墙钟差结算的 job 数（口径覆盖率观测）。
 pub static JOBS_WALL_FALLBACK: AtomicU64 = AtomicU64::new(0);
+/// 墙钟超预算但 CPU 时间未到预算 80%、被双条件抑制的假过载数（观测面）。
+pub static JOBS_OVER_SUPPRESSED: AtomicU64 = AtomicU64::new(0);
 
 fn now_ns() -> u64 {
     ax_hal::time::monotonic_time().as_nanos() as u64
@@ -117,11 +119,16 @@ pub fn job_end(tid: u64) -> Result<u64, AbiError> {
 
     let end_runtime_ns = live_charged_runtime_ns();
     let end_ns = now_ns();
-    let (elapsed, cpu_caliber) = match end_runtime_ns {
+    let wall_ns = end_ns.saturating_sub(begin_ns);
+    let cpu_ns = match end_runtime_ns {
         Some(end) if begin_runtime_ns != 0 && end >= begin_runtime_ns => {
-            (end - begin_runtime_ns, true)
+            Some(end - begin_runtime_ns)
         }
-        _ => (end_ns.saturating_sub(begin_ns), false),
+        _ => None,
+    };
+    let (elapsed, cpu_caliber) = match cpu_ns {
+        Some(cpu) => (cpu, true),
+        None => (wall_ns, false),
     };
     if cpu_caliber {
         JOBS_CPU_CALIBER.fetch_add(1, Ordering::Relaxed);
@@ -129,12 +136,27 @@ pub fn job_end(tid: u64) -> Result<u64, AbiError> {
         JOBS_WALL_FALLBACK.fetch_add(1, Ordering::Relaxed);
     }
 
-    let over = elapsed > profile.runtime_hi_ns;
+    // 过载判定用双条件（lcr，2026-11-29）：
+    // - 只用 CPU 时间不可靠：EDF/CBS 会在线程超出预算时把它限流，两次采样
+    //   之间可能把「可运行但没在跑」的排队时间也算进来（实测墙钟窗口
+    //   8.26 ms 被记成 13.25 ms），单靠它会把低负载 job 误判成过载。
+    // - 只用墙钟也不可靠：被抢占时墙钟天然偏大。
+    // 因此要求「墙钟超预算」且「CPU 时间至少到预算 80%」同时成立；
+    // CPU 采样失败时退回纯墙钟判定，保证行为可解释（口径覆盖率仍可查）。
+    let wall_over = wall_ns > profile.runtime_hi_ns;
+    let cpu_reached = match cpu_ns {
+        Some(cpu) => cpu.saturating_mul(10) >= profile.runtime_hi_ns.saturating_mul(8),
+        None => true,
+    };
+    let over = wall_over && cpu_reached;
+    if wall_over && !cpu_reached {
+        JOBS_OVER_SUPPRESSED.fetch_add(1, Ordering::Relaxed);
+    }
     if over {
         JOBS_OVER_BUDGET.fetch_add(1, Ordering::Relaxed);
     }
     JOBS_COMPLETED.fetch_add(1, Ordering::Relaxed);
-    mode::report_job_end(elapsed, profile.runtime_hi_ns, tid);
+    mode::report_job_end(wall_ns, profile.runtime_hi_ns, over, tid);
     Ok(elapsed)
 }
 

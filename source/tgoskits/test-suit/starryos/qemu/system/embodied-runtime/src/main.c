@@ -761,6 +761,73 @@ static int p1_extension_case(void)
     return 0;
 }
 
+/* 关键性门控（P3）：HI 模式下拒绝低关键类别的新分配，高关键仍可分配。
+ * 依赖上一步 controller-hi 已把全局模式推到 HI；本函数不运行任何受管 job，
+ * 因此模式不会在断言期间自行恢复。 */
+static int hi_rejection_case(void)
+{
+    uint32_t mode = 0;
+    uint64_t rejects_before = 0;
+    uint64_t rejects_after = 0;
+    uint64_t handle = 0;
+
+    if (read_mode(&mode) != 0) {
+        printf("HI_GATE_MODE_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (counter_value("buffer_quota_rejects", &rejects_before) != 0) {
+        printf("HI_GATE_COUNTER_FAILED\n");
+        return 1;
+    }
+    printf("HI_GATE_MODE mode=%u rejects_before=%llu\n", mode,
+           (unsigned long long)rejects_before);
+    if (mode != 1u) {
+        printf("HI_GATE_MODE_UNEXPECTED mode=%u want=1\n", mode);
+        return 1;
+    }
+
+    /* 低关键（Background）申请必须被拒：EDQUOT = "Disk quota exceeded"，
+     * 内核把「准入拒绝」统一映射成这个错误码（与内存配额超限同一个码）。 */
+    if (buf_create(EMB_CLASS_BE, 4096ull, &handle) == 0) {
+        printf("HI_GATE_BE_ACCEPTED handle=%llu\n", (unsigned long long)handle);
+        (void)ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)handle);
+        return 1;
+    }
+    int be_errno = errno;
+    printf("HI_GATE_BE_REJECTED errno=%s(%d)\n", emb_errno_name(be_errno), be_errno);
+    if (be_errno != EDQUOT) {
+        printf("HI_GATE_BE_WRONG_ERRNO errno=%d want=%d\n", be_errno, EDQUOT);
+        return 1;
+    }
+
+    /* 高关键（CriticalControl）必须仍被接受：降级不能把关键路径一起关掉。 */
+    if (buf_create(EMB_CLASS_HC, 4096ull, &handle) != 0) {
+        printf("HI_GATE_HC_REJECTED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    printf("HI_GATE_HC_ACCEPTED handle=%llu\n", (unsigned long long)handle);
+    /* 用 fd_dev 原始 ioctl 而不是 libembodied：suite 此时还没调用 emb_open()，
+     * libembodied 的 g_fd 仍是 -1，会直接被它判成 EBADF。 */
+    if (ioctl(fd_dev, EMB_IOC_BUF_DESTROY, (unsigned long)handle) != 0) {
+        printf("HI_GATE_HC_DESTROY_FAILED errno=%s\n", emb_errno_name(errno));
+        return 1;
+    }
+
+    if (counter_value("buffer_quota_rejects", &rejects_after) != 0) {
+        printf("HI_GATE_COUNTER_AFTER_FAILED\n");
+        return 1;
+    }
+    printf("HI_GATE_REJECT_COUNTER before=%llu after=%llu\n",
+           (unsigned long long)rejects_before, (unsigned long long)rejects_after);
+    if (rejects_after != rejects_before + 1) {
+        printf("HI_GATE_REJECT_COUNTER_MISMATCH before=%llu after=%llu\n",
+               (unsigned long long)rejects_before, (unsigned long long)rejects_after);
+        return 1;
+    }
+    printf("HI_GATE_PASSED\n");
+    return 0;
+}
+
 static int suite(void)
 {
     printf("RUNTIME_SUITE_BEGIN euid=%u\n", (unsigned)geteuid());
@@ -780,6 +847,9 @@ static int suite(void)
     /* 过载：hi=1ms 但每 job 实际 ~2ms，模式应升到 HI。 */
     if (managed_case("controller-hi", EMB_CLASS_HC, 500000ull, 1000000ull,
                      20, 2, 5, 1) != 0)
+        return 1;
+    /* 关键性门控：HI 下拒绝低关键新分配（依赖上一步把模式推到 HI）。 */
+    if (hi_rejection_case() != 0)
         return 1;
     /* 另一个类别：BE 画像只占 lo 预算，验证多类共存与两级恢复。
      * 上一步把全局模式推到 HI；连续 4 个好 job 进 RECOVERING，再 4 个回 LO。

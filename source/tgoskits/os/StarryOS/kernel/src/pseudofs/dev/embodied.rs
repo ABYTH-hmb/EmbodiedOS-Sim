@@ -95,6 +95,9 @@ impl DeviceOps for EmbodiedDev {
              buffer_objects {}\nbuffer_quota_rejects {}\n\
              buffer_closing_objects {}\nbuffer_closing_bytes {}\nbuffer_imported_objects {}\nbuffer_job_leases {}\n\
              buffer_used_control {}\nbuffer_used_sensor {}\nbuffer_used_inference {}\nbuffer_used_background {}\n\
+             buffer_peak_control {}\nbuffer_peak_sensor {}\nbuffer_peak_inference {}\nbuffer_peak_background {}\n\
+             buffer_reject_owner {}\nbuffer_reject_capacity {}\nbuffer_rollbacks {}\n\
+             jobs_over_suppressed {}\n\
              accel_terminal {}\n",
             info.abi_version,
             info.submissions,
@@ -128,6 +131,14 @@ impl DeviceOps for EmbodiedDev {
             buffer::stats::used(abi::TASK_CLASS_SC),
             buffer::stats::used(abi::TASK_CLASS_AI),
             buffer::stats::used(abi::TASK_CLASS_BE),
+            buffer::stats::peak(abi::TASK_CLASS_HC),
+            buffer::stats::peak(abi::TASK_CLASS_SC),
+            buffer::stats::peak(abi::TASK_CLASS_AI),
+            buffer::stats::peak(abi::TASK_CLASS_BE),
+            buffer::stats::reject_owner(),
+            buffer::stats::reject_capacity(),
+            buffer::stats::rollbacks(),
+            accounting::JOBS_OVER_SUPPRESSED.load(core::sync::atomic::Ordering::Relaxed),
             accel::terminal_count()
         );
         let bytes = text.as_bytes();

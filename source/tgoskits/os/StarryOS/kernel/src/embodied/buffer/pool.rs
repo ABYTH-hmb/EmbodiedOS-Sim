@@ -97,6 +97,11 @@ fn live_core(handle: u64) -> Result<Arc<BufCore>, AbiError> {
         .ok_or(AbiError::UnknownHandle)
 }
 
+/// 内存策略消融位是否打开（C-M 对照组：只关准入联动，不关调度）。
+fn buffer_policy_ablated() -> bool {
+    crate::embodied::manager::ablation() & crate::embodied::abi::ABLATION_BUFFER_POLICY != 0
+}
+
 /// 把一个新对象提交进台账（调用方已完成配额预检与资源准备）。
 fn install(
     class: u32,
@@ -109,6 +114,7 @@ fn install(
     let Some(slot_index) = objects.iter().position(|slot| slot.is_none()) else {
         drop(objects);
         release_pages(&pages);
+        stats::note_reject_capacity();
         return Err(AbiError::CapacityExhausted);
     };
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -126,6 +132,7 @@ fn install(
     drop(objects);
     // 提交台账（与 checked_add 成对）。资源已就位，此后失败路径只剩引用计数。
     stats::commit_add(class, size);
+    stats::owner_commit_add(owner, size);
     Ok(pack(id, generation))
 }
 
@@ -140,10 +147,12 @@ pub fn create(spec: &EmbBufSpec, owner: u64) -> Result<u64, AbiError> {
         return Err(AbiError::InvalidBufferSize);
     }
     // 降级联动：过载期间低关键类别不再获得新缓冲（已持有对象不受影响）。
-    if !crate::embodied::manager::class_allowed(spec.class) {
+    if !buffer_policy_ablated() && !crate::embodied::manager::class_allowed(spec.class) {
         stats::note_quota_reject();
         return Err(AbiError::AdmissionDenied);
     }
+    // owner 维度预检：单个受管线程不能把整类额度吃光。
+    stats::owner_checked_add(owner, spec.size)?;
     // 配额预检（checked_add，防溢出；不修改状态）。
     stats::checked_add(spec.class, spec.size)?;
 
@@ -156,6 +165,7 @@ pub fn create(spec: &EmbBufSpec, owner: u64) -> Result<u64, AbiError> {
             Err(_) => {
                 release_pages(&pages);
                 stats::note_quota_reject();
+                stats::note_reject_capacity();
                 return Err(AbiError::CapacityExhausted);
             }
         }
@@ -214,12 +224,19 @@ pub fn import(spec: &EmbBufImport, owner: u64) -> Result<u64, AbiError> {
     if spec.length > file_len {
         return Err(AbiError::InvalidBufferSize);
     }
-    if !crate::embodied::manager::class_allowed(spec.class) {
+    if !buffer_policy_ablated() && !crate::embodied::manager::class_allowed(spec.class) {
         stats::note_quota_reject();
         return Err(AbiError::AdmissionDenied);
     }
+    stats::owner_checked_add(owner, spec.length)?;
     stats::checked_add(spec.class, spec.length)?;
-    let handle = install(spec.class, spec.length, owner, Vec::new(), Some(memfd))?;
+    let handle = install(spec.class, spec.length, owner, Vec::new(), Some(memfd)).map_err(
+        |err| {
+            // 预检已经通过、提交前失败：这是一次真实回滚，单独计数。
+            stats::note_rollback();
+            err
+        },
+    )?;
     stats::note_import();
     Ok(handle)
 }

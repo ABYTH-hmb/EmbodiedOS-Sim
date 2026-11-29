@@ -169,7 +169,9 @@ int wl_peer_open(struct wl_peer *peer, int argc, char **argv, unsigned role)
     struct stat st;
     if (fstat(fds[0], &st))
         return -1;
-    if (st.st_size != (off_t)sizeof(struct wl_shared)) {
+    /* 受管运行会把 memfd 长度向上取整到 4 KiB（内核按页计账），因此这里
+     * 只要求文件不小于结构体；真正的形状校验在下面 shared->bytes。 */
+    if (st.st_size < (off_t)sizeof(struct wl_shared)) {
         errno = EPROTO;
         return -1;
     }

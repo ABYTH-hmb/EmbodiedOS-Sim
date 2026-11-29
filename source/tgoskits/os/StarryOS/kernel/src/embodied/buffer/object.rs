@@ -78,6 +78,7 @@ impl Drop for BufCore {
         // 关账顺序：先销 CLOSING 计数，再退配额（两者都是原子/短锁，无锁序嵌套）。
         crate::embodied::buffer::stats::note_closing_release(self.size);
         crate::embodied::buffer::stats::commit_sub(self.class, self.size);
+        crate::embodied::buffer::stats::owner_commit_sub(self.owner, self.size);
     }
 }
 

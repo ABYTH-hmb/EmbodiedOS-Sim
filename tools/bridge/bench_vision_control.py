@@ -10,10 +10,12 @@ from pathlib import Path
 import socket
 import struct
 import subprocess
+import tempfile
 import time
 from zlib import crc32
 
 from prepared_guest import load, qemu_command
+from qemu_cpu_affinity import QemuCpus, validate_pair
 from serve_control import terminate_guest
 from verify import Bridge, SemanticScene, WORKSPACE, edge_identity, read_exact, require
 from vision import HEADER, HEIGHT, MAX_AGE_MS, WIDTH, VisionChannel, command_yaw, yaw_delta
@@ -67,24 +69,31 @@ def open_guest(mode, args, log, log_path):
         data = load(args.manifest)
         command = qemu_command(data)
         option = " --vision-" + mode
-    guest = subprocess.Popen(command, cwd=WORKSPACE, stdin=subprocess.PIPE, stdout=log,
-                             stderr=subprocess.STDOUT, start_new_session=True)
-    try:
-        deadline = time.monotonic() + 120
-        while time.monotonic() < deadline:
-            require(guest.poll() is None, "guest exited before the shell prompt")
-            with log_path.open("rb") as output:
-                output.seek(max(0, output.seek(0, 2) - 8192))
-                if b"root@starry:" in output.read():
-                    cmd = f"exec /usr/bin/embodied-edge-agent 10.0.2.2 {PORT} {IMAGE_PORT}{option}\n"
-                    guest.stdin.write(cmd.encode())
-                    guest.stdin.flush()
-                    return guest, data["edge_identity"]
-            time.sleep(0.1)
-        raise TimeoutError("guest did not reach the shell prompt")
-    except BaseException:
-        terminate_guest(guest)
-        raise
+    with tempfile.TemporaryDirectory(prefix="vision-qmp-") as tmp:
+        monitor = Path(tmp) / "monitor.sock"
+        pinned = args.host_cpus is not None and mode in ("dual", "gated")
+        if pinned:
+            command += ["-qmp", f"unix:{monitor},server=on,wait=off"]
+        guest = subprocess.Popen(command, cwd=WORKSPACE, stdin=subprocess.PIPE, stdout=log,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            if pinned:
+                QemuCpus(guest.pid, monitor).set_affinity(args.host_cpus)
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
+                require(guest.poll() is None, "guest exited before the shell prompt")
+                with log_path.open("rb") as output:
+                    output.seek(max(0, output.seek(0, 2) - 8192))
+                    if b"root@starry:" in output.read():
+                        cmd = f"exec /usr/bin/embodied-edge-agent 10.0.2.2 {PORT} {IMAGE_PORT}{option}\n"
+                        guest.stdin.write(cmd.encode())
+                        guest.stdin.flush()
+                        return guest, data["edge_identity"]
+                time.sleep(0.1)
+            raise TimeoutError("guest did not reach the shell prompt")
+        except BaseException:
+            terminate_guest(guest)
+            raise
 
 
 def wait_for_frame(bridge, conn, sequence):
@@ -219,6 +228,8 @@ def run(mode, scene, args):
     log_path = output / "guest.log"
     evidence = {"mode": mode, "exchanges": [], "connections": [], "status": "failed",
                 "scene": scene.scene_id, "generation": scene.generation, "period_ms": PERIOD * 1000}
+    if mode in ("dual", "gated") and args.host_cpus is not None:
+        evidence["host_cpus"] = args.host_cpus
     _, reference = scene.pose()
     try:
         with listener(PORT) as control, listener(IMAGE_PORT) as images, log_path.open("wb") as log:
@@ -253,6 +264,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--host-cpus", type=int, nargs=2)
     parser.add_argument("--manifest", type=Path, default=Path("build/demo/manifest.json"))
     parser.add_argument("--original-manifest", type=Path, default=Path("build/vision-mujoco/baseline/original.json"))
     parser.add_argument("--linux-agent", type=Path, default=Path("build/vision-mujoco/linux/embodied-edge-agent"))
@@ -260,6 +272,8 @@ def main():
     parser.add_argument("--camera-origin", default="http://127.0.0.1:8036")
     parser.add_argument("--secrets", type=Path, default=Path.home() / ".local/share/semantic/configs/secrets.json")
     args = parser.parse_args()
+    if args.host_cpus is not None:
+        args.host_cpus = validate_pair(args.host_cpus)
     scene = SemanticScene(args.api, args.secrets)
     for mode in args.modes:
         run(mode, scene, args)

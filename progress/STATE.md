@@ -84,3 +84,18 @@
 - **冻结口径（12/12）**：主机制不再新增；只允许修缺陷、补断言、补数据。缓冲 G2b = `qemu/system/embodied-buffer` 全套断言；G4 离线片段 = `build/exp/ab5-20261129/` 五组 × 两档 × 5 run（50 样本 / 4,922 作业）。
 - **证据索引**：`evidence/lcr-p3-plan-20261129.log`（95 行）、`docs/lcr-p3-plan-execution-20261129.md`（本批报告，410 行）。
 - **仍未做（属 P4/冲刺）**：与 xmj 真实 bridge 的端到端联调（G4 在线）、控制闭环（读关节反馈→算控制量→写执行器）、跨架构与 4 核下的 Deadline 验证（上游限制）、AB 每组 ≥10 boot 的最终数据。
+
+### 5.3 2026-11-30 三项收尾：10-run 数据 / 真实 bridge / 控制闭环
+
+| 项 | 内容 | 结果 | 日志 |
+|---|---|---|---|
+| 1 | 五组 × 两档 × **10 次独立 run**（单 CPU 入口跑两次 boot 拼接） | 两次 boot PASS；数据见 `build/exp/ab10-20261130/` | `tests-20261129T163145Z`、`tests-20261129T164106Z` |
+| 2 | 用 xmj 的 `tools/bridge/verify.py` 做**协议级联调**（驱动仓库自带 `embodied-edge-agent`） | `BRIDGE_PASSED mode=protocol_only`，4 连接 / 16 交互 | `build/bridge-test/protocol/` |
+| 3 | 新用例 `embodied-loop`（1 kHz plant + 10 ms PD + 4 竞争者，fair vs managed） | PASS：基准 4/300 违约、受管 0/300；唤醒 p99 8.93→1.82 ms | `tests-20261129T173953Z` |
+
+- 10-run 关键结论：A→B nominal p50 3.823→1.452 ms（−62.0%）、overload p99 11.905→3.028 ms（−74.6%）且违约率 6.00%→0.20%（这部分归因上游 EDF/CBS）；B→C 代价 p50 +57.8 µs、overload p95 +153.9 µs；CS/CM 与 C 只差微秒级。
+- 已知噪声：受管组 nominal 的 10–31 ms 长尾是「上 run 残留 HI + 单核 TCG」造成的孤立 job；`C nominal` 违约率 2.00% 高于 `B` 0.60%，属同一噪声，报告中如实标注。
+- 闭环关键结论：`release_lag` p99 8.929→1.821 ms（−79.6%）、max 30.968→2.901 ms（−90.6%），违约 4→0；`lat p99` 与 `settled RMS` 不能作为机制判据（plant 自身 CFS 抖动 37 ms 主导），报告中明确写了这一点与失败那次断言的修正过程。
+- 三项均**未改内核**：前两项复用已有机制，第三项验证的是 P1–P3 落地的受管调度。
+- 证据：`evidence/lcr-ab10-20261130.log`、`evidence/lcr-ab10-summary-20261130.md`、`evidence/lcr-ab10-analyze-20261130.csv`、`evidence/lcr-p4-bridge-protocol-20261130.log`、`evidence/lcr-p4-loop-20261130.log`；报告 `docs/lcr-p3-plan-execution-20261129.md` §15。
+- 仍未做：G4 在线端到端（需 Semantic/MuJoCo 平台在线）；把 plant 也放进受管类别后重测 `lat p99`；每个 run 独立启动内核以彻底排除模式残留。

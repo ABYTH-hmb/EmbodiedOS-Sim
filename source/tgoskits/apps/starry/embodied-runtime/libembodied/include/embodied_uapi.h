@@ -40,6 +40,9 @@ enum emb_ioctl {
     EMB_IOC_BUF_ATTACH = 19,
     EMB_IOC_BUF_DETACH = 20,
     EMB_IOC_BUF_IMPORT = 21,
+    EMB_IOC_ACC_SUBMIT = 32,
+    EMB_IOC_ACC_CANCEL = 33,
+    EMB_IOC_ACC_QUERY = 34,
 };
 
 /* 四类任务关键性。HC 注册需要 euid 0；BE 在 HI 模式会被拒绝新分配。 */
@@ -123,4 +126,37 @@ struct emb_buf_import {
     uint64_t out_handle;
 };
 
+
+/* 加速作业状态机（xmj 负责的后端在 v1 是软件模拟，但门控与终态语义已在内核）。 */
+enum emb_acc_state {
+    EMB_ACC_STATE_NEW = 0,
+    EMB_ACC_STATE_QUEUED = 1,
+    EMB_ACC_STATE_RUNNING = 2,
+    EMB_ACC_STATE_COMPLETED = 3,
+    EMB_ACC_STATE_CANCELED = 4,
+    EMB_ACC_STATE_EXPIRED = 5,
+    EMB_ACC_STATE_FAILED = 6,
+};
+
+/* EmbAccSpec：40 字节。提交时内核写回 out_job_id。 */
+struct emb_acc_spec {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    uint32_t task_class;
+    uint32_t flags;
+    uint64_t deadline_ns;
+    uint64_t duration_ns;
+    uint64_t out_job_id;
+};
+
+/* EmbAccStatus：40 字节，由 ACC_QUERY 回填。 */
+struct emb_acc_status {
+    uint32_t abi_version;
+    uint32_t struct_size;
+    uint32_t state;
+    uint32_t flags;
+    uint64_t job_id;
+    uint64_t submitted_ns;
+    uint64_t finished_ns;
+};
 #endif

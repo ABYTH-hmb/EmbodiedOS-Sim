@@ -69,3 +69,18 @@
 - `build/logs/tests-20261123T135030Z/`：`embodied-ab-1cpu` PASS（四组各 2 轮）。
 - `build/exp/ab-lcr-20261123/`：四组 raw CSV + meta + status（多 boot 累积）。
 - `docs/lcr-kernel-contributions-20261123.md`：K1–K4 实现与证据。
+
+## 5.2 2026-11-29 P3（计划 12/6–12/12）执行与冻结
+
+- **结论**：计划 P3 的七项任务全部有了结论——12/6、12/7、12/9、12/10、12/11、12/12 完成；12/8（与 xmj 真实 bridge 对接）**只完成语义自测**（内置模拟器 + `--script bridge` 预留开关），未接 `tools/bridge/serve_control.py`，原因与代价见报告 §10。
+- **内核改动：零**。`git diff --stat -- source/tgoskits/os/StarryOS/kernel` 为空。12/6 的跨进程/映射失败/竞态/消融全部用 P2 已落地的「CLOSING + 租约 + Arc 引用计数」验证，不新增机制；不采用「在 `mm/aspace/*` 加通用 VMA 保留接口」的重方案（理由与边界：报告 §6.3；代价：应用自己 mmap 导入对象不被内核计数）。
+- **本批代码**：`edge-agent/wl-agent.c`（新增，约 700 行 C）、`libembodied` 三条 AI 作业 ABI（命令号 32/33/34 + 两个 40 字节结构体）、`embodied-buffer` 用例 +478 行（跨进程/映射失败/竞态/消融）、`embodied-runtime` 用例 +138 行（HI 下 AI 作业门控与状态机）、新用例 `embodied-agent`；6 文件 +719 行，另两个新路径。
+- **跑测记录（全部 QEMU，单核/四核入口按既有用法）**：
+  - `qemu/system/embodied-buffer` PASS 463 s（`tests-20261129T152102Z`）：`BUF_XPROC_*` 10 行、`BUF_MAPFAIL_*` 4 行、`BUF_RACE_DESTROY exactly_once=1 enoent=1`、`BUF_RACE_STORM_PASSED rounds=50 procs=4`、`CM_ABLATION_*` 5 行、`BUF_SUITE_PASSED`。
+  - `qemu/system/embodied-runtime` PASS 495 s（`tests-20261129T154423Z`）：`HI_GATE_ACC_*` 8 行（RUNNING/QUEUED/CANCELED/终态拒重复取消/请求位）、`HI_GATE_*`、三条 `MODE_OBSERVED`。
+  - `qemu/system/embodied-agent` PASS 446 s（`tests-20261129T153639Z`）：13 帧全绿，含去重、范围拒绝、白名单拒绝、TTL 过期、hold、finish、断线重连保留状态、cancel。
+  - `qemu/system/embodied-contract` PASS 536 s（`tests-20261129T155305Z`）：P0 契约面回归，未放宽断言。
+  - 中间一次 `embodied-runtime` FAIL 474 s（`tests-20261129T152845Z`）是我自己的断言假设错（1 ms 作业查询时已完成，取消终态被拒 `EINVAL`），改成确定性状态机序列后通过；失败日志原样保留。
+- **冻结口径（12/12）**：主机制不再新增；只允许修缺陷、补断言、补数据。缓冲 G2b = `qemu/system/embodied-buffer` 全套断言；G4 离线片段 = `build/exp/ab5-20261129/` 五组 × 两档 × 5 run（50 样本 / 4,922 作业）。
+- **证据索引**：`evidence/lcr-p3-plan-20261129.log`（95 行）、`docs/lcr-p3-plan-execution-20261129.md`（本批报告，410 行）。
+- **仍未做（属 P4/冲刺）**：与 xmj 真实 bridge 的端到端联调（G4 在线）、控制闭环（读关节反馈→算控制量→写执行器）、跨架构与 4 核下的 Deadline 验证（上游限制）、AB 每组 ≥10 boot 的最终数据。

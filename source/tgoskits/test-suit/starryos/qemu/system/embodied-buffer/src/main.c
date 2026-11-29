@@ -1011,6 +1011,468 @@ static int mremap_case(void) {
     return 0;
 }
 
+/* ================= P3 新增：12/6 跨进程与映射失败 ================= */
+
+/* 跨进程：父进程导入 → 子进程 attach 一条租约并映射同一 memfd → 父进程
+ * BUF_DESTROY（台账摘除，但租约还在 → 进入 CLOSING 并继续计账）→ 子进程的
+ * 映射仍能读到原数据（导入对象的数据面在 memfd 里，内核不搬页）→ 子进程
+ * detach 后额度才真正回账；子进程再去 attach 一个已销毁的句柄必须 ENOENT。 */
+static int crossproc_case(void) {
+    uint64_t base_objects = 0, base_closing = 0, base_used = 0;
+    uint64_t size = 8192, handle = 0;
+    int p2c[2], c2p[2];
+    unsigned char *pm = NULL;
+    pid_t pid;
+
+    if (pipe(p2c) != 0 || pipe(c2p) != 0) {
+        printf("BUF_XPROC_PIPE_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (counter_value("buffer_objects", &base_objects) != 0 ||
+        counter_value("buffer_closing_bytes", &base_closing) != 0 ||
+        counter_value("buffer_used_sensor", &base_used) != 0) {
+        printf("BUF_XPROC_COUNTER_FAILED\n");
+        return 1;
+    }
+    int fd = make_sealed_memfd(size, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (fd < 0) {
+        printf("BUF_XPROC_MEMFD_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    pm = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (pm == MAP_FAILED) {
+        printf("BUF_XPROC_PARENT_MAP_FAILED errno=%d\n", errno);
+        close(fd);
+        return 1;
+    }
+    fill_pattern(pm, size, 0x5A5Au);
+    if (emb_buf_import(fd, EMB_CLASS_SC, size, &handle) != 0) {
+        printf("BUF_XPROC_IMPORT_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        munmap(pm, size);
+        close(fd);
+        return 1;
+    }
+    printf("BUF_XPROC_IMPORT_OK handle=%llu used=%llu\n", (unsigned long long)handle,
+           (unsigned long long)base_used);
+
+    pid = fork();
+    if (pid < 0) {
+        printf("BUF_XPROC_FORK_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (pid == 0) {
+        unsigned char *cm;
+        uint64_t child_lease = 0;
+        unsigned char token;
+
+        close(p2c[1]);
+        close(c2p[0]);
+        cm = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        if (cm == MAP_FAILED) {
+            printf("BUF_XPROC_CHILD_MAP_FAILED errno=%d\n", errno);
+            _exit(20);
+        }
+        if (check_pattern(cm, size, 0x5A5Au) != 0) {
+            printf("BUF_XPROC_CHILD_PATTERN_FAILED\n");
+            _exit(21);
+        }
+        if (emb_buf_attach(handle, &child_lease) != 0) {
+            printf("BUF_XPROC_CHILD_ATTACH_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            _exit(22);
+        }
+        printf("BUF_XPROC_CHILD_ATTACHED lease=%llu\n", (unsigned long long)child_lease);
+        fflush(stdout);
+        if (write(c2p[1], "R", 1) != 1) {
+            _exit(23);
+        }
+        if (read(p2c[0], &token, 1) != 1) {
+            _exit(24);
+        }
+        /* 父进程此时已 BUF_DESTROY：数据面仍在 memfd 里，子进程映射不受影响。 */
+        if (check_pattern(cm, size, 0x5A5Au) != 0) {
+            printf("BUF_XPROC_CHILD_SURVIVES_FAILED\n");
+            _exit(25);
+        }
+        printf("BUF_XPROC_CHILD_SURVIVES_DESTROY bytes=%llu\n", (unsigned long long)size);
+        if (emb_buf_attach(handle, &child_lease) == 0) {
+            printf("BUF_XPROC_CHILD_STALE_ATTACH_ACCEPTED\n");
+            _exit(26);
+        }
+        printf("BUF_XPROC_CHILD_STALE_ATTACH errno=%s(%d)\n", emb_errno_name(errno), errno);
+        if (emb_buf_detach(child_lease) != 0) {
+            printf("BUF_XPROC_CHILD_DETACH_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            _exit(27);
+        }
+        printf("BUF_XPROC_CHILD_DETACHED\n");
+        fflush(stdout);
+        _exit(0);
+    }
+
+    close(p2c[0]);
+    close(c2p[1]);
+    {
+        unsigned char token;
+        if (read(c2p[0], &token, 1) != 1) {
+            printf("BUF_XPROC_SYNC_FAILED errno=%d\n", errno);
+            kill(pid, SIGKILL);
+            waitpid(pid, NULL, 0);
+            return 1;
+        }
+        printf("BUF_XPROC_CHILD_READY\n");
+    }
+
+    if (emb_buf_destroy(handle) != 0) {
+        printf("BUF_XPROC_DESTROY_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
+        return 1;
+    }
+    uint64_t closing = 0;
+    if (wait_counter("buffer_closing_bytes", base_closing + size, 200) != 0) {
+        (void)counter_value("buffer_closing_bytes", &closing);
+        printf("BUF_XPROC_CLOSING_MISSING closing=%llu want=%llu\n",
+               (unsigned long long)closing, (unsigned long long)(base_closing + size));
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
+        return 1;
+    }
+    printf("BUF_XPROC_CLOSING_ACCOUNTED closing=%llu\n",
+           (unsigned long long)(base_closing + size));
+    if (check_pattern(pm, size, 0x5A5Au) != 0) {
+        printf("BUF_XPROC_PARENT_MAP_FAILED\n");
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
+        return 1;
+    }
+    printf("BUF_XPROC_PARENT_MAP_OK bytes=%llu\n", (unsigned long long)size);
+
+    if (write(p2c[1], "G", 1) != 1) {
+        printf("BUF_XPROC_RELEASE_FAILED errno=%d\n", errno);
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
+        return 1;
+    }
+    int status = 0;
+    if (waitpid(pid, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        printf("BUF_XPROC_CHILD_EXIT status=0x%x\n", status);
+        return 1;
+    }
+    printf("BUF_XPROC_CHILD_EXIT rc=0\n");
+    if (wait_counter("buffer_closing_bytes", base_closing, 200) != 0 ||
+        wait_counter("buffer_objects", base_objects, 200) != 0 ||
+        wait_counter("buffer_used_sensor", base_used, 200) != 0) {
+        printf("BUF_XPROC_RECLAIM_FAILED\n");
+        return 1;
+    }
+    printf("BUF_XPROC_PASSED objects=%llu used_sensor=%llu\n",
+           (unsigned long long)base_objects, (unsigned long long)base_used);
+    munmap(pm, size);
+    close(fd);
+    close(p2c[1]);
+    close(c2p[0]);
+    return 0;
+}
+
+/* 12/6：映射失败路径（长度 0、伪造句柄、导入对象不可经设备映射）。 */
+static int mapfail_case(void) {
+    uint64_t base_objects = 0, handle = 0, imported = 0;
+    void *p;
+
+    if (counter_value("buffer_objects", &base_objects) != 0) {
+        printf("BUF_MAPFAIL_COUNTER_FAILED\n");
+        return 1;
+    }
+    if (emb_buf_create(EMB_CLASS_HC, 4096, &handle) != 0) {
+        printf("BUF_MAPFAIL_CREATE_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    /* 长度 0 在任何层都应该被拒（EINVAL）。 */
+    p = mmap(NULL, 0, PROT_READ | PROT_WRITE, MAP_SHARED, emb_fd(), (off_t)(handle << 12));
+    if (p != MAP_FAILED) {
+        printf("BUF_MAPFAIL_ZERO_LEN_ACCEPTED\n");
+        munmap(p, 4096);
+        return 1;
+    }
+    printf("BUF_MAPFAIL_ZERO_LEN errno=%s(%d)\n", emb_errno_name(errno), errno);
+    if (errno != EINVAL) {
+        return 1;
+    }
+    /* 伪造句柄：设备层查不到对象 → DeviceMmap::None → 落到 file_mmap，devfs 节点
+     * 没有 file_mmap 实现，返回 ENODEV。 */
+    p = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, emb_fd(), (off_t)(0x00FFFFFFull << 12));
+    if (p != MAP_FAILED) {
+        printf("BUF_MAPFAIL_BAD_HANDLE_ACCEPTED\n");
+        munmap(p, 4096);
+        return 1;
+    }
+    printf("BUF_MAPFAIL_BAD_HANDLE errno=%s(%d)\n", emb_errno_name(errno), errno);
+    if (errno != ENODEV) {
+        return 1;
+    }
+    /* 导入对象没有内核页，不允许经设备映射（数据面用它自己的 memfd）。 */
+    int fd = make_sealed_memfd(4096, F_SEAL_SHRINK | F_SEAL_GROW);
+    if (fd < 0 || emb_buf_import(fd, EMB_CLASS_SC, 4096, &imported) != 0) {
+        printf("BUF_MAPFAIL_IMPORT_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    p = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_SHARED, emb_fd(), (off_t)(imported << 12));
+    if (p != MAP_FAILED) {
+        printf("BUF_MAPFAIL_IMPORTED_ACCEPTED\n");
+        munmap(p, 4096);
+        return 1;
+    }
+    printf("BUF_MAPFAIL_IMPORTED errno=%s(%d)\n", emb_errno_name(errno), errno);
+    if (errno != ENODEV) {
+        return 1;
+    }
+    if (emb_buf_destroy(imported) != 0 || emb_buf_destroy(handle) != 0) {
+        printf("BUF_MAPFAIL_DESTROY_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    close(fd);
+    if (wait_counter("buffer_objects", base_objects, 200) != 0) {
+        printf("BUF_MAPFAIL_LEDGER_FAILED\n");
+        return 1;
+    }
+    printf("BUF_MAPFAIL_PASSED objects=%llu\n", (unsigned long long)base_objects);
+    return 0;
+}
+
+/* ================= P3 新增：12/11 并发与竞态 ================= */
+
+static void spin_ms(unsigned ms) {
+    uint64_t until = now_ns() + (uint64_t)ms * 1000000ull;
+    while (now_ns() < until) {
+    }
+}
+
+/* 同一句柄被父子进程同时销毁：只能有一个成功，另一个必须是 ENOENT；
+ * 账本不得因此多退或少退。 */
+static int race_case(void) {
+    uint64_t base_objects = 0;
+    uint64_t handle = 0;
+    int p2c[2], c2p[2];
+    pid_t pid;
+
+    if (counter_value("buffer_objects", &base_objects) != 0) {
+        printf("BUF_RACE_DESTROY_COUNTER_FAILED\n");
+        return 1;
+    }
+    if (emb_buf_create(EMB_CLASS_SC, 8192, &handle) != 0) {
+        printf("BUF_RACE_DESTROY_CREATE_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    if (pipe(p2c) != 0 || pipe(c2p) != 0) {
+        printf("BUF_RACE_DESTROY_PIPE_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    pid = fork();
+    if (pid < 0) {
+        printf("BUF_RACE_DESTROY_FORK_FAILED errno=%d\n", errno);
+        return 1;
+    }
+    if (pid == 0) {
+        unsigned char token;
+        struct {
+            int rc;
+            int err;
+        } result;
+
+        close(p2c[1]);
+        close(c2p[0]);
+        if (read(p2c[0], &token, 1) != 1) {
+            _exit(30);
+        }
+        result.rc = emb_buf_destroy(handle);
+        result.err = errno;
+        if (write(c2p[1], &result, sizeof(result)) != (ssize_t)sizeof(result)) {
+            _exit(31);
+        }
+        _exit(0);
+    }
+    close(p2c[0]);
+    close(c2p[1]);
+    {
+        struct {
+            int rc;
+            int err;
+        } mine, theirs;
+
+        if (write(p2c[1], "G", 1) != 1) {
+            printf("BUF_RACE_DESTROY_SYNC_FAILED errno=%d\n", errno);
+            kill(pid, SIGKILL);
+            waitpid(pid, NULL, 0);
+            return 1;
+        }
+        mine.rc = emb_buf_destroy(handle);
+        mine.err = errno;
+        if (read(c2p[0], &theirs, sizeof(theirs)) != (ssize_t)sizeof(theirs)) {
+            printf("BUF_RACE_DESTROY_READ_FAILED errno=%d\n", errno);
+            kill(pid, SIGKILL);
+            waitpid(pid, NULL, 0);
+            return 1;
+        }
+        int successes = (mine.rc == 0 ? 1 : 0) + (theirs.rc == 0 ? 1 : 0);
+        int enoent = (mine.rc != 0 && mine.err == ENOENT ? 1 : 0) +
+                     (theirs.rc != 0 && theirs.err == ENOENT ? 1 : 0);
+        if (successes != 1 || enoent != 1) {
+            printf("BUF_RACE_DESTROY_BOTH successes=%d enoent=%d mine=%d/%d theirs=%d/%d\n",
+                   successes, enoent, mine.rc, mine.err, theirs.rc, theirs.err);
+            kill(pid, SIGKILL);
+            waitpid(pid, NULL, 0);
+            return 1;
+        }
+        printf("BUF_RACE_DESTROY exactly_once=1 enoent=1\n");
+    }
+    int status = 0;
+    if (waitpid(pid, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        printf("BUF_RACE_DESTROY_CHILD status=0x%x\n", status);
+        return 1;
+    }
+    if (wait_counter("buffer_objects", base_objects, 200) != 0) {
+        printf("BUF_RACE_DESTROY_LEDGER_FAILED\n");
+        return 1;
+    }
+    printf("BUF_RACE_DESTROY_PASSED objects=%llu\n", (unsigned long long)base_objects);
+    close(p2c[1]);
+    close(c2p[0]);
+
+    /* 并发创建/销毁：4 个子进程各做 50 轮，账本必须回到起点。 */
+    {
+        int i;
+
+        for (i = 0; i < 4; i++) {
+            pid = fork();
+            if (pid < 0) {
+                printf("BUF_RACE_STORM_FORK_FAILED errno=%d\n", errno);
+                return 1;
+            }
+            if (pid == 0) {
+                int round;
+
+                for (round = 0; round < 50; round++) {
+                    uint64_t h = 0;
+
+                    if (emb_buf_create(EMB_CLASS_BE, 4096, &h) != 0) {
+                        printf("BUF_RACE_STORM_CREATE_FAILED round=%d errno=%s(%d)\n", round,
+                               emb_errno_name(errno), errno);
+                        _exit(32);
+                    }
+                    if (emb_buf_destroy(h) != 0) {
+                        printf("BUF_RACE_STORM_DESTROY_FAILED round=%d errno=%s(%d)\n", round,
+                               emb_errno_name(errno), errno);
+                        _exit(33);
+                    }
+                }
+                _exit(0);
+            }
+        }
+        for (i = 0; i < 4; i++) {
+            if (waitpid(-1, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+                printf("BUF_RACE_STORM_CHILD status=0x%x\n", status);
+                return 1;
+            }
+        }
+    }
+    if (wait_counter("buffer_objects", base_objects, 200) != 0 ||
+        wait_counter("buffer_used_background", 0, 200) != 0) {
+        printf("BUF_RACE_STORM_LEDGER_FAILED\n");
+        return 1;
+    }
+    printf("BUF_RACE_STORM_PASSED rounds=50 procs=4 objects=%llu\n",
+           (unsigned long long)base_objects);
+    return 0;
+}
+
+/* ================= P3 新增：12/11 C-M 消融 ================= */
+
+/* 把 HC 线程压成过载（墙钟与 CPU 双双超预算），进入 HI 后：
+ *   1) BE 类新分配应被拒 EDQUOT；
+ *   2) 打开 ABLATION_BUFFER_POLICY 后同一请求应被接受（旁路的是"策略"，不是配额）；
+ *   3) 关掉消融位后立刻恢复拒绝。 */
+static int ablation_case(void) {
+    uint32_t mode = 0;
+    uint64_t handle = 0;
+    int i;
+
+    if (emb_register(EMB_CLASS_HC, 1000000ull, 1000000ull, 2000000ull, 2000000ull) != 0) {
+        printf("CM_ABLATION_REGISTER_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    for (i = 0; i < 4; i++) {
+        if (emb_job_begin() != 0) {
+            printf("CM_ABLATION_JOB_BEGIN_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            (void)emb_unregister();
+            return 1;
+        }
+        spin_ms(4);
+        if (emb_job_end() != 0) {
+            printf("CM_ABLATION_JOB_END_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            (void)emb_unregister();
+            return 1;
+        }
+    }
+    if (emb_get_mode(&mode) != 0) {
+        printf("CM_ABLATION_MODE_FAILED errno=%d\n", errno);
+        (void)emb_unregister();
+        return 1;
+    }
+    printf("CM_ABLATION_MODE mode=%u\n", mode);
+    if (mode != EMB_MODE_HI) {
+        printf("CM_ABLATION_NOT_HI mode=%u\n", mode);
+        (void)emb_unregister();
+        return 1;
+    }
+
+    if (emb_buf_create(EMB_CLASS_BE, 4096, &handle) == 0) {
+        printf("CM_ABLATION_BE_ACCEPTED_BEFORE handle=%llu\n", (unsigned long long)handle);
+        (void)emb_buf_destroy(handle);
+        (void)emb_unregister();
+        return 1;
+    }
+    printf("CM_ABLATION_BE_REJECTED errno=%s(%d)\n", emb_errno_name(errno), errno);
+    if (errno != EDQUOT) {
+        (void)emb_unregister();
+        return 1;
+    }
+
+    if (emb_set_ablation(EMB_ABLATION_BUFFER_POLICY) != 0) {
+        printf("CM_ABLATION_SET_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        (void)emb_unregister();
+        return 1;
+    }
+    if (emb_buf_create(EMB_CLASS_BE, 4096, &handle) != 0) {
+        printf("CM_ABLATION_ABLATED_REJECTED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        (void)emb_set_ablation(0);
+        (void)emb_unregister();
+        return 1;
+    }
+    printf("CM_ABLATION_ABLATED_ACCEPTED handle=%llu\n", (unsigned long long)handle);
+    (void)emb_buf_destroy(handle);
+
+    if (emb_set_ablation(0) != 0) {
+        printf("CM_ABLATION_CLEAR_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        (void)emb_unregister();
+        return 1;
+    }
+    if (emb_buf_create(EMB_CLASS_BE, 4096, &handle) == 0) {
+        printf("CM_ABLATION_BE_ACCEPTED_AFTER handle=%llu\n", (unsigned long long)handle);
+        (void)emb_buf_destroy(handle);
+        (void)emb_unregister();
+        return 1;
+    }
+    printf("CM_ABLATION_RESTORED errno=%s(%d)\n", emb_errno_name(errno), errno);
+    if (errno != EDQUOT) {
+        (void)emb_unregister();
+        return 1;
+    }
+    if (emb_unregister() != 0) {
+        printf("CM_ABLATION_UNREGISTER_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        return 1;
+    }
+    printf("CM_ABLATION_PASSED\n");
+    return 0;
+}
 int main(int argc, char **argv) {
     /* 子进程可能已经退出并关掉了管道的读端，父进程再写就会拿到 SIGPIPE 而直接死掉；
      * 这里忽略该信号，让 write 返回 EPIPE 由我们自己处理。 */
@@ -1068,6 +1530,22 @@ int main(int argc, char **argv) {
     }
     if (owner_case() != 0) {
         printf("BUF_SECTION_FAILED name=owner\n");
+        rc = 1;
+    }
+    if (crossproc_case() != 0) {
+        printf("BUF_SECTION_FAILED name=crossproc\n");
+        rc = 1;
+    }
+    if (mapfail_case() != 0) {
+        printf("BUF_SECTION_FAILED name=mapfail\n");
+        rc = 1;
+    }
+    if (race_case() != 0) {
+        printf("BUF_SECTION_FAILED name=race\n");
+        rc = 1;
+    }
+    if (ablation_case() != 0) {
+        printf("BUF_SECTION_FAILED name=ablation\n");
         rc = 1;
     }
     if (rc != 0) {

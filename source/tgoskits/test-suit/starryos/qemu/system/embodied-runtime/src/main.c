@@ -824,6 +824,144 @@ static int hi_rejection_case(void)
                (unsigned long long)rejects_before, (unsigned long long)rejects_after);
         return 1;
     }
+
+    /* 12/10：AI 作业提交走同一个 class_allowed 门控，HI 下低关键类必须被拒；
+     * 同时验证作业状态机（QUEUED -> RUNNING -> CANCELED 与"终态只进不出"）。 */
+    {
+        _Alignas(EMB_ABI_ALIGN) struct emb_acc_spec spec;
+        _Alignas(EMB_ABI_ALIGN) struct emb_acc_status status;
+        uint64_t long_job = 0;
+        uint64_t queued_job = 0;
+
+        memset(&spec, 0, sizeof(spec));
+        spec.abi_version = EMB_ABI_VERSION;
+        spec.struct_size = (uint32_t)sizeof(spec);
+        spec.task_class = EMB_CLASS_BE;
+        spec.deadline_ns = 50000000ull;
+        spec.duration_ns = 1000000ull;
+        if (ioctl(fd_dev, EMB_IOC_ACC_SUBMIT, (unsigned long)&spec) == 0) {
+            printf("HI_GATE_ACC_BE_ACCEPTED job=%llu\n",
+                   (unsigned long long)spec.out_job_id);
+            return 1;
+        }
+        printf("HI_GATE_ACC_BE_REJECTED errno=%s(%d)\n", emb_errno_name(errno), errno);
+        if (errno != EDQUOT) {
+            return 1;
+        }
+
+        /* 长作业占住唯一执行槽，状态应为 RUNNING。 */
+        memset(&spec, 0, sizeof(spec));
+        spec.abi_version = EMB_ABI_VERSION;
+        spec.struct_size = (uint32_t)sizeof(spec);
+        spec.task_class = EMB_CLASS_HC;
+        spec.deadline_ns = 5000000000ull;
+        spec.duration_ns = 5000000000ull;
+        if (ioctl(fd_dev, EMB_IOC_ACC_SUBMIT, (unsigned long)&spec) != 0) {
+            printf("HI_GATE_ACC_HC_REJECTED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            return 1;
+        }
+        long_job = spec.out_job_id;
+        printf("HI_GATE_ACC_HC_ACCEPTED job=%llu\n", (unsigned long long)long_job);
+
+        memset(&status, 0, sizeof(status));
+        status.abi_version = EMB_ABI_VERSION;
+        status.struct_size = (uint32_t)sizeof(status);
+        status.job_id = long_job;
+        if (ioctl(fd_dev, EMB_IOC_ACC_QUERY, (unsigned long)&status) < 0) {
+            printf("HI_GATE_ACC_QUERY_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            return 1;
+        }
+        printf("HI_GATE_ACC_QUERY job=%llu state=%u flags=%u\n",
+               (unsigned long long)long_job, status.state, status.flags);
+        if (status.state != 2u) {
+            printf("HI_GATE_ACC_NOT_RUNNING state=%u\n", status.state);
+            return 1;
+        }
+
+        /* 第二个作业在队列里等（单执行槽），取消它应直达 CANCELED。 */
+        memset(&spec, 0, sizeof(spec));
+        spec.abi_version = EMB_ABI_VERSION;
+        spec.struct_size = (uint32_t)sizeof(spec);
+        spec.task_class = EMB_CLASS_HC;
+        spec.deadline_ns = 60000000000ull;
+        spec.duration_ns = 1000000000ull;
+        if (ioctl(fd_dev, EMB_IOC_ACC_SUBMIT, (unsigned long)&spec) != 0) {
+            printf("HI_GATE_ACC_QUEUED_SUBMIT_FAILED errno=%s(%d)\n",
+                   emb_errno_name(errno), errno);
+            return 1;
+        }
+        queued_job = spec.out_job_id;
+        memset(&status, 0, sizeof(status));
+        status.abi_version = EMB_ABI_VERSION;
+        status.struct_size = (uint32_t)sizeof(status);
+        status.job_id = queued_job;
+        if (ioctl(fd_dev, EMB_IOC_ACC_QUERY, (unsigned long)&status) < 0) {
+            printf("HI_GATE_ACC_QUEUED_QUERY_FAILED errno=%s(%d)\n",
+                   emb_errno_name(errno), errno);
+            return 1;
+        }
+        printf("HI_GATE_ACC_QUEUED job=%llu state=%u\n",
+               (unsigned long long)queued_job, status.state);
+        if (status.state != 1u) {
+            printf("HI_GATE_ACC_NOT_QUEUED state=%u\n", status.state);
+            return 1;
+        }
+
+        if (ioctl(fd_dev, EMB_IOC_ACC_CANCEL, (unsigned long)queued_job) != 0) {
+            printf("HI_GATE_ACC_CANCEL_FAILED errno=%s(%d)\n", emb_errno_name(errno), errno);
+            return 1;
+        }
+        memset(&status, 0, sizeof(status));
+        status.abi_version = EMB_ABI_VERSION;
+        status.struct_size = (uint32_t)sizeof(status);
+        status.job_id = queued_job;
+        if (ioctl(fd_dev, EMB_IOC_ACC_QUERY, (unsigned long)&status) < 0) {
+            printf("HI_GATE_ACC_CANCELED_QUERY_FAILED errno=%s(%d)\n",
+                   emb_errno_name(errno), errno);
+            return 1;
+        }
+        printf("HI_GATE_ACC_CANCELED job=%llu state=%u\n",
+               (unsigned long long)queued_job, status.state);
+        if (status.state != 4u) {
+            printf("HI_GATE_ACC_NOT_CANCELED state=%u\n", status.state);
+            return 1;
+        }
+
+        /* 终态只进不出：再取消一次必须被拒（AlreadyTerminal -> EINVAL）。 */
+        if (ioctl(fd_dev, EMB_IOC_ACC_CANCEL, (unsigned long)queued_job) == 0) {
+            printf("HI_GATE_ACC_DOUBLE_CANCEL_ACCEPTED\n");
+            return 1;
+        }
+        printf("HI_GATE_ACC_DOUBLE_CANCEL_REJECTED errno=%s(%d)\n",
+               emb_errno_name(errno), errno);
+        if (errno != EINVAL) {
+            return 1;
+        }
+
+        /* RUNNING 作业的取消是"请求位"，完成时才落 CANCELED。 */
+        if (ioctl(fd_dev, EMB_IOC_ACC_CANCEL, (unsigned long)long_job) != 0) {
+            printf("HI_GATE_ACC_RUNNING_CANCEL_FAILED errno=%s(%d)\n",
+                   emb_errno_name(errno), errno);
+            return 1;
+        }
+        memset(&status, 0, sizeof(status));
+        status.abi_version = EMB_ABI_VERSION;
+        status.struct_size = (uint32_t)sizeof(status);
+        status.job_id = long_job;
+        if (ioctl(fd_dev, EMB_IOC_ACC_QUERY, (unsigned long)&status) < 0) {
+            printf("HI_GATE_ACC_REQUEST_QUERY_FAILED errno=%s(%d)\n",
+                   emb_errno_name(errno), errno);
+            return 1;
+        }
+        printf("HI_GATE_ACC_CANCEL_REQUESTED job=%llu state=%u flags=%u\n",
+               (unsigned long long)long_job, status.state, status.flags);
+        if (status.flags != 1u) {
+            printf("HI_GATE_ACC_REQUEST_FLAG_MISSING flags=%u\n", status.flags);
+            return 1;
+        }
+        printf("HI_GATE_ACC_PASSED\n");
+    }
+
     printf("HI_GATE_PASSED\n");
     return 0;
 }

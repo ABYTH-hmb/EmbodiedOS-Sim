@@ -65,4 +65,12 @@ int emb_buf_detach(uint64_t lease);
 /* 打印设备文本观测面（24 行 key value），每行加前缀 "EMB_COUNTER <tag> "。 */
 void emb_dump(const char *tag);
 
+
+/* 加速作业：提交/查询/取消（命令号 32/33/34，与 abi.rs 对应）。
+ * v1 后端是软件模拟：duration_ns 到了才算完成，超 deadline 转 EXPIRED。
+ * 提交受与缓冲相同的降级门控：HI 时低关键类（BE）返回 EDQUOT。 */
+int emb_acc_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t duration_ns,
+                   uint64_t *job_id);
+int emb_acc_cancel(uint64_t job_id);
+int emb_acc_query(uint64_t job_id, struct emb_acc_status *status);
 #endif

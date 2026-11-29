@@ -24,6 +24,10 @@ _Static_assert(sizeof(struct emb_buf_attach) == 16,
                "emb_buf_attach must stay in lockstep with kernel abi.rs");
 _Static_assert(sizeof(struct emb_buf_import) == 40,
                "emb_buf_import must stay in lockstep with kernel abi.rs");
+_Static_assert(sizeof(struct emb_acc_spec) == 40,
+               "emb_acc_spec must stay in lockstep with kernel abi.rs");
+_Static_assert(sizeof(struct emb_acc_status) == 40,
+               "emb_acc_status must stay in lockstep with kernel abi.rs");
 
 static int emb_check(void)
 {
@@ -322,4 +326,50 @@ void emb_dump(const char *tag)
             break;
         line = end + 1;
     }
+}
+
+int emb_acc_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t duration_ns,
+                   uint64_t *job_id)
+{
+    if (emb_check() != 0)
+        return -1;
+    _Alignas(EMB_ABI_ALIGN) struct emb_acc_spec spec;
+
+    memset(&spec, 0, sizeof(spec));
+    spec.abi_version = EMB_ABI_VERSION;
+    spec.struct_size = (uint32_t)sizeof(spec);
+    spec.task_class = task_class;
+    spec.deadline_ns = deadline_ns;
+    spec.duration_ns = duration_ns;
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_ACC_SUBMIT, &spec) < 0)
+        return -1;
+    if (job_id != NULL)
+        *job_id = spec.out_job_id;
+    return 0;
+}
+
+int emb_acc_cancel(uint64_t job_id)
+{
+    if (emb_check() != 0)
+        return -1;
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_ACC_CANCEL, (unsigned long)job_id) < 0)
+        return -1;
+    return 0;
+}
+
+int emb_acc_query(uint64_t job_id, struct emb_acc_status *status)
+{
+    if (status == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
+    if (emb_check() != 0)
+        return -1;
+    memset(status, 0, sizeof(*status));
+    status->abi_version = EMB_ABI_VERSION;
+    status->struct_size = (uint32_t)sizeof(*status);
+    status->job_id = job_id;
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_ACC_QUERY, status) < 0)
+        return -1;
+    return 0;
 }

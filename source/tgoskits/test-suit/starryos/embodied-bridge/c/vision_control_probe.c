@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 enum {
@@ -53,6 +54,22 @@ static void wait_until(uint64_t deadline)
             perror("nanosleep");
             exit(EXIT_FAILURE);
         }
+    }
+}
+
+static void wait_until_absolute(uint64_t deadline)
+{
+    struct timespec target = {
+        .tv_sec = (time_t)(deadline / 1000000),
+        .tv_nsec = (long)(deadline % 1000000) * 1000,
+    };
+    int error;
+    do {
+        error = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &target, NULL);
+    } while (error == EINTR);
+    if (error != 0) {
+        fprintf(stderr, "clock_nanosleep: %s\n", strerror(error));
+        exit(EXIT_FAILURE);
     }
 }
 
@@ -102,7 +119,7 @@ static int compare_u64(const void *left, const void *right)
     return (a > b) - (a < b);
 }
 
-static bool run(unsigned vision_core)
+static bool run(unsigned vision_core, bool absolute, unsigned guard_us)
 {
     struct probe probe = {.vision_core = vision_core};
     atomic_init(&probe.observed_vision_core, -1);
@@ -123,14 +140,23 @@ static bool run(unsigned vision_core)
            && now_us() < ready_by)
         wait_until(now_us() + 1000);
 
-    uint64_t response[SAMPLES];
+    uint64_t response[SAMPLES], wake[SAMPLES], work[SAMPLES];
+    uint64_t worst_response = 0, worst_wake = 0, worst_work = 0;
     unsigned late = 0, healthy_stale = 0, stale = 0, turns = 0;
     bool correct_core = sched_getcpu() == 0;
     uint64_t next_release = now_us() + PERIOD_US;
     for (unsigned i = 0; i < SAMPLES; i++, next_release += PERIOD_US) {
         if (i == SAMPLES - 20)
             atomic_store(&probe.pause, true);
-        wait_until(next_release);
+        if (absolute)
+            wait_until_absolute(next_release - guard_us);
+        else
+            wait_until(next_release);
+        if (guard_us)
+            while (now_us() < next_release) {
+                /* Keep this vCPU available for the final part of the release window. */
+            }
+        uint64_t awake = now_us();
         uint64_t snapshot = atomic_load(&probe.latest);
         uint64_t read_at = now_us();
         uint64_t capture = snapshot >> 16;
@@ -145,7 +171,15 @@ static bool run(unsigned vision_core)
         } else {
             turns++;
         }
-        response[i] = now_us() - next_release;
+        uint64_t finished = now_us();
+        wake[i] = awake > next_release ? awake - next_release : 0;
+        work[i] = finished - awake;
+        response[i] = finished > next_release ? finished - next_release : 0;
+        if (response[i] > worst_response) {
+            worst_response = response[i];
+            worst_wake = wake[i];
+            worst_work = work[i];
+        }
         late += response[i] > DEADLINE_US;
         correct_core = correct_core && sched_getcpu() == 0;
     }
@@ -157,22 +191,35 @@ static bool run(unsigned vision_core)
     }
 
     qsort(response, SAMPLES, sizeof(response[0]), compare_u64);
+    qsort(wake, SAMPLES, sizeof(wake[0]), compare_u64);
+    qsort(work, SAMPLES, sizeof(work[0]), compare_u64);
+    const size_t p99 = SAMPLES * 99 / 100 - 1;
     int observed = atomic_load(&probe.observed_vision_core);
     printf("VISION_CONTROL control_cpu=0 vision_cpu=%d samples=%d deadline_us=%d "
            "p95_us=%" PRIu64 " p99_us=%" PRIu64 " max_us=%" PRIu64
-           " misses=%u frames=%u healthy_stale=%u pause_hold=%u turns=%u\n",
+           " wake_p99_us=%" PRIu64 " work_p99_us=%" PRIu64
+           " worst_wake_us=%" PRIu64 " worst_work_us=%" PRIu64
+           " absolute=%d guard_us=%u misses=%u frames=%u healthy_stale=%u pause_hold=%u turns=%u\n",
            observed, SAMPLES, DEADLINE_US, response[SAMPLES * 95 / 100 - 1],
-           response[SAMPLES * 99 / 100 - 1], response[SAMPLES - 1],
-           late, probe.frames, healthy_stale, stale, turns);
+           response[p99], response[SAMPLES - 1], wake[p99], work[p99], worst_wake, worst_work,
+           absolute, guard_us, late, probe.frames, healthy_stale, stale, turns);
     return correct_core && observed == (int)vision_core && probe.frames > 0 && turns > 0
         && stale > 0;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    bool guard = argc == 3 && strcmp(argv[2], "guard") == 0;
+    bool absolute = guard || (argc == 3 && strcmp(argv[2], "absolute") == 0);
+    bool shared = argc >= 2 && strcmp(argv[1], "shared") == 0;
+    bool split = argc >= 2 && strcmp(argv[1], "split") == 0;
+    if (argc > 3 || (argc > 1 && !shared && !split) || (argc == 3 && !absolute)) {
+        fputs("usage: vision-control-probe [shared|split [absolute|guard]]\n", stderr);
+        return EXIT_FAILURE;
+    }
     if (!pin_to(0))
         return EXIT_FAILURE;
-    if (!run(0) || !run(1))
+    if ((!split && !run(0, absolute, guard ? 2000 : 0)) || (!shared && !run(1, absolute, guard ? 2000 : 0)))
         return EXIT_FAILURE;
     puts("VISION_CONTROL_PASSED");
     return EXIT_SUCCESS;

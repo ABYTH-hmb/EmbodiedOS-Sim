@@ -88,7 +88,7 @@ def load(manifest):
 def qemu_command(data):
     artifact = {name: values["path"] for name, values in data["artifacts"].items()}
     return [
-        data["qemu"], "-nographic", "-m", "512M", "-cpu", "rv64", "-smp", "1",
+        data["qemu"], "-nographic", "-m", "512M", "-cpu", "rv64", "-smp", "2",
         "-device", "nvme,serial=deadbeef,drive=nvm,max_ioqpairs=64,msix_qsize=65",
         "-drive", "id=nvm,if=none,format=raw,snapshot=on,file=" + artifact["system_rootfs"],
         "-device", "virtio-net-pci,netdev=net0", "-netdev", "user,id=net0",

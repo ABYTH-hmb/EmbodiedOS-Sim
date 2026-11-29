@@ -1,4 +1,4 @@
-#define _POSIX_C_SOURCE 200809L
+#define _GNU_SOURCE
 
 #include "mission.h"
 #include "ring.h"
@@ -9,6 +9,8 @@
 #include <fcntl.h>
 #include <inttypes.h>
 #include <poll.h>
+#include <pthread.h>
+#include <sched.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -31,6 +33,7 @@
 #define EMB_IOC_JOB_BEGIN 6u
 #define EMB_IOC_JOB_END 7u
 #define EMB_IOC_GET_MODE 8u
+#define EMB_IOC_VISION_CHECK 48u
 #define EMB_ABI_VERSION 1u
 #define EMB_TASK_CLASS_HC 0u
 
@@ -68,14 +71,24 @@ static uint32_t managed_mode(int device)
     return ioctl(device, EMB_IOC_GET_MODE, &mode) < 0 ? UINT32_MAX : mode;
 }
 
-static int64_t now_ms(void)
+struct vision_check {
+    uint64_t captured_ns, checked_ns, allowed;
+};
+_Static_assert(sizeof(struct vision_check) == 24, "vision check ABI mismatch");
+
+static uint64_t now_ns(void)
 {
     struct timespec ts;
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
         perror("clock_gettime");
         exit(EXIT_FAILURE);
     }
-    return ts.tv_sec * INT64_C(1000) + ts.tv_nsec / 1000000;
+    return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+static int64_t now_ms(void)
+{
+    return (int64_t)(now_ns() / 1000000);
 }
 
 static bool ready(int fd, short events, int64_t deadline)
@@ -155,7 +168,7 @@ static int connect_host(const struct sockaddr_in *addr, int64_t deadline)
 }
 
 static const char *read_vision(const struct sockaddr_in *addr, const struct request *r,
-                               int64_t start, struct edge_vision *result)
+                               int64_t start, struct edge_vision *result, uint64_t *captured_ns)
 {
     if (r->x || r->y || r->target_x || r->target_y || r->blocked)
         return "rejected_arguments";
@@ -190,6 +203,11 @@ static const char *read_vision(const struct sockaddr_in *addr, const struct requ
                         status = "vision_stale";
                     } else {
                         *result = edge_find_target(pixels);
+                        if (captured_ns != NULL) {
+                            uint64_t age_ns = (uint64_t)(hdr[6] + now_ms() - start) * 1000000;
+                            uint64_t now = now_ns();
+                            *captured_ns = now > age_ns ? now - age_ns : 0;
+                        }
                         result->crc32 = crc;
                         status = result->x < 0 ? "vision_missing" :
                             (result->turn_mrad == 0 ? "vision_aligned" : "vision_turn");
@@ -200,6 +218,94 @@ static const char *read_vision(const struct sockaddr_in *addr, const struct requ
     }
     close(fd);
     return status;
+}
+
+struct vision_snapshot {
+    struct edge_vision result;
+    uint64_t captured_ns;
+    int sequence;
+    char task_id[33];
+};
+
+struct vision_worker {
+    pthread_mutex_t lock;
+    pthread_cond_t changed;
+    struct sockaddr_in address;
+    struct request request;
+    struct vision_snapshot latest;
+    unsigned cpu;
+    bool pending, running, stop;
+    int ready;
+};
+
+static bool pin_cpu(unsigned cpu)
+{
+    cpu_set_t mask;
+    CPU_ZERO(&mask);
+    CPU_SET(cpu, &mask);
+    return sched_setaffinity(0, sizeof(mask), &mask) == 0 && sched_getcpu() == (int)cpu;
+}
+
+static void *run_vision(void *opaque)
+{
+    struct vision_worker *worker = opaque;
+    bool pinned = pin_cpu(worker->cpu);
+    pthread_mutex_lock(&worker->lock);
+    worker->ready = pinned ? 1 : -1;
+    pthread_cond_signal(&worker->changed);
+    while (pinned && !worker->stop) {
+        if (!worker->pending) {
+            pthread_cond_wait(&worker->changed, &worker->lock);
+            continue;
+        }
+        struct request request = worker->request;
+        worker->pending = false;
+        worker->running = true;
+        pthread_mutex_unlock(&worker->lock);
+
+        struct vision_snapshot next = {.result = {.x = -1, .y = -1}, .sequence = request.seq};
+        memcpy(next.task_id, request.id, sizeof(next.task_id));
+        const char *status = read_vision(&worker->address, &request, now_ms(),
+                                         &next.result, &next.captured_ns);
+        printf("EDGE_VISION_WORK cpu=%d sequence=%d status=%s\n", sched_getcpu(), request.seq, status);
+
+        pthread_mutex_lock(&worker->lock);
+        if (next.captured_ns)
+            worker->latest = next;
+        worker->running = false;
+    }
+    pthread_mutex_unlock(&worker->lock);
+    return NULL;
+}
+
+static bool queue_vision(struct vision_worker *worker, const struct request *request)
+{
+    pthread_mutex_lock(&worker->lock);
+    bool idle = !worker->pending && !worker->running;
+    if (idle) {
+        worker->request = *request;
+        worker->pending = true;
+        pthread_cond_signal(&worker->changed);
+    }
+    pthread_mutex_unlock(&worker->lock);
+    return idle;
+}
+
+static struct vision_snapshot latest_vision(struct vision_worker *worker)
+{
+    pthread_mutex_lock(&worker->lock);
+    struct vision_snapshot latest = worker->latest;
+    pthread_mutex_unlock(&worker->lock);
+    return latest;
+}
+
+static void stop_vision(struct vision_worker *worker, pthread_t thread)
+{
+    pthread_mutex_lock(&worker->lock);
+    worker->stop = true;
+    pthread_cond_signal(&worker->changed);
+    pthread_mutex_unlock(&worker->lock);
+    pthread_join(thread, NULL);
 }
 
 static bool parse(const char *text, struct request *r)
@@ -285,8 +391,11 @@ int main(int argc, char **argv)
 {
     struct sockaddr_in addr = {.sin_family = AF_INET};
     char *end = NULL;
+    bool gated = argc == 5 && strcmp(argv[4], "--vision-gated") == 0;
+    bool linux_native = argc == 5 && strcmp(argv[4], "--vision-linux") == 0;
+    bool split = gated || linux_native || (argc == 5 && strcmp(argv[4], "--vision-dual") == 0);
     bool serving = argc == 5 && strcmp(argv[4], "--serve") == 0;
-    long port = argc == 3 || argc == 4 || serving ? strtol(argv[2], &end, 10) : 0;
+    long port = argc == 3 || argc == 4 || serving || split ? strtol(argv[2], &end, 10) : 0;
     if (port < 1 || port > 65535 || *end || inet_pton(AF_INET, argv[1], &addr.sin_addr) != 1)
         return 2;
     addr.sin_port = htons((uint16_t)port);
@@ -298,9 +407,10 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
     setvbuf(stdout, NULL, _IOLBF, 0);
 
-    uint64_t abi = 0;
-    int device = open("/dev/embodied", O_RDONLY);
-    if (device < 0 || ioctl(device, EMB_IOC_GET_VERSION, &abi) != 8 || abi != EMB_ABI_VERSION) {
+    uint64_t abi = EMB_ABI_VERSION;
+    int device = linux_native ? -1 : open("/dev/embodied", O_RDONLY);
+    if (!linux_native &&
+        (device < 0 || ioctl(device, EMB_IOC_GET_VERSION, &abi) != 8 || abi != EMB_ABI_VERSION)) {
         puts("EDGE_AGENT_FAILED embodied ABI");
         if (device >= 0)
             close(device);
@@ -318,12 +428,32 @@ int main(int argc, char **argv)
         .cpu = 0,
         .reserved0 = 0,
     };
-    if (ioctl(device, EMB_IOC_REGISTER, &profile) < 0) {
+    struct vision_worker worker = {.lock = PTHREAD_MUTEX_INITIALIZER,
+        .changed = PTHREAD_COND_INITIALIZER, .address = image_addr, .cpu = 1};
+    pthread_t vision_thread;
+    if (split) {
+        if (!pin_cpu(0) || pthread_create(&vision_thread, NULL, run_vision, &worker) != 0) {
+            puts("EDGE_AGENT_FAILED start vision worker");
+            return 1;
+        }
+        pthread_mutex_lock(&worker.lock);
+        while (!worker.ready)
+            pthread_cond_wait(&worker.changed, &worker.lock);
+        bool pinned = worker.ready > 0;
+        pthread_mutex_unlock(&worker.lock);
+        if (!pinned) {
+            stop_vision(&worker, vision_thread);
+            puts("EDGE_AGENT_FAILED pin vision worker");
+            return 1;
+        }
+        printf("EDGE_VISION_CONTROL cpu=%d gated=%d linux=%d\n", sched_getcpu(), gated, linux_native);
+    } else if (ioctl(device, EMB_IOC_REGISTER, &profile) < 0) {
         perror("EDGE_AGENT_FAILED register HC profile");
         close(device);
         return 1;
     }
-    puts("EDGE_MANAGED class=HC runtime_lo_ns=2000000 runtime_hi_ns=10000000 deadline_ns=20000000 period_ns=20000000");
+    if (!split)
+        puts("EDGE_MANAGED class=HC runtime_lo_ns=2000000 runtime_hi_ns=10000000 deadline_ns=20000000 period_ns=20000000");
 
     char hello[MAX_FRAME];
     snprintf(hello, sizeof(hello),
@@ -363,15 +493,50 @@ int main(int argc, char **argv)
             int x = r.x, y = r.y;
             bool fresh = r.seq > last_seq;
             bool image_action = strcmp(r.action, "vision_align") == 0;
-            bool managed_job = fresh && !image_action;
+            bool submit = split && strcmp(r.action, "vision_start") == 0;
+            bool poll_vision = split && strcmp(r.action, "vision_poll") == 0;
+            bool managed_job = fresh && !split && !image_action;
+            int source_sequence = 0, kernel_allowed = -1;
+            int64_t age_ms = -1;
             struct edge_vision vision = {.x = -1, .y = -1};
             const char *status = "rejected_sequence";
             if (managed_job && ioctl(device, EMB_IOC_JOB_BEGIN, 0) < 0) {
                 perror("EDGE_AGENT_FAILED JOB_BEGIN");
                 break;
             }
-            if (fresh && image_action) {
-                status = read_vision(&image_addr, &r, start, &vision);
+            if (fresh && (submit || poll_vision) &&
+                (r.x || r.y || r.target_x || r.target_y || r.blocked)) {
+                status = "rejected_arguments";
+            } else if (fresh && submit) {
+                status = queue_vision(&worker, &r) ? "vision_queued" : "vision_busy";
+            } else if (fresh && poll_vision) {
+                struct vision_snapshot snapshot = latest_vision(&worker);
+                vision = snapshot.result;
+                source_sequence = snapshot.sequence;
+                x = y = 0;
+                status = "vision_unavailable";
+                if (snapshot.captured_ns && strcmp(snapshot.task_id, r.id) == 0) {
+                    uint64_t checked = now_ns();
+                    status = vision.x < 0 ? "vision_missing" :
+                        (vision.turn_mrad == 0 ? "vision_aligned" : "vision_turn");
+                    if (gated) {
+                        _Alignas(8) struct vision_check check = {.captured_ns = snapshot.captured_ns};
+                        if (ioctl(device, EMB_IOC_VISION_CHECK, &check) != sizeof(check)) {
+                            status = "vision_gate_error";
+                        } else {
+                            checked = check.checked_ns;
+                            kernel_allowed = check.allowed != 0;
+                            if (!kernel_allowed)
+                                status = "vision_stale";
+                        }
+                    }
+                    if (checked >= snapshot.captured_ns)
+                        age_ms = (int64_t)((checked - snapshot.captured_ns) / 1000000);
+                    if (strcmp(status, "vision_turn") == 0)
+                        x = vision.turn_mrad;
+                }
+            } else if (fresh && image_action && !split) {
+                status = read_vision(&image_addr, &r, start, &vision, NULL);
                 x = vision.turn_mrad;
                 y = 0;
             } else if (fresh && strcmp(r.action, "mission") == 0) {
@@ -384,18 +549,23 @@ int main(int argc, char **argv)
                 perror("EDGE_AGENT_FAILED JOB_END");
                 break;
             }
-            uint32_t mode = managed_mode(device);
+            uint32_t mode = split ? 0 : managed_mode(device);
             if (mode == UINT32_MAX) {
                 puts("EDGE_AGENT_FAILED GET_MODE");
                 break;
             }
             if (fresh && strncmp(status, "rejected_", 9) != 0)
                 decisions++;
-            char result_fields[128] = {0};
+            char result_fields[192] = {0};
             if (image_action)
                 snprintf(result_fields, sizeof(result_fields),
                          ",\"vision\":{\"crc32\":%" PRIu32 ",\"matches\":%d,\"center\":[%d,%d]}",
                          vision.crc32, vision.matches, vision.x, vision.y);
+            if (poll_vision)
+                snprintf(result_fields, sizeof(result_fields),
+                         ",\"vision_source\":%d,\"vision_age_ms\":%" PRId64
+                         ",\"kernel_allowed\":%d,\"control_cpu\":%d",
+                         source_sequence, age_ms, kernel_allowed, sched_getcpu());
             if (strcmp(r.action, "mission") == 0)
                 snprintf(result_fields, sizeof(result_fields), ",\"digest\":\"%s\"", r.digest);
             snprintf(result, sizeof(result),
@@ -413,7 +583,9 @@ int main(int argc, char **argv)
                    r.id, r.seq, status, decisions);
             if (strcmp(status, "finished") == 0) {
                 close(fd);
-                if (ioctl(device, EMB_IOC_UNREGISTER, 0) < 0)
+                if (split)
+                    stop_vision(&worker, vision_thread);
+                if (!split && ioctl(device, EMB_IOC_UNREGISTER, 0) < 0)
                     perror("EDGE_AGENT_FAILED unregister");
                 close(device);
                 puts("EDGE_AGENT_PASSED");
@@ -423,7 +595,9 @@ int main(int argc, char **argv)
         close(fd);
         puts("EDGE_DISCONNECTED holding");
     }
-    if (ioctl(device, EMB_IOC_UNREGISTER, 0) < 0)
+    if (split)
+        stop_vision(&worker, vision_thread);
+    if (!split && ioctl(device, EMB_IOC_UNREGISTER, 0) < 0)
         perror("EDGE_AGENT_FAILED unregister");
     close(device);
     puts("EDGE_AGENT_FAILED session timeout");

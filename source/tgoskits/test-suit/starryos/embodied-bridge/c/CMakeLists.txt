@@ -16,8 +16,8 @@ add_executable(embodied-edge-agent "${RUNTIME}/edge-agent/main.c" "${RUNTIME}/ed
                "${RUNTIME}/workloads/ring.c")
 target_include_directories(embodied-edge-agent PRIVATE "${RUNTIME}/workloads")
 target_compile_definitions(embodied-edge-agent PRIVATE EDGE_SHA="${EDGE_SHA}")
-target_compile_options(embodied-edge-agent PRIVATE -Wall -Wextra -Werror)
-target_link_options(embodied-edge-agent PRIVATE -static -no-pie)
+target_compile_options(embodied-edge-agent PRIVATE -Wall -Wextra -Werror -pthread)
+target_link_options(embodied-edge-agent PRIVATE -static -no-pie -pthread)
 install(TARGETS embodied-edge-agent RUNTIME DESTINATION usr/bin)
 
 add_executable(vision-control-probe vision_control_probe.c "${RUNTIME}/edge-agent/vision.c")

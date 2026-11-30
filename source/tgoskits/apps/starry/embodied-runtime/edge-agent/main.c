@@ -67,7 +67,7 @@ _Static_assert(sizeof(struct emb_profile_v1) == 56, "profile ABI mismatch");
 
 static uint32_t managed_mode(int device)
 {
-    uint32_t mode = UINT32_MAX;
+    _Alignas(8) uint32_t mode = UINT32_MAX;
     return ioctl(device, EMB_IOC_GET_MODE, &mode) < 0 ? UINT32_MAX : mode;
 }
 

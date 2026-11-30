@@ -33,6 +33,8 @@ mod config;
 mod cpu_capabilities;
 mod ebpf;
 /// EmbodiedOS 比赛增量子系统（详见 embodied/mod.rs）。
+/// feature 开关：默认关闭。开启方式 FEATURES="starry-kernel/embodied"（见 NOTES.md）。
+#[cfg(feature = "embodied")]
 mod embodied;
 mod error;
 mod file;

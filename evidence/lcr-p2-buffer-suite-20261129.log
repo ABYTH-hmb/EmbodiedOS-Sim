@@ -1,0 +1,57 @@
+# lcr P2 受管缓冲用例证据（2026-11-29）
+# 环境：WSL2 Ubuntu-20.04-D，QEMU 8.2.2 + TCG，SMP=4，AX_SCHEDULER_TICK_MS=10
+# 分支：integration2；特性：FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1
+
+## 1) 新用例 embodied-buffer（P2 主体）
+# 命令：bash scripts/run-tests.sh case qemu/system/embodied-buffer
+# 日志：build/logs/tests-20261129T113856Z/qemu_system_embodied-buffer.log
+# 结果：PASS rc=0 788s；用例本体 elapsed_s=1.526；QEMU 阶段 19.177s；总计 782.74s
+
+BUF_SUITE_BEGIN euid=0
+BUF_NEGOTIATE kernel=1
+BUF_IMPORT_OK h1=8589934594 h2=12884901891 class=SC size=8192 objects=3
+BUF_IMPORT_RECLAIMED objects=1
+BUF_RACE ok=4 denied=4 bad=0 used_ai=4194304 objects=5
+BUF_RACE_ADMISSION_OK used_ai=4194304
+BUF_OWNER_EXIT_RECLAIM used_ai=0 objects=1
+BUF_LIFE_DESTROY_DEFERRED closing=8192
+BUF_LIFE_PARTIAL_UNMAP_KEPT closing=8192
+BUF_LIFE_SURVIVING_PAGE_OK bytes=4096
+BUF_LIFE_RECLAIMED used_sensor=0
+BUF_RING_IMPORT_OK handle=38654705673 bytes=8192
+BUF_RING_LEASE_ACQUIRED role=consumer lease=1
+BUF_RING_DESTROY_MIDSTREAM closing=8192 consumed=16
+BUF_RING_CONSUMED n=32
+BUF_RING_LEASE_RELEASED role=consumer
+BUF_RING_CHILD rc=0 produced=32 consumed=32
+BUF_RING_RECLAIMED closing_before_unmap=0 used_sensor=0
+BUF_RING_PASSED frames=32
+BUF_PRESSURE_OK cycles=1500 elapsed_ms=1218 objects=1 used_be=0
+BUF_SUITE_PASSED
+STARRY_SYSTEM_TEST_PASSED: /usr/bin/starry-test-suit/test-embodied-buffer elapsed_s=1.526
+result: 1/1 case(s) passed
+
+## 2) 回归 A：embodied-contract（P0 契约用例，23/23 + 4 项）
+# 日志：build/logs/tests-20261129T120532Z/qemu_system_embodied-contract.log
+# 结果：PASS rc=0 657s；result: 1/1 case(s) passed
+
+## 3) 回归 B：embodied-runtime（四类负载 + 调度模式机）
+# 日志：build/logs/tests-20261129T115234Z/qemu_system_embodied-runtime.log
+# 结果：FAIL rc=1 778s，单条断言失败
+MODE_OBSERVED tag=controller-lo mode=0 expected=0
+MODE_OBSERVED tag=controller-hi mode=1 expected=1
+[ 19.555205 2:4294967347 starry_kernel::embodied::sched::mode:119] embodied/sched: overload tid=4294967347 actual=13246100ns budget_hi=12000000ns (110%), LO->HI detect_lag=1246100ns
+MODE_OBSERVED tag=background-be mode=1 expected=0
+MODE_MISMATCH tag=background-be got=1 want=0
+STARRY_SYSTEM_TEST_FAILED: /usr/bin/starry-test-suit/test-embodied-runtime status=1 elapsed_s=2.192
+
+# 同一条 background-be 工作项的 CSV（release,start,finish,period,deadline，单位 ns）：
+CSV,background-be,19505365100,19507136000,19555399600,50000000,50000000
+# 即：start→finish 的墙钟窗口 = 19555399600 - 19507136000 = 8.26 ms
+# 但内核按 CPU 时间记账得到 13.25 ms（预算 12 ms）→ 触发 LO->HI
+# 结论：在多 vCPU 竞争下，"两次采样之间的 charged_runtime_ns 差值" 比该作业真正的执行窗口更大，
+#       说明该差值包含了排队（可运行但未在跑）时间，或记账点粒度导致跨窗口归属。
+#       这是 docs/lcr-merge-mode-enforcement-conflict-20261126.md 里"过载触发信号"冲突的另一面：
+#       之前是"永不触发"，现在是"窗口外的时间把预算推爆"。
+# 说明：同一份代码在 2026-11-29T104048Z 那次运行里该断言是通过的（mode=0），
+#       即该失败与负载/时序相关，不是本轮 4 行观测面改动引入的确定性缺陷。

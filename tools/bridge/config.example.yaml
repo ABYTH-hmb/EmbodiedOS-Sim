@@ -1,0 +1,9 @@
+# Host Bridge 本地配置模板（复制为 config.yaml 后填写；真实 config.yaml 不入库）
+# 生成工具：bash tools/semantic/semantic-setup.sh（自动填 project_id 等可自动获取项）
+# 依据：GUIDE §5.3——四个 ID 是 Semantic Studio/Project/场景联调的锚点
+semantic_base: "http://127.0.0.1:8080"   # Semantic Server 地址（bridge 只访问 8080，不直连 8090）
+project_id: "proj-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+instance_id: ""    # 仿真实例 ID：POST /projects/{p}/simulation/scenes/{key}/instances 启动后获得
+robot_id: ""       # GET /projects/{p}/simulation/instances/{i}/robots 列出后选择
+scene_generation: 0  # 实例启动后从 robot state 读取；提交 command 必须携带当前值
+token_file: "platform/semantic/.output/semantic.token"  # Bearer token 文件（生成于 semantic-setup.sh）

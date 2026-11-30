@@ -1,0 +1,30 @@
+# K2 managed buffer data plane + K1 CPU-time accounting (lcr)
+# case: qemu/system/embodied-runtime PASS 637s on 2026-11-23T12:38Z
+STARRY_SYSTEM_TEST_BEGIN: /usr/bin/starry-test-suit/test-embodied-runtime
+MODE_OBSERVED tag=controller-lo mode=0 expected=0
+MODE_OBSERVED tag=controller-hi mode=1 expected=1
+MODE_OBSERVED tag=background-be mode=0 expected=0
+BUFFER_ACCOUNTING_BASE used=69632 limit=4194304
+BUFFER_ACCOUNTING_CHARGED used=77824
+BUFFER_MAPPED handle=12884901891 offset=52776558145536
+BUFFER_PATTERN_OK bytes=8192
+BUFFER_RECLAIM_DEFERRED used=77824
+BUFFER_MAPPING_SURVIVES_DESTROY
+BUFFER_PAGES_RECLAIMED used=69632
+BUFFER_STALE_HANDLE_REJECTED errno=19
+BUFFER_QUOTA_ENFORCED errno=122 size=4194304
+BUFFER_EXIT_RECLAIM before=69632 after=69632 reclaimed=1
+EMB_COUNTER registered 0
+EMB_COUNTER mode 0
+EMB_COUNTER mode_streak 0
+EMB_COUNTER mode_switches 1
+EMB_COUNTER jobs_completed 25
+EMB_COUNTER jobs_over_budget 5
+EMB_COUNTER jobs_cpu_caliber 25
+EMB_COUNTER jobs_wall_fallback 0
+EMB_COUNTER degrade_level 0
+EMB_COUNTER buffer_objects 1
+STARRY_SYSTEM_TEST_PASSED: /usr/bin/starry-test-suit/test-embodied-runtime elapsed_s=1.672
+STARRY_SYSTEM_TEST_SUMMARY: total=1 passed=1 failed=0 elapsed_s=1.696
+result: 1/1 case(s) passed
+total: 633.47s

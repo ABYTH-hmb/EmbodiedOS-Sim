@@ -9,19 +9,53 @@ use crate::image::config::ImageConfig;
 /// remain shared, while every exit path releases the group's mutable images
 /// and its derived case assets, including locally cached injected images.
 pub(super) struct TestRootfsScope {
-    directory: tempfile::TempDir,
+    directory: Option<tempfile::TempDir>,
     config: ImageConfig,
 }
 
 impl TestRootfsScope {
     pub(super) fn new(config: &ImageConfig, target_dir: &Path) -> anyhow::Result<Self> {
+        // AXBUILD_STARRY_ROOTFS_SCOPE_DIR keeps the extracted rootfs images
+        // and the derived case asset caches in a persistent directory shared
+        // across runs, so repeated cold starts skip the multi-minute archive
+        // extraction and injection steps. When unset, the disposable tempdir
+        // behavior is preserved.
+        Self::new_with_persistent_directory(
+            config,
+            target_dir,
+            std::env::var_os("AXBUILD_STARRY_ROOTFS_SCOPE_DIR").map(PathBuf::from),
+        )
+    }
+
+    fn new_with_persistent_directory(
+        config: &ImageConfig,
+        target_dir: &Path,
+        persistent: Option<PathBuf>,
+    ) -> anyhow::Result<Self> {
+        if let Some(dir) = persistent {
+            std::fs::create_dir_all(&dir).with_context(|| {
+                format!(
+                    "failed to create persistent test-group rootfs directory {}",
+                    dir.display()
+                )
+            })?;
+            let mut config = config.clone();
+            config.extract_dir = dir;
+            return Ok(Self {
+                directory: None,
+                config,
+            });
+        }
         let directory = tempfile::Builder::new()
             .prefix("starry-test-rootfs-")
             .tempdir_in(target_dir)
             .context("failed to create test-group rootfs directory")?;
         let mut config = config.clone();
         config.extract_dir = directory.path().to_path_buf();
-        Ok(Self { directory, config })
+        Ok(Self {
+            directory: Some(directory),
+            config,
+        })
     }
 
     pub(super) fn config(&self) -> &ImageConfig {
@@ -59,8 +93,15 @@ impl TestRootfsScope {
     }
 
     pub(super) fn close(self) -> anyhow::Result<()> {
-        let path = self.directory.path().to_path_buf();
-        self.directory
+        let Some(directory) = self.directory else {
+            println!(
+                "kept persistent test-group rootfs: {}",
+                self.config.extract_dir.display()
+            );
+            return Ok(());
+        };
+        let path = directory.path().to_path_buf();
+        directory
             .close()
             .with_context(|| format!("failed to remove test-group rootfs {}", path.display()))?;
         println!("released test-group rootfs: {}", path.display());
@@ -94,7 +135,8 @@ mod tests {
         fs::write(&external, b"user image").unwrap();
 
         for fail in [false, true] {
-            let scope = TestRootfsScope::new(&config, &target).unwrap();
+            let scope =
+                TestRootfsScope::new_with_persistent_directory(&config, &target, None).unwrap();
             let group_dir = scope.config().extract_dir.clone();
             let mut qemu = QemuConfig {
                 args: vec![
@@ -134,5 +176,26 @@ mod tests {
             assert_eq!(fs::read(&external).unwrap(), b"user image");
             assert_eq!(fs::read(&archive).unwrap(), b"shared archive");
         }
+    }
+
+    #[test]
+    fn persistent_directory_survives_scope_close() {
+        let workspace = tempfile::tempdir().unwrap();
+        let target = workspace.path().join("target");
+        let persistent = workspace.path().join("persistent-rootfs");
+        fs::create_dir(&target).unwrap();
+        let config = ImageConfig::new_default(&target);
+
+        let scope = TestRootfsScope::new_with_persistent_directory(
+            &config,
+            &target,
+            Some(persistent.clone()),
+        )
+        .unwrap();
+        assert_eq!(scope.config().extract_dir, persistent);
+        fs::write(scope.config().extract_dir.join("cache-marker"), b"warm").unwrap();
+
+        scope.close().unwrap();
+        assert_eq!(fs::read(persistent.join("cache-marker")).unwrap(), b"warm");
     }
 }

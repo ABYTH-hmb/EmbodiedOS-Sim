@@ -1,0 +1,48 @@
+=== command ===
+python3 tools/bridge/verify.py --out build/bridge-test/protocol   (protocol_only)
+
+=== guest side (qemu.log) ===
+     Running `target/debug/tg-xtask starry test qemu --arch riscv64 -c embodied-bridge`
+[axbuild] cargo build package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json config=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/embodied-bridge/build-riscv64gc-unknown-none-elf.toml ...
+cargo build -p starryos --target scripts/targets/bare/riscv64gc-unknown-none-elf.json -Z unstable-options --target-dir /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target --features ax-driver/nvme,ax-driver/serial,ax-driver/virtio-gpu,ax-driver/virtio-input,ax-driver/virtio-net,ax-driver/virtio-socket,ax-driver/xhci-pci,ax-runtime/display,ax-runtime/rtc,ax-runtime/tls,embodied -Z json-target-spec -Z build-std=core,alloc --config target.riscv64gc-unknown-none-elf.rustflags=["-Zstack-protector=strong", "-Crelocation-model=pic", "-Clink-args=-pie", "-Clink-args=--no-relax", "-Clink-args=--gc-sections", "-Clink-args=-znorelro", "-Clink-args=-znostart-stop-gc", "-Clink-args=-Tlinker.x", "-Clink-args=-u _head", "-Cdebuginfo=2", "-Cstrip=none", "-Cforce-frame-pointers=yes", "-D", "warnings"] --bin starryos --release --message-format json-render-diagnostics
+[axbuild] cargo build package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json config=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/embodied-bridge/build-riscv64gc-unknown-none-elf.toml ... done (319.20s)
+AXBUILD_TIMING: scope=starry-qemu build_group=embodied-bridge phase=build elapsed_s=339.760
+[2026-11-29T16:57:00Z INFO  ostool::run::qemu] Using QEMU config file: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/embodied-bridge/qemu-riscv64.toml
+AXBUILD_TIMING: scope=starry-qemu case=embodied-bridge phase=read-qemu-config elapsed_s=0.309
+AXBUILD_TIMING: scope=starry-qemu case=embodied-bridge phase=prepare-qemu-config elapsed_s=0.003
+AXBUILD_TIMING: scope=starry-qemu build_group=embodied-bridge phase=prepare-qemu-cases elapsed_s=50.665
+[1/1] starry qemu embodied-bridge
+AXBUILD_TIMING: scope=qemu-asset case=embodied-bridge phase=resolve-pipeline elapsed_s=0.000
+AXBUILD_TIMING: scope=qemu-asset case=embodied-bridge phase=create-layout pipeline=c elapsed_s=0.000
+AXBUILD_TIMING: scope=qemu-asset case=embodied-bridge phase=rootfs-cache-key pipeline=c elapsed_s=0.200
+AXBUILD_TIMING: scope=qemu-asset case=embodied-bridge phase=create-run-dir pipeline=c elapsed_s=0.001
+AXBUILD_TIMING: scope=qemu-asset case=embodied-bridge phase=copy-shared-rootfs pipeline=c cache=miss elapsed_s=9.141
+AXBUILD_TIMING: scope=qemu-asset-c case=embodied-bridge phase=reset-layout elapsed_s=0.001
+AXBUILD_TIMING: scope=qemu-asset-c case=embodied-bridge phase=extract-rootfs elapsed_s=12.208
+AXBUILD_TIMING: scope=qemu-asset-c case=embodied-bridge phase=prepare-staging-root elapsed_s=0.005
+AXBUILD_TIMING: scope=qemu-asset-c case=embodied-bridge phase=write-musl-loader elapsed_s=0.001
+AXBUILD_TIMING: scope=qemu-asset-c case=embodied-bridge phase=prepare-cross-env elapsed_s=0.105
+
+=== host side (evidence.json) ===
+status: passed mode: protocol_only
+connections: 4 exchanges: 16
+conn: {"type": "hello", "version": 1, "abi": 1, "source": "ab0d6014710afa0792970ed9f0c7b58b1a4d8be863dd1d66f898200fbff24078"}
+conn: {"type": "hello", "version": 1, "abi": 1, "source": "ab0d6014710afa0792970ed9f0c7b58b1a4d8be863dd1d66f898200fbff24078"}
+conn: {"type": "hello", "version": 1, "abi": 1, "source": "ab0d6014710afa0792970ed9f0c7b58b1a4d8be863dd1d66f898200fbff24078"}
+conn: {"type": "hello", "version": 1, "abi": 1, "source": "ab0d6014710afa0792970ed9f0c7b58b1a4d8be863dd1d66f898200fbff24078"}
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "action": "move_target", "arguments": [0, 0, 300, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "status": "step", "next": [125, 0], "decisions":
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "action": "move_target", "arguments": [0, 0, 300, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "status": "step", "next": [125, 0], "decisions":
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "action": "hold", "arguments": [0, 0, 0, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "status": "rejected_sequence", "next": [0, 0], "decisions
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "action": "move_target", "arguments": [0, 0, 300, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "status": "step", "next": [125, 0], "decisions":
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 2, "action": "move_target", "arguments": [125, 0, 300, 0, 1], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 2, "status": "holding", "next": [125, 0], "decisi
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "action": "move_target", "arguments": [0, 0, 300, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 1, "status": "rejected_sequence", "next": [0, 0], "
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 3, "action": "other", "arguments": [0, 0, 0, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 3, "status": "rejected_action", "next": [0, 0], "decisions"
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 5, "action": "mission", "arguments": [1, 0, 0, 0, 0], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "grasp-object", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 6, "action": "mission", "arguments": [2, 1, 0, 0, 1], "ttl_ms": 2500, "subject": "different-tote", "destination": "pallet-b-slot-r1-c1", "operation": "grasp-object", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 7, "action": "mission", "arguments": [2, 1, 0, 0, 1], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "arm.follow", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 8, "action": "mission", "arguments": [2, 2, 0, 0, 1], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "grasp-object", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 9, "action": "mission", "arguments": [3, 1, 2, 1, 1], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "arm.follow", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 10, "action": "mission", "arguments": [2, 2, 0, 0, 1], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "tool.close", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 11, "action": "mission", "arguments": [3, 2, 1, 1, 1], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "tool.close", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 12, "action": "mission", "arguments": [4, 0, 1, 0, 0], "ttl_ms": 2500, "subject": "tote-large-smoke", "destination": "pallet-b-slot-r1-c1", "operation": "grasp-object", "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+exchange: {"request": {"version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 13, "action": "finish", "arguments": [0, 0, 0, 0, 0], "ttl_ms": 2500}, "response": {"type": "result", "version": 1, "task_id": "bridge-90644a1b31ea4471", "sequence": 13, "status": "finished", "next": [0, 0], "decisions": 11

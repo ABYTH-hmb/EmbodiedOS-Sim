@@ -563,6 +563,19 @@ pub fn do_exit(exit_code: i32, group_exit: bool) {
     info!("{} exit with code: {}", curr.id_name(), exit_code);
     emit_sched_process_exit(thr.tid(), exit_code);
 
+    // EmbodiedOS（P1 建，P3 lcr 修身份口径）：受管线程退出时注销注册、
+    // 释放准入预算，并回收它创建的缓冲对象。
+    //
+    // 身份必须用**调度器身份**（`Thread::scheduler_id()`，与 `UserTaskRef::id()`
+    // 同源）：`Thread::tid()` 是根 PID 命名空间的可见 TID，与注册时记下的 id
+    // 不是同一个数，用它查表会全部落空（准入预算与对象都会泄漏）。
+    #[cfg(feature = "embodied")]
+    if let Some(thread) = thr.scheduler_id() {
+        let tid = thread.as_u64();
+        crate::embodied::buffer::pool::forget_owner(tid);
+        crate::embodied::sched::registry::forget(tid);
+    }
+
     // Free any per-task perf HW counters attached to this thread before the fd
     // table is torn down, so the PMU slots are released even if a perf fd
     // outlives the task (its own `Drop::free_hw` is idempotent). Runs for every

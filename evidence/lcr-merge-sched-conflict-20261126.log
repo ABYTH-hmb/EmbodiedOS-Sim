@@ -1,0 +1,306 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.21s
+     Running `target/debug/tg-xtask starry test qemu --arch riscv64 -c qemu/system/embodied-sched`
+[2026-11-26T12:03:48Z INFO  axbuild::context] Workspace root: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits
+[2026-11-26T12:03:48Z INFO  axbuild::context] Cargo target directory: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target
+running starry qemu tests for package starryos on arch: riscv64 (target: riscv64gc-unknown-none-elf)
+AXBUILD_TIMING: scope=starry-qemu phase=prepare-build-groups arch=riscv64 target=riscv64gc-unknown-none-elf elapsed_s=0.017
+[axbuild] starry build package=starryos target=riscv64gc-unknown-none-elf arch=riscv64 ...
+[axbuild] cargo build package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json config=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/qemu/build-riscv64gc-unknown-none-elf.toml ...
+AX_ARCH=riscv64
+AX_LOG=warn
+AX_SCHEDULER_TICK_MS=10
+AX_TARGET=riscv64gc-unknown-none-elf
+AX_TASK_STACK_SIZE=262144
+CARGO_UNSTABLE_JSON_TARGET_SPEC=true
+SMP=4
+cargo build -p starryos --target scripts/targets/bare/riscv64gc-unknown-none-elf.json -Z unstable-options --target-dir /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target --features ax-driver/nvme,ax-driver/serial,ax-driver/virtio-gpu,ax-driver/virtio-input,ax-driver/virtio-net,ax-driver/virtio-socket,ax-driver/xhci-pci,ax-runtime/display,ax-runtime/rtc,ax-runtime/tls,starry-kernel/embodied -Z json-target-spec -Z build-std=core,alloc --config target.riscv64gc-unknown-none-elf.rustflags=["-Zstack-protector=strong", "-Crelocation-model=pic", "-Clink-args=-pie", "-Clink-args=--no-relax", "-Clink-args=--gc-sections", "-Clink-args=-znorelro", "-Clink-args=-znostart-stop-gc", "-Clink-args=-Tlinker.x", "-Clink-args=-u _head", "-Cdebuginfo=2", "-Cstrip=none", "-Cforce-frame-pointers=yes", "-D", "warnings"] --bin starryos --release --message-format json-render-diagnostics
+   Compiling scope-local v0.6.5 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/components/scope-local)
+   Compiling ax-fs-ng v0.11.2 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/fs/ax-fs-ng)
+   Compiling ax-runtime v0.13.5 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/arceos/modules/axruntime)
+   Compiling ax-api v0.8.6 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/arceos/api/arceos_api)
+   Compiling ax-posix-api v0.6.8 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/arceos/api/arceos_posix_api)
+   Compiling starry-signal v0.10.5 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/signal)
+   Compiling ax-std v0.7.5 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/arceos/ulib/axstd)
+   Compiling starry-kernel v0.12.1 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/kernel)
+   Compiling starryos v0.5.39 (/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/os/StarryOS/starryos)
+    Finished `release` profile [optimized] target(s) in 5m 17s
+Converting ELF to BIN format...
+  elf: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos
+  bin: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin
+/home/oslab/.rustup/toolchains/nightly-2026-09-04-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-objcopy --strip-all -O binary /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin
+[axbuild] cargo build package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json config=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/qemu/build-riscv64gc-unknown-none-elf.toml ... done (320.55s)
+[axbuild] AXBT map: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.axbt
+[axbuild] cargo build elf=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos
+[axbuild] cargo build bin=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin
+[axbuild] cargo build artifact_dir=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release
+[axbuild] starry build package=starryos target=riscv64gc-unknown-none-elf arch=riscv64 ... done (340.31s)
+[axbuild] starry artifact elf=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos
+[axbuild] starry bin refresh /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin ...
+rust-objcopy --strip-all -O binary /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin
+[axbuild] starry bin refresh /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin ... done (293.60ms)
+[axbuild] validated RISC-V Image header: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin
+AXBUILD_TIMING: scope=starry-qemu build_group=qemu phase=build elapsed_s=340.607
+[2026-11-26T12:09:29Z INFO  ostool::run::qemu] Using QEMU config file: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/qemu/system/qemu-riscv64.toml
+AXBUILD_TIMING: scope=starry-qemu case=qemu/system phase=read-qemu-config elapsed_s=0.334
+AXBUILD_TIMING: scope=starry-qemu case=qemu/system phase=prepare-qemu-config elapsed_s=0.002
+syncing image registry from http://127.0.0.1:18086/default.toml...
+file already exists and passed checksum verification
+image archive verified at /tmp/tgosimages/rootfs-riscv64-alpine.img.tar.xz
+debugfs -w /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/.rootfs-extract-01Ikwd/rootfs-riscv64-alpine.img
+debugfs 1.47.2 (1-Jan-2025)
+debugfs -w /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/.rootfs-extract-01Ikwd/rootfs-riscv64-alpine.img
+debugfs 1.47.2 (1-Jan-2025)
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+image extracted to /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/rootfs-riscv64-alpine.img
+AXBUILD_TIMING: scope=starry-qemu phase=ensure-rootfs-path rootfs_kind=default rootfs=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/rootfs-riscv64-alpine.img elapsed_s=50.060
+syncing image registry from http://127.0.0.1:18086/default.toml...
+file already exists and passed checksum verification
+image archive verified at /tmp/tgosimages/rootfs-riscv64-busybox.img.tar.xz
+image extracted to /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/rootfs-riscv64-busybox.img
+AXBUILD_TIMING: scope=starry-qemu phase=ensure-rootfs-path rootfs_kind=managed rootfs=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/rootfs-riscv64-busybox.img elapsed_s=3.136
+AXBUILD_TIMING: scope=starry-qemu phase=ensure-rootfs-paths rootfs_count=2 elapsed_s=53.196
+AXBUILD_TIMING: scope=starry-qemu build_group=qemu phase=prepare-qemu-cases elapsed_s=53.533
+[1/1] starry qemu system
+host initramfs: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.initramfs.cpio
+host initramfs: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.initramfs.symbols_kernel.axks.cpio
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=resolve-pipeline elapsed_s=0.001
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=create-layout pipeline=grouped elapsed_s=0.000
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=rootfs-cache-key pipeline=grouped elapsed_s=0.694
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=create-run-dir pipeline=grouped elapsed_s=0.001
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=copy-shared-rootfs pipeline=grouped cache=miss elapsed_s=11.757
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=reset-layout elapsed_s=0.002
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=extract-rootfs elapsed_s=21.510
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=prepare-staging-root elapsed_s=0.010
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=write-musl-loader elapsed_s=0.001
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=select-c-subcases elapsed_s=0.017
+STARRY_APK_REGION=us
+STARRY_APK_MIRROR=https://dl-cdn.alpinelinux.org/alpine
+apk repositories:
+https://dl-cdn.alpinelinux.org/alpine/v3.23/main
+https://dl-cdn.alpinelinux.org/alpine/v3.23/community
+cd /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/qemu/system && /usr/bin/qemu-riscv64 -L /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/riscv64gc-unknown-none-elf/qemu-cases/qemu/system/runs/1957-0/staging-root /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/riscv64gc-unknown-none-elf/qemu-cases/qemu/system/runs/1957-0/staging-root/bin/busybox sh -eu /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/qemu/system/prebuild.sh
+AXBUILD_TIMING: scope=grouped-c case=qemu/system phase=prebuild elapsed_s=0.256
+AXBUILD_TIMING: scope=grouped-c case=qemu/system phase=prepare-cross-env elapsed_s=0.088
+AXBUILD_TIMING: scope=grouped-c case=qemu/system phase=configure-all elapsed_s=2.310
+AXBUILD_TIMING: scope=grouped-c case=qemu/system phase=build-all subcase_count=1 elapsed_s=0.754
+AXBUILD_TIMING: scope=grouped-c case=qemu/system phase=install-all elapsed_s=0.056
+AXBUILD_TIMING: scope=grouped-c case=qemu/system phase=compile-total mode=root-project elapsed_s=3.120
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=prepare-c-subcases subcase_count=1 elapsed_s=3.465
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=write-grouped-runner elapsed_s=0.002
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=sync-runtime-deps elapsed_s=0.013
+debugfs -w /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/riscv64gc-unknown-none-elf/qemu-cases/qemu/system/runs/1957-0/case-rootfs.img
+debugfs 1.47.2 (1-Jan-2025)
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+rm: File not found by ext2_lookup while trying to resolve filename
+AXBUILD_TIMING: scope=qemu-asset-grouped case=qemu/system phase=inject-overlay elapsed_s=0.039
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=pipeline-prepare pipeline=grouped cache=miss elapsed_s=25.063
+AXBUILD_TIMING: scope=qemu-asset case=qemu/system phase=save-rootfs-cache pipeline=grouped cache=miss elapsed_s=4.620
+AXBUILD_TIMING: scope=qemu-case case=qemu/system phase=prepare-assets pipeline=grouped cache=miss elapsed_s=42.199
+AXBUILD_TIMING: scope=qemu-case case=qemu/system phase=patch-rootfs elapsed_s=0.011
+AXBUILD_TIMING: scope=qemu-case case=qemu/system phase=apply-dynamic-boot elapsed_s=0.000
+AXBUILD_TIMING: scope=qemu-case case=qemu/system phase=start-host-http elapsed_s=0.007
+  prepare assets: 42.20s (pipeline=grouped, cache=miss)
+  qemu config: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/test-suit/starryos/qemu/system/qemu-riscv64.toml (timeout=1800s)
+  rootfs: /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/riscv64gc-unknown-none-elf/qemu-cases/qemu/system/runs/1957-0/case-rootfs.img
+[axbuild] qemu run package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json ...
+qemu-system-riscv64 -nographic -m 512M -cpu rv64 -smp 4 -device nvme,serial=deadbeef,drive=nvm,max_ioqpairs=64,msix_qsize=65 -drive id=nvm,if=none,format=raw,file=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/riscv64gc-unknown-none-elf/qemu-cases/qemu/system/runs/1957-0/case-rootfs.img,snapshot=on -device virtio-net-pci,netdev=net0 -netdev user,id=net0 -device virtio-gpu-pci -device virtio-keyboard-pci -device virtio-tablet-pci -device nec-usb-xhci,id=xhci,msi=off,msix=off -audiodev none,id=audio0 -device usb-audio,bus=xhci.0,audiodev=audio0 -drive id=usbdisk,if=none,format=raw,snapshot=on,file=/home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/starry-test-rootfs-duRaJz/rootfs-riscv64-busybox.img -device usb-storage,bus=xhci.0,drive=usbdisk,serial=starry-usb-storage -machine virt -kernel /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.bin -initrd /home/oslab/core_race/EmbodiedOS-Sim/source/tgoskits/target/riscv64gc-unknown-none-elf/release/starryos.initramfs.cpio
+
+OpenSBI v1.3.1
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|___ /_____|
+        | |
+        |_|
+
+Platform Name             : riscv-virtio,qemu
+Platform Features         : medeleg
+Platform HART Count       : 4
+Platform IPI Device       : aclint-mswi
+Platform Timer Device     : aclint-mtimer @ 10000000Hz
+Platform Console Device   : uart8250
+Platform HSM Device       : ---
+Platform PMU Device       : ---
+Platform Reboot Device    : sifive_test
+Platform Shutdown Device  : sifive_test
+Platform Suspend Device   : ---
+Platform CPPC Device      : ---
+Firmware Base             : 0x80000000
+Firmware Size             : 224 KB
+Firmware RW Offset        : 0x20000
+Firmware RW Size          : 96 KB
+Firmware Heap Offset      : 0x2e000
+Firmware Heap Size        : 40 KB (total), 2 KB (reserved), 9 KB (used), 28 KB (free)
+Firmware Scratch Size     : 4096 B (total), 760 B (used), 3336 B (free)
+Runtime SBI Version       : 1.0
+
+Domain0 Name              : root
+Domain0 Boot HART         : 1
+Domain0 HARTs             : 0*,1*,2*,3*
+Domain0 Region00          : 0x0000000002000000-0x000000000200ffff M: (I,R,W) S/U: ()
+Domain0 Region01          : 0x0000000080000000-0x000000008001ffff M: (R,X) S/U: ()
+Domain0 Region02          : 0x0000000080020000-0x000000008003ffff M: (R,W) S/U: ()
+Domain0 Region03          : 0x0000000000000000-0xffffffffffffffff M: (R,W,X) S/U: (R,W,X)
+Domain0 Next Address      : 0x0000000080200000
+Domain0 Next Arg1         : 0x000000009fe00000
+Domain0 Next Mode         : S-mode
+Domain0 SysReset          : yes
+Domain0 SysSuspend        : yes
+
+Boot HART ID              : 1
+Boot HART Domain          : root
+Boot HART Priv Version    : v1.12
+Boot HART Base ISA        : rv64imafdch
+Boot HART ISA Extensions  : time,sstc
+Boot HART PMP Count       : 16
+Boot HART PMP Granularity : 4
+Boot HART PMP Address Bits: 54
+Boot HART MHPM Count      : 16
+Boot HART MIDELEG         : 0x0000000000001666
+Boot HART MEDELEG         : 0x0000000000f0b509
+RISC-V64 SBI kernel entry.
+Boot entropy source: FDT /chosen/rng-seed
+VM Load @PA:0x80200000
+VM Load Offset: 0x100200000
+Memory Map:
+  Rsv    0x00000080000000 - 0x00000080040000 (256 KiB)
+  Free   0x00000080040000 - 0x00000080200000 (1.75 MiB)
+  KImg   0x00000080200000 - 0x00000080b43000 (9.26 MiB)
+  Free   0x00000080b43000 - 0x00000088200000 (118.74 MiB)
+  Rsv    0x00000088200000 - 0x000000886be000 (4.74 MiB)
+  Free   0x000000886be000 - 0x000000a0000000 (377.26 MiB)
+Initialize RAM allocator: 0x80b43000..0x88200000
+Reserving CPU-local areas
+CPU-local area stride: 0x41000 bytes
+Total CPU-local allocation: 0x104000 bytes (4 CPUs)
+Flushed RAM used range to memory map: 0x80b43000..0x80b45000, current: 0x80b45000
+Flushed RAM used range to memory map: 0x80b45000..0x80c49000, current: 0x80c49000
+CPU-local areas allocated at 0x80b45000 - 0x80c49000
+Mapping early memory regions...
+Ram                 : [0x0000000080000000, 0x00000000a0000000) -> [0x0000000080000000, 0x00000000a0000000) (512 MiB)
+Ram                 : [0xffffffc080000000, 0xffffffc0a0000000) -> [0x0000000080000000, 0x00000000a0000000) (512 MiB)
+KImage              : [0xffffffff80000000, 0xffffffff80a00000) -> [0x0000000080200000, 0x0000000080c00000) (10 MiB)
+PerCpu              : [0xffffffe080b45000, 0xffffffe080c49000) -> [0x0000000080b45000, 0x0000000080c49000) (1.02 MiB)
+Boot page table at physical address: 0x80c49000
+MMU Entry point at physical address: 0x80204430
+Enabling MMU...
+MMU enabled, jumping to 0xffffffff80004430, sp=0xffffffe080b86000
+Trap vector at 0xffffffff800040b8
+Memory Map:
+  Rsv    0x00000080000000 - 0x00000080040000 (256 KiB)
+  Free   0x00000080040000 - 0x00000080200000 (1.75 MiB)
+  KImg   0x00000080200000 - 0x00000080b43000 (9.26 MiB)
+  Rsv    0x00000080b43000 - 0x00000080b45000 (8 KiB)
+  PerCPU 0x00000080b45000 - 0x00000080c49000 (1.02 MiB)
+  Boot   0x00000080c49000 - 0x00000080e55000 (2.05 MiB)
+  Free   0x00000080e55000 - 0x00000088200000 (115.67 MiB)
+  Rsv    0x00000088200000 - 0x000000886be000 (4.74 MiB)
+  Free   0x000000886be000 - 0x000000a0000000 (377.26 MiB)
+Jumping to main entry point at 0xffffffff80308c0a with SP 0xffffffe080b86000
+
+       d8888                            .d88888b.   .d8888b.
+      d88888                           d88P" "Y88b d88P  Y88b
+     d88P888                           888     888 Y88b.
+    d88P 888 888d888  .d8888b  .d88b.  888     888  "Y888b.
+   d88P  888 888P"   d88P"    d8P  Y8b 888     888     "Y88b.
+  d88P   888 888     888      88888888 888     888       "888
+ d8888888888 888     Y88b.    Y8b.     Y88b. .d88P Y88b  d88P
+d88P     888 888      "Y8888P  "Y8888   "Y88888P"   "Y8888P"
+
+arch = riscv64
+platform = riscv-virtio,qemu
+target = riscv64gc-unknown-none-elf
+build_mode = 
+log_level = warn
+backtrace = true
+smp = 4
+
+Boot at 2026-11-26 12:11:05.113039800 UTC
+
+[37m[  0.984629 0:4294967308 [37max_net::service:1099] [33meth0: DHCP acquired address 10.0.2.15/24[m[m
+[37m[  0.986288 0:4294967308 [37max_net::service:1101] [33meth0: DHCP router 10.0.2.2[m[m
+[37m[  0.991917 0:4294967296 [37max_net:720] [33m  No vsock device found![m[m
+Initialized 13 tracepoints
+kmod subsystem initialized
+
+   OpenRC 0.63 is starting up Linux 10.0.0 (riscv64)
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Preparing Starry runtime ... [ ok ]
+STARRY_GROUPED_AUTORUN_INIT
+STARRY_GROUPED_TEST_BEGIN: step=1/1 epoch=1795695076 command=exec /usr/bin/starry-run-system-tests
+STARRY_SYSTEM_PHASE_BEGIN: native-c
+STARRY_SYSTEM_TEST_BEGIN: /usr/bin/starry-test-suit/test-embodied-sched
+PASS: GET_VERSION reports ABI v1
+PASS: GET_INFO returns a self-consistent snapshot
+PASS: REGISTER accepts a valid BE profile
+PASS: duplicate REGISTER is rejected with EEXIST
+PASS: REGISTER rejects unknown flags with EINVAL
+PASS: REGISTER rejects runtime_lo > runtime_hi with EINVAL
+PASS: HC REGISTER while registered reports EEXIST (root passes authz)
+PASS: UPDATE re-admits a bigger budget
+PASS: UPDATE rejects an invalid profile with EINVAL
+PASS: UPDATE back to the original profile succeeds
+PASS: UNREGISTER removes the registration
+PASS: duplicate UNREGISTER reports ENOENT
+PASS: REGISTER for the overload test
+PASS: initial mode is LO
+PASS: JOB_BEGIN (in budget)
+PASS: duplicate JOB_BEGIN rejected while a job is active
+PASS: JOB_END (in budget)
+PASS: mode stays LO after in-budget job
+PASS: JOB_BEGIN (overrun)
+PASS: JOB_END (overrun)
+FAIL: overload detection switches LO->HI (errno=0: No error information)
+PASS: first recovery window runs cleanly
+FAIL: first window enters RECOVERING (graded, not a direct jump to LO) (errno=0: No error information)
+PASS: second recovery window runs cleanly
+PASS: second window returns mode to LO
+FAIL: detect_latency_ns exported on the text surface (errno=0: No error information)
+FAIL: recovery_latency_ns exported on the text surface (errno=0: No error information)
+FAIL: last_excess_per_mille exported after an overload (errno=0: No error information)
+PASS: UNREGISTER after the overload test
+PASS: JOB_BEGIN without registration reports ENOENT
+PASS: heavy profile #1 admitted (300 per mille)
+PASS: concurrent over-capacity REGISTER is capped by U_CAP
+PASS: heavy profile #1 unregistered
+PASS: 8-thread concurrent REGISTER/UNREGISTER stress passes
+PASS: GET_INFO still works after all tests
+SCHED_BENCH group=linux-fair samples=120 misses=120 response_p95_ns=157844400 response_p99_ns=183460100 jitter_p99_ns=155934700
+SCHED_BENCH group=embodied-edf-cbs samples=120 misses=120 response_p95_ns=23834300 response_p99_ns=24052600 jitter_p99_ns=4072000
+PASS: matched Fair versus Embodied EDF/CBS benchmark completes
+5 check(s) failed
+STARRY_SYSTEM_TEST_FAILED: /usr/bin/starry-test-suit/test-embodied-sched status=1 elapsed_s=7.627
+STARRY_SYSTEM_PHASE_END: native-c
+STARRY_SYSTEM_TEST_SUMMARY: total=1 passed=0 failed=1 elapsed_s=7.647
+STARRY_GROUPED_TEST_FAILED: 
+=== FAIL PATTERN MATCHED: (?m)^STARRY_GROUPED_TEST_FAILED:
+one or more system tests failed
+STARRY_GROUPED_TEST_FAILED: step=1/1 epoch=1795695084 status=1 command=exec /usr/bin/starry-run-system-tests
+STARRY_GROUPED_TESTS_FAILED
+ * ERROR: starry-autorun failed to start
+Welcome to Starry OS!
+root@starry:~# [6n  qemu run: 20.96s
+AXBUILD_TIMING: scope=qemu-case case=qemu/system phase=qemu-run elapsed_s=20.957
+failed: system: starry qemu test failed for case `system`: Fail pattern matched '(?m)^STARRY_GROUPED_TEST_FAILED:': GISTER while registered reports EEXIST (root passes authz) PASS: UPDATE re-admits a bigger budget PASS: UPDATE rejects an invalid profile with EINVAL PASS: UPDATE back to the original profile succeeds PASS: UNREGISTER removes the registrati...
+
+starry qemu test summary:
+  FAIL system (63.52s)
+result: 0/1 case(s) passed
+total: 457.68s
+Error: starry qemu tests failed for 1 case(s): system

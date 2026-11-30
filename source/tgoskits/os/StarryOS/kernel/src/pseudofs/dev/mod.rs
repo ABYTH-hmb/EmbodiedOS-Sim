@@ -8,6 +8,7 @@ pub(crate) mod card1;
 mod dmaheap;
 mod drm;
 mod drm_kapi;
+#[cfg(feature = "embodied")]
 mod embodied;
 pub mod event;
 mod fb;
@@ -520,6 +521,7 @@ fn builder(fs: Arc<SimpleFs>, root_mount_device: u64) -> DirMaker {
         ),
     );
     // EmbodiedOS 比赛增量：/dev/embodied 控制面（见 dev/embodied.rs 与 embodied/ 模块）。
+    #[cfg(feature = "embodied")]
     embodied::register(&mut root, fs.clone());
     // Root block device node. Its rdev must equal the root filesystem's st_dev
     // so that tools resolving the root device by scanning /dev (e.g. busybox

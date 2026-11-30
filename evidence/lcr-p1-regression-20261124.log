@@ -1,0 +1,7 @@
+# lcr P1 收尾回归：三个内核用例（改动后全绿）
+# 环境: FEATURES=starry-kernel/embodied WL_EXPECT_EMBODIED=1, QEMU 8.2.2 单 CPU 入口
+# 基线: c5d7702 (CLOSING + negative cases)
+
+case qemu/system/embodied-runtime   PASS rc=0 444s  build/logs/tests-20261124T102008Z
+case qemu/system/embodied-sched     PASS rc=0 640s  build/logs/tests-20261124T102831Z   # hmb g1a 35/35 未受新增文本行影响
+case qemu/system/embodied-contract  PASS rc=0 693s  build/logs/tests-20261124T103911Z   # lcr P0 23/23 + 4 项合同

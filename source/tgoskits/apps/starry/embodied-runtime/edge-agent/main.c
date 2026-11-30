@@ -461,6 +461,7 @@ int main(int argc, char **argv)
     int64_t stop = now_ms() + (serving ? INT64_C(43200000) : 140000);
     int last_seq = 0, decisions = 0;
     struct edge_mission mission = {0};
+    struct edge_vision_expiry expiry = {0};
     char last_frame[MAX_FRAME + 1] = {0}, last_result[MAX_FRAME] = {0};
     while (now_ms() < stop) {
         int fd = connect_host(&addr, now_ms() + 2000);
@@ -520,14 +521,22 @@ int main(int argc, char **argv)
                     status = vision.x < 0 ? "vision_missing" :
                         (vision.turn_mrad == 0 ? "vision_aligned" : "vision_turn");
                     if (gated) {
-                        _Alignas(8) struct vision_check check = {.captured_ns = snapshot.captured_ns};
-                        if (ioctl(device, EMB_IOC_VISION_CHECK, &check) != sizeof(check)) {
-                            status = "vision_gate_error";
+                        if (edge_vision_expiry_matches(&expiry, snapshot.captured_ns, snapshot.sequence)) {
+                            kernel_allowed = 0;
+                            status = "vision_stale";
                         } else {
-                            checked = check.checked_ns;
-                            kernel_allowed = check.allowed != 0;
-                            if (!kernel_allowed)
-                                status = "vision_stale";
+                            _Alignas(8) struct vision_check check = {.captured_ns = snapshot.captured_ns};
+                            if (ioctl(device, EMB_IOC_VISION_CHECK, &check) != sizeof(check)) {
+                                status = "vision_gate_error";
+                            } else {
+                                checked = check.checked_ns;
+                                kernel_allowed = check.allowed != 0;
+                                if (!kernel_allowed) {
+                                    status = "vision_stale";
+                                    edge_vision_remember_denial(&expiry, snapshot.captured_ns,
+                                                                snapshot.sequence, checked);
+                                }
+                            }
                         }
                     }
                     if (checked >= snapshot.captured_ns)

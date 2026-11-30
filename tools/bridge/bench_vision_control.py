@@ -63,11 +63,10 @@ def open_guest(mode, args, log, log_path):
     if mode == "original":
         data = json.loads(args.original_manifest.read_text())
         command = qemu_command(data)
-        command[command.index("-smp") + 1] = "1"
         option = ""
     else:
         data = load(args.manifest)
-        command = qemu_command(data)
+        command = qemu_command(data, cpus=2)
         option = " --vision-" + mode
     with tempfile.TemporaryDirectory(prefix="vision-qmp-") as tmp:
         monitor = Path(tmp) / "monitor.sock"

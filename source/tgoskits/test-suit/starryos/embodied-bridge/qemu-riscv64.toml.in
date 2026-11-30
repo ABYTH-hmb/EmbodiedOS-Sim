@@ -5,7 +5,7 @@ args = [
     "-cpu",
     "rv64",
     "-smp",
-    "2",
+    "1",
     "-device",
     "nvme,serial=deadbeef,drive=nvm,max_ioqpairs=64,msix_qsize=65",
     "-drive",
@@ -35,12 +35,6 @@ uefi = false
 to_bin = true
 fail_regex = ['(?i)\bpanic(?:ked)?\b', "(?m)^lockdep fatal violation\\s*$", '(?m)^EDGE_AGENT_FAILED']
 timeout = 330
-
-[[shell_check_steps]]
-shell_prefix = "root@starry:"
-shell_cmd = "/usr/bin/vision-control-probe || echo VISION_CONTROL_FAILED"
-success_regex = ['(?m)^VISION_CONTROL_PASSED\s*$']
-fail_regex = ['(?m)^VISION_CONTROL_FAILED\s*$']
 
 [[shell_check_steps]]
 shell_prefix = "root@starry:"

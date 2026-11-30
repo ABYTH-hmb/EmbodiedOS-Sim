@@ -75,7 +75,7 @@ def run(args, pair):
     args.out.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="vision-qmp-") as tmp, (args.out / "qemu.log").open("wb") as log:
         path = Path(tmp) / "monitor.sock"
-        guest = subprocess.Popen(qemu_command(data) + ["-qmp", f"unix:{path},server=on,wait=off"],
+        guest = subprocess.Popen(qemu_command(data, cpus=2) + ["-qmp", f"unix:{path},server=on,wait=off"],
                                  cwd=WORKSPACE, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, start_new_session=True)
         try:

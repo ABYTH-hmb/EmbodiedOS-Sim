@@ -32,3 +32,20 @@ struct edge_vision edge_find_target(const uint8_t pixels[EDGE_IMAGE_BYTES])
     result.turn_mrad = delta;
     return result;
 }
+
+bool edge_vision_expiry_matches(const struct edge_vision_expiry *expiry, uint64_t captured_ns,
+                                int sequence)
+{
+    return captured_ns != 0 && expiry->captured_ns == captured_ns && expiry->sequence == sequence;
+}
+
+void edge_vision_remember_denial(struct edge_vision_expiry *expiry, uint64_t captured_ns,
+                                 int sequence, uint64_t checked_ns)
+{
+    /* Only an elapsed deadline is permanent. A future timestamp or a failed
+     * check needs a new kernel decision on the next poll. */
+    if (captured_ns && checked_ns >= captured_ns &&
+        checked_ns - captured_ns > (uint64_t)EDGE_IMAGE_MAX_AGE_MS * UINT64_C(1000000)) {
+        *expiry = (struct edge_vision_expiry){.captured_ns = captured_ns, .sequence = sequence};
+    }
+}

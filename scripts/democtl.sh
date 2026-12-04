@@ -283,11 +283,16 @@ PY
 
 start_guest() {
     local mode=$1 port=${EMBODIED_STUDIO_PORT:-3000} cpus runner attempt
+    local rust_toolchain=${RUSTUP_TOOLCHAIN:-}
     [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) ||
         die 'EMBODIED_STUDIO_PORT must be a valid TCP port.'
     [[ -f "$work/starryos.elf" && -f "$work/seed.img" && -f "$work/smp" ]] ||
         die 'Guest artifacts are missing. Run democtl.sh prepare.'
     need python3 cargo ostool qemu-system-x86_64 nohup
+    if [[ -z $rust_toolchain ]] && command -v rustup >/dev/null; then
+        rust_toolchain=$(cd "$tgoskits" && rustup show active-toolchain)
+        rust_toolchain=${rust_toolchain%% *}
+    fi
     lock_guest
     if control_guest probe || remembered_instance_alive; then
         die 'This project already has a running guest.'
@@ -305,6 +310,11 @@ start_guest() {
 
     (
         cd "$work/run"
+        # OSTool uses llvm-objcopy from the active Rust toolchain, even here
+        # in its standalone work directory outside the kernel repository.
+        if [[ -n $rust_toolchain ]]; then
+            export RUSTUP_TOOLCHAIN="$rust_toolchain"
+        fi
         exec nohup ostool run qemu --config "$work/run/build.toml" --qemu-config "$work/run/qemu.toml"
     ) </dev/null >"$work/run/loader.log" 2>&1 9>&- &
     runner=$!

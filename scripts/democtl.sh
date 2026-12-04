@@ -103,7 +103,8 @@ remembered_instance_alive() {
 
 prepare_guest() (
     local config_file='' archive='' python_root='' glibc_root='' base_rootfs=''
-    local cpus=2 disk_size=8G stage kernel_path rootfs_log fsck_exit
+    local cpus=2 disk_size=8G stage mount_backend=loop kernel_path rootfs_log fsck_exit
+    local overlay_metadata_exclusions=ownership
     local -a as_root=() prepare_args
     while (($#)); do
         [[ $# -ge 2 ]] || die "Missing value for $1"
@@ -124,22 +125,45 @@ prepare_guest() (
     [[ $cpus =~ ^[1-9][0-9]*$ ]] || die '--smp must be a positive integer.'
     [[ $disk_size =~ ^[1-9][0-9]*[MG]$ ]] || die '--disk-size must look like 8G or 4096M.'
     [[ -x "$guest/prepare.sh" || -f "$guest/prepare.sh" ]] || die 'Guest staging script is missing.'
-    need cargo python3 resize2fs e2fsck mount mountpoint umount
+    need cargo python3 resize2fs e2fsck mountpoint
     lock_guest
     if control_guest probe || remembered_instance_alive; then
         die 'Stop the current guest before preparing a new image.'
     fi
-    if ((EUID != 0)); then
-        need sudo
-        sudo -v
-        as_root=(sudo --)
+    if ((EUID != 0)) && [[ -r /dev/fuse && -w /dev/fuse ]] &&
+        command -v fuse2fs >/dev/null && command -v fusermount3 >/dev/null; then
+        mount_backend=fuse
+        # Existing directories belong to the base rootfs. Copy the overlay
+        # without asking FUSE to change their metadata.
+        overlay_metadata_exclusions=ownership,mode,timestamps,xattr
+    else
+        need mount umount
+        if ((EUID != 0)); then
+            need sudo
+            sudo -v
+            as_root=(sudo --)
+        fi
     fi
 
     stage=$(mktemp -d "$work/.prepare.XXXXXXXX")
+    unmount_staging() {
+        if [[ $mount_backend == loop ]]; then
+            "${as_root[@]}" umount "$stage/mount"
+            return
+        fi
+        local attempt
+        for ((attempt = 0; attempt < 5; attempt++)); do
+            if fusermount3 -u "$stage/mount" 2>/dev/null; then
+                return
+            fi
+            sleep 1
+        done
+        fusermount3 -u "$stage/mount"
+    }
     # This directory is created under work by mktemp and is never user input.
     cleanup_staging() {
         if mountpoint -q -- "$stage/mount"; then
-            if ! "${as_root[@]}" umount "$stage/mount"; then
+            if ! unmount_staging; then
                 printf 'Unmount %s before removing the temporary directory.\n' "$stage/mount" >&2
                 return
             fi
@@ -188,11 +212,15 @@ EOF
         e2fsck -fp "$output_image" || fsck_exit=$?
         ((fsck_exit <= 2)) || die "File system check failed for $output_image"
         resize2fs "$output_image"
-        "${as_root[@]}" mount -o loop -- "$output_image" "$stage/mount"
+        if [[ $mount_backend == fuse ]]; then
+            fuse2fs "$output_image" "$stage/mount" -o fakeroot
+        else
+            "${as_root[@]}" mount -o loop -- "$output_image" "$stage/mount"
+        fi
         [[ -f "$stage/mount/etc/init.d/starry-autorun" ]] ||
             die 'This rootfs must contain the upstream StarryOS auto-run service.'
-        "${as_root[@]}" cp -a --no-preserve=ownership -- "$stage/rootfs/." "$stage/mount/"
-        "${as_root[@]}" umount -- "$stage/mount"
+        "${as_root[@]}" cp -a --no-preserve="$overlay_metadata_exclusions" -- "$stage/rootfs/." "$stage/mount/"
+        unmount_staging
     }
 
     stage_image "$base_rootfs" "$stage/seed.img"

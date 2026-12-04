@@ -10,6 +10,7 @@ usage() {
     cat <<'EOF'
 Usage: prepare.sh --archive FILE --python-root DIR --out DIR
                   [--glibc-root DIR] [--config FILE] [--ability-framework-bin FILE]
+                  [--robot-instance-bin FILE]
 
 Run on a glibc Linux x86_64 build host with Python 3, GNU tar, patch and zstd.
 Go, Git, Node.js and npm build Semantic Server and Studio from pinned sources.
@@ -17,15 +18,16 @@ FILE must be the Semantic release pinned in bundle.lock. DIR for Python must
 contain bin/python3.13 and the complete official standalone CPython prefix.
 The glibc source defaults to / and must have the x86_64 runtime libraries.
 An optional AbilityFramework executable must support the Guest startup timeout.
+An optional robot instance launcher must support the activation poll interval.
 The output directory must be new or empty.
 EOF
 }
 
-archive= python_root= out= glibc_root=/ config="$here/config.env.example" ability_framework=
+archive= python_root= out= glibc_root=/ config="$here/config.env.example" ability_framework= robot_instance=
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -h|--help) usage; exit 0 ;;
-        --archive|--python-root|--out|--glibc-root|--config|--ability-framework-bin)
+        --archive|--python-root|--out|--glibc-root|--config|--ability-framework-bin|--robot-instance-bin)
             if [ "$#" -lt 2 ]; then usage >&2; exit 2; fi
             case "$1" in
                 --archive) archive=$2 ;;
@@ -34,6 +36,7 @@ while [ "$#" -gt 0 ]; do
                 --glibc-root) glibc_root=$2 ;;
                 --config) config=$2 ;;
                 --ability-framework-bin) ability_framework=$2 ;;
+                --robot-instance-bin) robot_instance=$2 ;;
             esac
             shift 2 ;;
         *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -59,7 +62,7 @@ python3 - "$here" "$archive" "$python_root" "$glibc_root" "$out" "$config" \
     "$SEMANTIC_RELEASE_VERSION" "$SEMANTIC_PLATFORM" "$SEMANTIC_ROBOT_BUNDLE" \
     "$SEMANTIC_MIN_GLIBC" "$SEMANTIC_PYTHON_ABI" \
     "${EMBODIED_STUDIO_REPO:-$SEMANTIC_WEB_REPOSITORY}" "$SEMANTIC_WEB_REF" "$SEMANTIC_WEB_REVISION" \
-    "$ability_framework" <<'PY'
+    "$ability_framework" "$robot_instance" <<'PY'
 import hashlib
 import json
 import os
@@ -72,13 +75,21 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 here, archive, python_root, glibc_root, output, config = map(Path, sys.argv[1:7])
-version, platform, bundle_name, min_glibc, python_abi, studio_repo, studio_ref, studio_revision, framework_path = sys.argv[7:]
-framework = None
-if framework_path:
-    framework = Path(framework_path).read_bytes()
-    if (framework[:6] != b'\x7fELF\x02\x01' or framework[18:20] != b'\x3e\x00'
-            or b'EMBODIED_AF_STARTUP_TIMEOUT_SECONDS' not in framework):
-        raise SystemExit('AbilityFramework override must be an x86_64 ELF with the Guest startup timeout patch')
+(version, platform, bundle_name, min_glibc, python_abi, studio_repo, studio_ref, studio_revision,
+ framework_path, instance_path) = sys.argv[7:]
+
+
+def guest_override(path, name, setting):
+    if not path:
+        return None
+    binary = Path(path).read_bytes()
+    if binary[:6] != b'\x7fELF\x02\x01' or binary[18:20] != b'\x3e\x00' or setting.encode() not in binary:
+        raise SystemExit(f'{name} override must be an x86_64 ELF with support for {setting}')
+    return binary
+
+
+framework = guest_override(framework_path, 'AbilityFramework', 'EMBODIED_AF_STARTUP_TIMEOUT_SECONDS')
+instance_launcher = guest_override(instance_path, 'Robot instance launcher', 'EMBODIED_ABILITY_POLL_INTERVAL')
 output = output.absolute()
 if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
     raise SystemExit(f'Output must be a new or empty directory: {output}')
@@ -228,6 +239,9 @@ def stage_robot_python(product, temporary):
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', here / 'ability-bootstrap.patch'],
                    cwd=site_packages, check=True)
+    if instance_launcher is not None:
+        (bundle / 'bin/semantic-robot-instance').write_bytes(instance_launcher)
+        print(f'Robot instance launcher override SHA-256 {hashlib.sha256(instance_launcher).hexdigest()}', flush=True)
     if framework is not None:
         (bundle / 'bin/AbilityFramework').write_bytes(framework)
         manifest = bundle / 'bundle.yaml'
@@ -314,6 +328,8 @@ with tempfile.TemporaryDirectory(prefix='.embodied-guest-', dir=output.parent) a
     if framework is not None:
         config_text = ('EMBODIED_AF_STARTUP_TIMEOUT_SECONDS=540\nGLOG_minloglevel=1\n'
                        'PYTHONDONTWRITEBYTECODE=1\n' + config_text)
+    if instance_launcher is not None:
+        config_text = 'EMBODIED_ABILITY_POLL_INTERVAL=2s\n' + config_text
     (guest_config / 'config.env').write_text(config_text, encoding='utf-8')
     (product / 'init.sh').write_text((here / 'init.sh').read_text(encoding='utf-8'), encoding='utf-8')
     (product / 'init.sh').chmod(0o755)

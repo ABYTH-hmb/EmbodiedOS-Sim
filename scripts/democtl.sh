@@ -12,7 +12,8 @@ usage() {
 Usage: bash scripts/democtl.sh COMMAND
 
   prepare --archive FILE --python-root DIR --config FILE [--glibc-root DIR]
-          [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE] [--ability-framework-bin FILE]
+          [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE]
+          [--ability-framework-bin FILE] [--robot-instance-bin FILE]
       Stage the original Semantic platform and build the x86_64 StarryOS kernel.
   start       Boot the prepared guest with its persistent data disk.
   start-test  Boot a clean, disposable snapshot of the prepared guest.
@@ -104,7 +105,7 @@ remembered_instance_alive() {
 
 prepare_guest() (
     local config_file='' archive='' python_root='' glibc_root='' base_rootfs=''
-    local cpus=2 disk_size=8G ability_framework= stage mount_backend=loop kernel_path rootfs_log fsck_exit
+    local cpus=2 disk_size=8G ability_framework= robot_instance= stage mount_backend=loop kernel_path rootfs_log fsck_exit
     local overlay_metadata_exclusions=ownership
     local -a as_root=() prepare_args
     while (($#)); do
@@ -118,6 +119,7 @@ prepare_guest() (
             --smp) cpus=$2 ;;
             --disk-size) disk_size=$2 ;;
             --ability-framework-bin) ability_framework=$2 ;;
+            --robot-instance-bin) robot_instance=$2 ;;
             *) die "Unknown prepare option: $1" ;;
         esac
         shift 2
@@ -180,6 +182,9 @@ prepare_guest() (
     fi
     if [[ -n "$ability_framework" ]]; then
         prepare_args+=(--ability-framework-bin "$ability_framework")
+    fi
+    if [[ -n "$robot_instance" ]]; then
+        prepare_args+=(--robot-instance-bin "$robot_instance")
     fi
     bash "$guest/prepare.sh" "${prepare_args[@]}"
     [[ ! -L "$work/admin-password" ]] || die 'The host admin-password file must not be a symlink.'

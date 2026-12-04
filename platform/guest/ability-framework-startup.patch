@@ -75,10 +75,10 @@ index 36d72eb..8f15f03 100644
                  std::ostringstream oss;
                  oss << "wait instance heartbeat " << to_string(instance_id) << " timeout ";
 diff --git a/src/resourcemgr/resource_mgr_http_apis.cpp b/src/resourcemgr/resource_mgr_http_apis.cpp
-index b9d0c9f..7ee96f3 100644
+index b9d0c9f..38130fb 100644
 --- a/src/resourcemgr/resource_mgr_http_apis.cpp
 +++ b/src/resourcemgr/resource_mgr_http_apis.cpp
-@@ -20,6 +20,7 @@
+@@ -20,10 +20,12 @@
  #include "messagebus/message_client.hpp"
  #include "resourcemgr/ability_manifest.hpp"
  #include "resourcemgr/resource_mgr.hpp"
@@ -86,12 +86,59 @@ index b9d0c9f..7ee96f3 100644
  #include "resourcemgr/service_cr.hpp"
  #include "taskmgr/common_tasks.hpp"
  #include "util/make_uuid.hpp"
-@@ -137,7 +138,7 @@ std::vector<TaskPtr> prepare_task_start_ability(
-             if (!info) { return false; }
-             return info->state == "Standby" || info->state == "Running";
-         },
+ #include "util/problem_detail.hpp"
++#include <chrono>
+ #include <glog/logging.h>
+ using httplib::Request, httplib::Response;
+ using namespace std::placeholders;
+@@ -126,18 +128,40 @@ std::vector<TaskPtr> prepare_task_start_ability(
+
+     if (!connect) { return tasks; }
+
+-    // 3. 等本实例进入 Standby (或更靠后). 只有 Standby 语义上才意味着 "IPC 端口已 bind,
+-    //    可以接收 connect 命令". 等 Unknown/Init 就发 connect 会撞上未绑定的端口 → refused →
+-    //    能力永远停在 Standby。每条任务链单独 poll 自己的 instance_id, 最长 30s。
+-    auto inst_id_ptr = id_entry; // capture by value
++    // 3. Wait for a heartbeat accepted for this fresh instance, then give the
++    // worker a separate warmup budget to bind its IPC socket and become Standby.
++    using Clock = std::chrono::steady_clock;
++    using namespace std::chrono_literals;
++    const auto inst_id_ptr = id_entry;
++    const auto poll_instance = [mgr, inst_id_ptr](auto ready) {
++        return [mgr, inst_id_ptr, ready, next_poll = Clock::time_point{}]() mutable {
++            const auto now = Clock::now();
++            if (now < next_poll) { return false; }
++            next_poll = now + 250ms;
++            const auto info = mgr->get_ability_instance(inst_id_ptr->raw);
++            return info && ready(*info);
++        };
++    };
++    tasks.push_back(tasks::wait_once(
++        "wait-first-heartbeat",
++        poll_instance([](const ResourceManager::AbilityInstanceInfo& info) {
++            // The instance starts with null detail. The heartbeat handler is
++            // what writes its IPC port into detail, even for state Unknown.
++            const auto port = info.detail.find("IPCPort");
++            return port != info.detail.end() && port->is_number_unsigned()
++                && port->get<unsigned>() > 0;
++        }),
++        embodied::ability_startup_wait(15s),
++        [inst_id_ptr]() {
++            return std::string{"wait instance "} + inst_id_ptr->str + " first heartbeat timeout";
++        }
++    ));
+     tasks.push_back(tasks::wait_once(
+         "wait-standby",
+-        [mgr, inst_id_ptr]() -> bool {
+-            auto info = mgr->get_ability_instance(inst_id_ptr->raw);
+-            if (!info) { return false; }
+-            return info->state == "Standby" || info->state == "Running";
+-        },
 -        std::chrono::seconds(30),
-+        embodied::ability_startup_wait(std::chrono::seconds(30)),
++        poll_instance([](const ResourceManager::AbilityInstanceInfo& info) {
++            return info.state == "Standby" || info.state == "Running";
++        }),
++        embodied::ability_startup_wait(30s),
          [inst_id_ptr]() {
              return std::string{"wait instance "} + inst_id_ptr->str + " reach Standby timeout";
          }
@@ -171,3 +218,52 @@ index 8c68a58..4872f59 100644
      auto wait_state = fut.wait_for(timeout);
      if (wait_state == std::future_status::ready) { return fut.get(); }
      else { return unexpected{"timeout"}; }
+diff --git a/src/taskmgr/common_tasks.cpp b/src/taskmgr/common_tasks.cpp
+index ba0c9c4..001dff0 100644
+--- a/src/taskmgr/common_tasks.cpp
++++ b/src/taskmgr/common_tasks.cpp
+@@ -23,6 +23,7 @@
+ #include <glog/logging.h>
+ #include <uvw/work.h>
+
++#include <optional>
+ #include <utility>
+
+ std::ostream& operator<<(std::ostream& o, TaskState ts) {
+@@ -240,7 +241,8 @@ class WaitOnceTask : public TaskBase {
+     std::string name_;
+     std::function<bool()> pred;
+     std::function<std::string()> on_timeout;
+-    TimePoint begin_time, timeout_time;
++    Clock::duration max_timeout;
++    std::optional<TimePoint> timeout_time;
+
+ public:
+     WaitOnceTask(
+@@ -249,17 +251,18 @@ public:
+         std::function<std::string()> _on_timeout = {},
+         std::string_view _name = ""
+     )
+-        : pred(condition)
+-        , begin_time(Clock::now())
+-        , on_timeout(_on_timeout)
+-        , name_(_name) {
+-        timeout_time = begin_time + max_timeout;
+-    };
++        : name_(_name)
++        , pred(std::move(condition))
++        , on_timeout(std::move(_on_timeout))
++        , max_timeout(max_timeout) {}
+     std::string name() const override { return name_; }
+     TaskState resume() noexcept override try {
+         using TS = TaskState;
+         record_start_time_if_first_try;
+-        auto now = Clock::now();
+-        if (now > timeout_time) {
++        const auto now = Clock::now();
++        // A preceding task may still be preparing the operation when this wait
++        // is constructed. Start its independent budget when it actually runs.
++        if (!timeout_time) { timeout_time = now + max_timeout; }
++        if (now > *timeout_time) {
+             if (on_timeout) {
+                 auto timeout_info = on_timeout();

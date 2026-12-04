@@ -281,17 +281,18 @@
 -        return s.getsockname()[1]
 --- a/ability_py/service.py
 +++ b/ability_py/service.py
-@@ -18,12 +18,17 @@
+@@ -18,12 +18,16 @@
  import sys
  import ctypes
  import signal
 -from ability_py.api_server import app, get_free_port
-+import socket
- from ability_py.heartbeat import HeartbeatMgr, LifecycleState
+-from ability_py.heartbeat import HeartbeatMgr, LifecycleState
 -from werkzeug.serving import make_server
++import socket
++from ability_py.heartbeat import HeartbeatMgr, LifecycleState, request_loopback
  import json
  import logging
- import requests
+-import requests
 +
 +
 +def get_free_port():
@@ -301,8 +302,22 @@
 
 
  def _set_parent_death_signal():
-@@ -98,6 +103,9 @@
-         return response.json()
+@@ -90,14 +94,17 @@
+
+     def get_cr(self):
+         # 获取能力注册信息
+-        response = requests.get(f"http://localhost:{self.af_port}/api/cr/" + self.uuid)
+-        if response.status_code != 200:
+-            raise ConnectionError(
+-                f"Failed to get CR info, status code: {response.status_code}"
+-            )
+-        return response.json()
++        status, payload = request_loopback(
++            "localhost", self.af_port, "GET", "/api/cr/" + self.uuid, timeout=10,
++        )
++        if status != 200:
++            raise ConnectionError(f"Failed to get CR info, status code: {status}")
++        return json.loads(payload)
 
      def run(self, ability: AbilityInterface):
 +        from ability_py.api_server import app
@@ -311,3 +326,55 @@
          # 设置全局ability实例
          app.ability = ability
          app.heartbeat_mgr = self.heartbeat_mgr  # 挂载心跳管理器到app
+--- a/ability_py/heartbeat.py
++++ b/ability_py/heartbeat.py
+@@ -13,12 +13,23 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+
++from http.client import HTTPConnection
++import json
+ import os
+ import signal
+ import threading
+ import time
+
+-import requests
++def request_loopback(host, port, method, path, *, timeout, data=None):
++    connection = HTTPConnection(host, port, timeout=timeout)
++    try:
++        body = None if data is None else json.dumps(data).encode("utf-8")
++        headers = {} if data is None else {"Content-Type": "application/json"}
++        connection.request(method, path, body, headers)
++        response = connection.getresponse()
++        return response.status, response.read()
++    finally:
++        connection.close()
+
+
+ class LifecycleState:
+@@ -46,7 +57,6 @@
+         self.heartbeat_interval = heartbeat_interval
+         self.running = False
+         self.heartbeat_data = None
+-        self._url = f"http://{host}:{port}/api/ability-heartbeat"
+         self._consecutive_gone = 0
+
+     def start(self):
+@@ -73,11 +83,14 @@
+
+     def _send(self):
+         try:
+-            resp = requests.post(self._url, json=self.heartbeat_data, timeout=3)
++            status, _ = request_loopback(
++                self.host, self.port, "POST", "/api/ability-heartbeat",
++                timeout=3, data=self.heartbeat_data,
++            )
+         except Exception:
+             # 框架不可达 (还没起 / 重启中) — 静默重试, 不计入 orphan 判定
+             return
+-        if resp.status_code == 410:
++        if status == 410:
+             self._consecutive_gone += 1
+             print(
+                 f"[heartbeat] framework returned 410 Gone "

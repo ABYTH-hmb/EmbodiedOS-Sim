@@ -61,6 +61,17 @@ git -C build/ability-framework apply "$patch_file"
 
 在 `build/ability-framework` 内执行 `sh ci/build-musl.sh` 后，将绝对路径指向产生的 `build/linux/x86_64/release/AbilityFramework`，作为第 2 节 prepare 命令的 `--ability-framework-bin` 参数。prepare 会输出候选文件的 SHA-256。宿主保留另一套 MuJoCo 进程和场景，给 prepare、start-test、logs、stop 都设置相同的独立 `EMBODIED_GUEST_DIR`，并用独立的 `EMBODIED_STUDIO_PORT`，例如 13003。先进入第 6 项验证官方心跳、Running 和真实路线结果。
 
+软件仿真可配合低频轮询的 `semantic-robot-instance`。用固定提交构建后，将产物的绝对路径作为 prepare 的 `--robot-instance-bin` 参数。该启动器在 Guest 内默认每 2 秒轮询一次激活状态，配置可用 `EMBODIED_ABILITY_POLL_INTERVAL` 调整。它沿用官方激活和就绪检查。
+
+```bash
+patch_file=$(realpath platform/guest/robot-instance-startup.patch)
+git clone https://github.com/insightos-community/semantic-deployment.git build/semantic-deployment
+git -C build/semantic-deployment checkout --detach 70c4a025c5995f8ad7b8770718b73932ef57febf
+git -C build/semantic-deployment apply "$patch_file"
+(cd build/semantic-deployment && CGO_ENABLED=0 go build -trimpath -tags netgo,osusergo \
+    -ldflags '-s -w' -o semantic-robot-instance ./cmd/semantic-robot-instance)
+```
+
 ## 3. 逐模块验收
 
 正式链路启动前，按 [模块接入与验收](docs/模块接入与验收.md) 完成九项检查。先独立复测 Guest、Runtime、Server 与 Studio，再接 SDK、AbilityFramework、Pilot、Skill 和 DeepSeek。基线冻结后，按 [PLAN.md](PLAN.md) 接入内核能力并做对照测试。

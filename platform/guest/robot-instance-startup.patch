@@ -1,0 +1,44 @@
+--- a/internal/abilityframework/client.go
++++ b/internal/abilityframework/client.go
+@@ -31,8 +31,9 @@
+ )
+
+ type Client struct {
+-	endpoint string
+-	http     *http.Client
++	endpoint               string
++	http                   *http.Client
++	activationPollInterval time.Duration
+ }
+
+ func NewClient(endpoint string, client *http.Client) (*Client, error) {
+@@ -43,7 +44,19 @@
+ 	if client == nil {
+ 		client = &http.Client{Timeout: 15 * time.Second}
+ 	}
+-	return &Client{endpoint: strings.TrimRight(parsed.String(), "/"), http: client}, nil
++	const pollEnv = "EMBODIED_ABILITY_POLL_INTERVAL"
++	pollInterval := 100 * time.Millisecond
++	if value := strings.TrimSpace(os.Getenv(pollEnv)); value != "" {
++		pollInterval, err = time.ParseDuration(value)
++		if err != nil || pollInterval < 100*time.Millisecond || pollInterval > 5*time.Second {
++			return nil, fmt.Errorf("%s must be a duration between 100ms and 5s", pollEnv)
++		}
++	}
++	return &Client{
++		endpoint:               strings.TrimRight(parsed.String(), "/"),
++		http:                   client,
++		activationPollInterval: pollInterval,
++	}, nil
+ }
+
+ type Template struct {
+@@ -321,7 +334,7 @@
+ 		select {
+ 		case <-ctx.Done():
+ 			return Instance{}, ctx.Err()
+-		case <-time.After(100 * time.Millisecond):
++		case <-time.After(client.activationPollInterval):
+ 		}
+ 	}
+ 	message := fmt.Sprintf(

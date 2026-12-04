@@ -125,7 +125,7 @@ prepare_guest() (
     [[ $cpus =~ ^[1-9][0-9]*$ ]] || die '--smp must be a positive integer.'
     [[ $disk_size =~ ^[1-9][0-9]*[MG]$ ]] || die '--disk-size must look like 8G or 4096M.'
     [[ -x "$guest/prepare.sh" || -f "$guest/prepare.sh" ]] || die 'Guest staging script is missing.'
-    need cargo python3 resize2fs e2fsck mountpoint
+    need cargo python3 resize2fs e2fsck mountpoint x86_64-linux-musl-gcc
     lock_guest
     if control_guest probe || remembered_instance_alive; then
         die 'Stop the current guest before preparing a new image.'

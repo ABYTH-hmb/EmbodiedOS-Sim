@@ -2,6 +2,8 @@
 
 在 Linux x86_64 构建和运行。宿主使用原版 MuJoCo Runtime，Guest 使用官方 Semantic 0.1.4 发布包及配套 R1 Pro Robot Bundle。首次准备需要 TGOSKits 工具链、QEMU x86_64、OVMF、e2fsprogs、zstd，以及 CPython 3.13 glibc 运行环境。普通用户可用 fuse2fs 与 fusermount3 写入镜像，需能访问 /dev/fuse。未满足这个条件时，准备阶段使用 sudo 挂载 loop 设备。使用现有工具链安装固定版本的启动器。
 
+x86_64 内核构建需要 PATH 中的 x86_64-linux-musl-gcc 和 libclang。在 Ubuntu 可从 musl-tools 和 libclang-dev 安装。
+
 ~~~bash
 cargo install ostool --version 0.32.0 --locked
 ~~~

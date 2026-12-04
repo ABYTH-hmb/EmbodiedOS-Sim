@@ -303,7 +303,7 @@ start_guest() {
     printf '%s\n' "$runner" >"$run/loader.pid"
     for ((attempt = 0; attempt < 60; attempt++)); do
         if control_guest probe; then
-            printf 'StarryOS booting (%s). Studio http://127.0.0.1:%s/\n' "$mode" "$port"
+            printf 'StarryOS booting (%s). HTTP forward http://127.0.0.1:%s/\n' "$mode" "$port"
             return
         fi
         if ! kill -0 "$runner" 2>/dev/null; then
@@ -332,10 +332,10 @@ status_guest() {
     need curl
     read -r mode port <"$work/run/session"
     if curl -fsS --max-time 2 "http://127.0.0.1:$port/api/v1/system/healthz" >/dev/null 2>&1; then
-        printf 'Guest running (%s). Studio http://127.0.0.1:%s/\n' "$mode" "$port"
+        printf 'Guest running (%s). HTTP ready at http://127.0.0.1:%s/\n' "$mode" "$port"
         printf 'Prepared Studio admin password file: %s/admin-password\n' "$work"
     else
-        printf 'Guest running (%s). Studio is not ready. Check the guest serial log.\n' "$mode"
+        printf 'Guest running (%s). HTTP is not responding. Check the guest serial log.\n' "$mode"
     fi
 }
 

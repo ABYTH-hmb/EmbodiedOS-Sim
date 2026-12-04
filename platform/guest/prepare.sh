@@ -277,6 +277,7 @@ with tempfile.TemporaryDirectory(prefix='.embodied-guest-', dir=output.parent) a
     (guest_config / 'config.env').write_text(config_text, encoding='utf-8')
     (product / 'init.sh').write_text((here / 'init.sh').read_text(encoding='utf-8'), encoding='utf-8')
     (product / 'init.sh').chmod(0o755)
+    shutil.copyfile(here / 'verify.py', product / 'verify.py')
     shutil.copyfile(here / 'bundle.lock', product / 'bundle.lock')
     if output.exists():
         output.rmdir()

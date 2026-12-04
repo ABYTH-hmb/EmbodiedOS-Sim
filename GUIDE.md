@@ -48,9 +48,6 @@ bash scripts/democtl.sh logs
 
 浏览器打开宿主的 Studio 3000 端口。默认账号为 admin，首次准备生成的口令保存在宿主 build/guest/admin-password，文件权限为 0600。通过远程 VM 运行时，用 SSH 本地转发访问宿主环回端口。日常 start 复用内核、镜像和持久状态。start-test 使用独立写时快照，停止后丢弃测试修改。用 bash scripts/democtl.sh stop 停止 Guest。
 
-## 3. 验收原生抓取
+## 3. 逐模块验收
 
-1. 登录 Guest 的 Studio，配置 DeepSeek 或已有的兼容模型。启动原版 R1 Pro 拆码垛场景。等机器人在线并显示实际 MuJoCo 画面。
-2. 发出针对指定箱子的导航、抓取、持物检查与放置指令。按 Studio 的审批流程执行。依据原技能返回、实际抬升和稳定持物判断抓取结果。放置后核对目标位置和夹爪状态。
-3. 用 Guest 的序列日志和原平台的执行详情对齐实际规划、命令 ID 和动作终态。在 Linux 进程列表核对 MuJoCo Runtime 和 QEMU，各业务进程由 Guest 启动。
-4. 用不同的测试场景验证取消、场景重置、断线后回查、Guest 重启后的 SQLite 及项目恢复。再按 [PLAN.md](PLAN.md) 完成受管资源和性能对照。
+正式链路启动前，按 [模块接入与验收](docs/模块接入与验收.md) 完成九项检查。先独立复测 Guest、Runtime、Server 与 Studio，再接 SDK、AbilityFramework、Pilot、Skill 和 DeepSeek。基线冻结后，按 [PLAN.md](PLAN.md) 接入内核能力并做对照测试。

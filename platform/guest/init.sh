@@ -8,12 +8,13 @@ config=${EMBODIED_PLATFORM_CONFIG:-/etc/embodied-platform/config.env}
 . "$product/bundle.lock"
 . "$config"
 
-: "${SIM_BASE_URL:?Set SIM_BASE_URL to the Linux MuJoCo endpoint}"
+: "${EMBODIED_GUEST_MODE:=studio}"
 : "${SIM_ASSET_ROOT:=$product/assets/mujoco}"
 : "${SEMANTIC_HTTP_ADDR:=127.0.0.1:8034}"
 : "${SEMANTIC_WS_ADDR:=127.0.0.1:8035}"
 : "${SEMANTIC_WEB_ADDR:=0.0.0.0:3000}"
 : "${SEMANTIC_SERVER_WRITE_TIMEOUT:=120s}"
+: "${SEMANTIC_ROBOT_RUNTIME_ENABLED:=true}"
 : "${SEMANTIC_DATA_DIR:=/var/lib/embodied-platform}"
 if [ -z "${SEMANTIC_ADMIN_PASSWORD_FILE:-}" ]; then
     SEMANTIC_ADMIN_PASSWORD_FILE="$SEMANTIC_DATA_DIR/configs/admin-password"
@@ -38,7 +39,33 @@ export UV_OFFLINE=1 UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never PYTHONNOUSERSITE=1
 unset PYTHONHOME PYTHONPATH
 
 [ -x "$venv/bin/python" ] || { printf '%s\n' 'Guest Python is missing. Run democtl.sh prepare.' >&2; exit 1; }
-"$bundle/bin/AbilityFramework" --version
+case "$EMBODIED_GUEST_MODE" in
+    system)
+        exec "$venv/bin/python" -I "$product/verify.py" system --scratch "$TMPDIR"
+        ;;
+    sdk)
+        : "${SIM_BASE_URL:?Set the Linux MuJoCo endpoint}"
+        : "${EMBODIED_VERIFY_SCENE:?Set the running MuJoCo scene instance ID}"
+        set --
+        if [ "${EMBODIED_VERIFY_HOLD:-false}" = true ]; then
+            set -- --hold
+        fi
+        exec "$venv/bin/python" -I "$product/verify.py" sdk \
+            --endpoint "$SIM_BASE_URL" --scene "$EMBODIED_VERIFY_SCENE" "$@"
+        ;;
+    server)
+        # QEMU forwards the web port. Expose Semantic HTTP directly for this stage.
+        SEMANTIC_HTTP_ADDR=$SEMANTIC_WEB_ADDR
+        SEMANTIC_ROBOT_RUNTIME_ENABLED=false
+        ;;
+    studio) ;;
+    *)
+        printf '%s\n' 'EMBODIED_GUEST_MODE must be system, server, sdk or studio.' >&2
+        exit 2
+        ;;
+esac
+: "${SIM_BASE_URL:?Set SIM_BASE_URL to the Linux MuJoCo endpoint}"
+export SEMANTIC_ROBOT_RUNTIME_ENABLED
 
 "$product/bin/semantic" init -c "$cfg"
 export SIM_BASE_URL SIM_ASSET_ROOT SEMANTIC_HTTP_ADDR SEMANTIC_WS_ADDR SEMANTIC_DATA_DIR
@@ -179,6 +206,11 @@ for entry in release['robot_skills']:
 PY
 
 unset SEMANTIC_ADMIN_PASSWORD
+if [ "$EMBODIED_GUEST_MODE" = server ]; then
+    printf 'Guest Semantic Server PID %s\n' "$server_pid"
+    wait "$server_pid"
+    exit $?
+fi
 "$product/bin/semantic-web-gateway" --listen "$SEMANTIC_WEB_ADDR" --root "$product/web" \
     --api "http://$SEMANTIC_HTTP_ADDR" --ws "http://$SEMANTIC_WS_ADDR" &
 web_pid=$!

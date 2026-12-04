@@ -267,7 +267,7 @@ for name, value in values.items():
 
 kernel = json.dumps(str(work / "starryos.elf"), ensure_ascii=False)
 (run / "build.toml").write_text(
-    f'[system]\nsystem = "Custom"\n\n[system.Custom]\nbuild_cmd = "true"\nelf_path = {kernel}\n',
+    f'[system.Custom]\nbuild_cmd = "true"\nelf_path = {kernel}\n',
     encoding="utf-8",
 )
 # OSTool consults Cargo metadata even for a Custom prebuilt ELF. Give it a

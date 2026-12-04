@@ -24,6 +24,7 @@ Usage: bash scripts/democtl.sh COMMAND
 
 EMBODIED_GUEST_DIR can select an absolute build directory.
 EMBODIED_STUDIO_PORT selects the host loopback port (default 3000).
+EMBODIED_OVMF_CODE and EMBODIED_OVMF_VARS can select a matching firmware pair.
 During prepare, FEATURES can enable optional StarryOS kernel features.
 EOF
 }
@@ -98,7 +99,7 @@ owned_pid() {
 }
 
 remembered_instance_alive() {
-    owned_pid pid pid >/dev/null || owned_pid loader.pid build.toml >/dev/null
+    owned_pid pid pid >/dev/null || owned_pid loader.pid pid >/dev/null
 }
 
 prepare_guest() (
@@ -236,101 +237,82 @@ EOF
     printf 'Prepared Studio admin password file: %s/admin-password\n' "$work"
 )
 
-make_qemu_config() {
-    python3 - "$guest/host-qemu-x86_64.toml" "$work" "$1" "$2" "$3" <<'PY'
-import json
-import os
-import sys
-from pathlib import Path
-
-template, root, mode, port, cpus = sys.argv[1:]
-work = Path(root)
-run = work / "run"
-if len(os.fsencode(run / "console.sock")) >= 108:
-    sys.exit("Guest directory is too long for QEMU Unix sockets; set EMBODIED_GUEST_DIR.")
-disk = work / ("state.img" if mode == "persistent" else "seed.img")
-snapshot = "" if mode == "persistent" else ",snapshot=on"
-escape = lambda path: str(path).replace(",", ",,")
-values = {
-    "CPUS": cpus,
-    "DISK": f"file={escape(disk)},if=none,id=disk0,format=raw{snapshot}",
-    "NETWORK": f"user,id=net0,hostfwd=tcp:127.0.0.1:{port}-:3000",
-    "PIDFILE": str(run / "pid"),
-    "QMP": f"unix:{escape(run / 'qmp.sock')},server=on,wait=off",
-    "SERIAL": f"socket,id=guestconsole,path={escape(run / 'console.sock')},server=on,wait=off,"
-              f"logfile={escape(run / 'serial.log')}",
-}
-config = Path(template).read_text(encoding="utf-8")
-for name, value in values.items():
-    config = config.replace(f'"@{name}@"', json.dumps(value, ensure_ascii=False))
-(run / "qemu.toml").write_text(config, encoding="utf-8")
-
-kernel = json.dumps(str(work / "starryos.elf"), ensure_ascii=False)
-(run / "build.toml").write_text(
-    f'[system.Custom]\nbuild_cmd = "true"\nelf_path = {kernel}\n',
-    encoding="utf-8",
-)
-# OSTool consults Cargo metadata even for a Custom prebuilt ELF. Give it a
-# dependency-free manifest so starting QEMU never resolves the kernel workspace.
-(run / "Cargo.toml").write_text(
-    '[workspace]\n\n[package]\nname = "embodied-guest-loader"\nversion = "0.0.0"\nedition = "2021"\n'
-    '\n[lib]\npath = "loader.rs"\n',
-    encoding="utf-8",
-)
-(run / "loader.rs").touch()
-PY
+prepare_efi() {
+    local efi=$1 sysroot rust_host objcopy
+    if [[ -s "$efi" && ! "$work/starryos.elf" -nt "$efi" ]]; then
+        return
+    fi
+    need rustc
+    sysroot=$(cd "$tgoskits" && rustc --print sysroot)
+    rust_host=$(cd "$tgoskits" && rustc -vV | sed -n 's/^host: //p')
+    objcopy="$sysroot/lib/rustlib/$rust_host/bin/llvm-objcopy"
+    [[ -x "$objcopy" ]] || die 'The TGOSKits Rust toolchain needs llvm-tools-preview.'
+    mkdir -p -- "$(dirname -- "$efi")"
+    "$objcopy" --strip-all -O binary "$work/starryos.elf" "$efi.new"
+    mv -- "$efi.new" "$efi"
 }
 
 start_guest() {
     local mode=$1 port=${EMBODIED_STUDIO_PORT:-3000} cpus runner attempt
-    local rust_toolchain=${RUSTUP_TOOLCHAIN:-}
+    local run="$work/run" disk="$work/seed.img" snapshot=',snapshot=on'
+    local firmware_code=${EMBODIED_OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
+    local firmware_vars=${EMBODIED_OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
+    local LC_ALL=C
     [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) ||
         die 'EMBODIED_STUDIO_PORT must be a valid TCP port.'
     [[ -f "$work/starryos.elf" && -f "$work/seed.img" && -f "$work/smp" ]] ||
         die 'Guest artifacts are missing. Run democtl.sh prepare.'
-    need python3 cargo ostool qemu-system-x86_64 nohup
-    if [[ -z $rust_toolchain ]] && command -v rustup >/dev/null; then
-        rust_toolchain=$(cd "$tgoskits" && rustup show active-toolchain)
-        rust_toolchain=${rust_toolchain%% *}
-    fi
+    ((${#run} + 13 < 108)) || die 'Guest directory is too long for QEMU Unix sockets; set EMBODIED_GUEST_DIR.'
+    [[ -r "$firmware_code" && -r "$firmware_vars" ]] ||
+        die 'Install the host OVMF package or set EMBODIED_OVMF_CODE and EMBODIED_OVMF_VARS.'
+    need python3 qemu-system-x86_64 nohup
     lock_guest
     if control_guest probe || remembered_instance_alive; then
         die 'This project already has a running guest.'
     fi
     read -r cpus <"$work/smp"
     [[ $cpus =~ ^[1-9][0-9]*$ ]] || die 'Prepared CPU count is invalid. Run prepare again.'
-    if [[ $mode == persistent && ! -f "$work/state.img" ]]; then
-        cp --reflink=auto --sparse=always -- "$work/seed.img" "$work/state.img.new"
-        mv -- "$work/state.img.new" "$work/state.img"
-    fi
-    rm -f -- "$work/run/qmp.sock" "$work/run/console.sock" "$work/run/pid" \
-        "$work/run/loader.pid" "$work/run/serial.log"
-    make_qemu_config "$mode" "$port" "$cpus"
-    printf '%s %s\n' "$mode" "$port" >"$work/run/session"
-
-    (
-        cd "$work/run"
-        # OSTool uses llvm-objcopy from the active Rust toolchain, even here
-        # in its standalone work directory outside the kernel repository.
-        if [[ -n $rust_toolchain ]]; then
-            export RUSTUP_TOOLCHAIN="$rust_toolchain"
+    if [[ $mode == persistent ]]; then
+        disk="$work/state.img"
+        snapshot=''
+        if [[ ! -f "$disk" ]]; then
+            cp --reflink=auto --sparse=always -- "$work/seed.img" "$disk.new"
+            mv -- "$disk.new" "$disk"
         fi
-        exec nohup ostool run qemu --config "$work/run/build.toml" --qemu-config "$work/run/qemu.toml"
-    ) </dev/null >"$work/run/loader.log" 2>&1 9>&- &
+    fi
+    prepare_efi "$run/esp/EFI/BOOT/BOOTX64.EFI"
+    cp -- "$firmware_vars" "$run/ovmf-vars.fd"
+    rm -f -- "$run/qmp.sock" "$run/console.sock" "$run/pid" "$run/loader.pid" "$run/serial.log"
+    printf '%s %s\n' "$mode" "$port" >"$run/session"
+
+    # Use firmware packaged for the host QEMU version and a private EFI variable store.
+    local qemu_run=${run//,/,,}
+    nohup qemu-system-x86_64 \
+        -machine q35 -cpu max -m 4G -smp "$cpus" -display none -monitor none -no-reboot \
+        -drive "if=pflash,format=raw,unit=0,readonly=on,file=${firmware_code//,/,,}" \
+        -drive "if=pflash,format=raw,unit=1,file=$qemu_run/ovmf-vars.fd" \
+        -drive "format=raw,file=fat:rw:$qemu_run/esp" \
+        -device nvme,drive=disk0,serial=embodied,max_ioqpairs=64,msix_qsize=65 \
+        -drive "file=${disk//,/,,},if=none,id=disk0,format=raw$snapshot" \
+        -device virtio-net-pci,netdev=net0 \
+        -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:3000" \
+        -pidfile "$run/pid" -qmp "unix:$qemu_run/qmp.sock,server=on,wait=off" \
+        -chardev "socket,id=guestconsole,path=$qemu_run/console.sock,server=on,wait=off,logfile=$qemu_run/serial.log" \
+        -serial chardev:guestconsole </dev/null >"$run/loader.log" 2>&1 9>&- &
     runner=$!
-    printf '%s\n' "$runner" >"$work/run/loader.pid"
+    printf '%s\n' "$runner" >"$run/loader.pid"
     for ((attempt = 0; attempt < 60; attempt++)); do
         if control_guest probe; then
             printf 'StarryOS booting (%s). Studio http://127.0.0.1:%s/\n' "$mode" "$port"
             return
         fi
         if ! kill -0 "$runner" 2>/dev/null; then
-            tail -n 30 "$work/run/loader.log" >&2
+            tail -n 30 "$run/loader.log" >&2
             die 'QEMU launch failed.'
         fi
         sleep 1
     done
-    die "QEMU is still starting. Check $work/run/loader.log."
+    die "QEMU is still starting. Check $run/loader.log."
 }
 
 status_guest() {
@@ -372,7 +354,7 @@ stop_guest() {
             return
         fi
         [[ $force == true ]] || die 'Guest monitor unavailable. Check logs or use stop --force.'
-        pid=$(owned_pid pid pid || owned_pid loader.pid build.toml) || die 'Guest exited during stop.'
+        pid=$(owned_pid pid pid || owned_pid loader.pid pid) || die 'Guest exited during stop.'
         kill -TERM -- "$pid"
     elif [[ -f "$work/run/serial.log" ]] && grep -q 'root@starry:' "$work/run/serial.log"; then
         control_guest console-stop || control_guest powerdown || true

@@ -1,12 +1,10 @@
 # StarryOS Guest 平台运行指南
 
-在 Linux x86_64 构建和运行。宿主使用原版 MuJoCo Runtime，Guest 使用官方 Semantic 0.1.4 发布包及配套 R1 Pro Robot Bundle。首次准备需要 TGOSKits 工具链、QEMU x86_64、OVMF、e2fsprogs、zstd，以及 CPython 3.13 glibc 运行环境。普通用户可用 fuse2fs 与 fusermount3 写入镜像，需能访问 /dev/fuse。未满足这个条件时，准备阶段使用 sudo 挂载 loop 设备。使用现有工具链安装固定版本的启动器。
+在 Linux x86_64 构建和运行。宿主使用原版 MuJoCo Runtime，Guest 使用官方 Semantic 0.1.4 发布包及配套 R1 Pro Robot Bundle。首次准备需要 TGOSKits 工具链、QEMU x86_64、OVMF、e2fsprogs、zstd，以及 CPython 3.13 glibc 运行环境。普通用户可用 fuse2fs 与 fusermount3 写入镜像，需能访问 /dev/fuse。未满足这个条件时，准备阶段使用 sudo 挂载 loop 设备。
 
 x86_64 内核构建需要 PATH 中的 x86_64-linux-musl-gcc 和 libclang。在 Ubuntu 可从 musl-tools 和 libclang-dev 安装。
 
-~~~bash
-cargo install ostool --version 0.32.0 --locked
-~~~
+在 Ubuntu 安装宿主的 qemu-system-x86 和 ovmf 两个包。启动脚本默认使用宿主 OVMF 的 4 MiB 固件；其他发行版可通过 EMBODIED_OVMF_CODE 和 EMBODIED_OVMF_VARS 指定同一固件包中的代码和变量模板。
 
 ## 1. 启动宿主仿真
 
@@ -44,7 +42,7 @@ bash scripts/democtl.sh status
 bash scripts/democtl.sh logs
 ~~~
 
-浏览器打开宿主的 Studio 3000 端口。默认账号为 admin，首次准备生成的口令保存在宿主 build/guest/admin-password，文件权限为 0600。通过远程 VM 运行时，用 SSH 本地转发访问宿主环回端口。日常 start 复用镜像和持久状态。start-test 使用独立写时快照，停止后丢弃测试修改。用 bash scripts/democtl.sh stop 停止 Guest。
+浏览器打开宿主的 Studio 3000 端口。默认账号为 admin，首次准备生成的口令保存在宿主 build/guest/admin-password，文件权限为 0600。通过远程 VM 运行时，用 SSH 本地转发访问宿主环回端口。日常 start 复用内核、镜像和持久状态。start-test 使用独立写时快照，停止后丢弃测试修改。用 bash scripts/democtl.sh stop 停止 Guest。
 
 ## 3. 验收原生抓取
 

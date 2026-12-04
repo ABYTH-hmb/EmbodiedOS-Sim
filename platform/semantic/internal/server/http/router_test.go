@@ -17,13 +17,18 @@ package http
 
 import (
 	"bytes"
+	"compress/gzip"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-chi/chi/v5"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"insightos.cn/semantic-framework/internal/agent/runtime"
 	robotdomain "insightos.cn/semantic-framework/internal/robot"
 	"insightos.cn/semantic-framework/internal/server/auth"
@@ -154,6 +159,75 @@ func TestLogging(t *testing.T) {
 			t.Errorf("访问日志应包含 %q，实际: %s", want, logOut)
 		}
 	}
+}
+
+func TestViewerSceneWriteDeadlineOnlyAppliesToGLB(t *testing.T) {
+	const contentPath = "/instances/demo/viewer-scene/content"
+	const healthPath = "/system/healthz"
+	glb := []byte("glTF\x02\x00\x00\x00\x18\x00\x00\x00\x04\x00\x00\x00JSON{}  ")
+	router := chi.NewRouter()
+	router.Use(Logging(discardLogger()))
+	router.With(viewerSceneWriteDeadline, chimiddleware.Compress(1, "model/gltf-binary")).
+		Get(contentPath, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "model/gltf-binary")
+			_, _ = w.Write(glb)
+		})
+	router.Get(healthPath, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+
+	for _, tc := range []struct {
+		name    string
+		server  *http.Server
+		timeout time.Duration
+	}{
+		{name: "without server context", timeout: 4 * time.Minute},
+		{name: "server default disabled", server: &http.Server{}, timeout: 4 * time.Minute},
+		{name: "shorter server timeout", server: &http.Server{WriteTimeout: 2 * time.Minute}, timeout: 4 * time.Minute},
+		{name: "longer server timeout", server: &http.Server{WriteTimeout: 5 * time.Minute}, timeout: 5 * time.Minute},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, contentPath, nil)
+			request.Header.Set("Accept-Encoding", "gzip")
+			if tc.server != nil {
+				request = request.WithContext(context.WithValue(request.Context(), http.ServerContextKey, tc.server))
+			}
+			modelResponse := &writeDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+			start := time.Now()
+			router.ServeHTTP(modelResponse, request)
+			if modelResponse.deadline.Before(start.Add(tc.timeout)) ||
+				modelResponse.deadline.After(time.Now().Add(tc.timeout)) {
+				t.Fatalf("GLB write deadline did not reach the server writer: %v", modelResponse.deadline)
+			}
+			if modelResponse.Code != http.StatusOK || modelResponse.Header().Get("Content-Encoding") != "gzip" {
+				t.Fatalf("GLB response did not use gzip: status=%d headers=%v", modelResponse.Code, modelResponse.Header())
+			}
+			reader, err := gzip.NewReader(modelResponse.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer reader.Close()
+			if data, err := io.ReadAll(reader); err != nil || !bytes.Equal(data, glb) {
+				t.Fatalf("GLB response is incomplete: got %d bytes, error=%v", len(data), err)
+			}
+		})
+	}
+
+	healthResponse := &writeDeadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	router.ServeHTTP(healthResponse, httptest.NewRequest(http.MethodGet, healthPath, nil))
+	if healthResponse.Code != http.StatusOK || !healthResponse.deadline.IsZero() {
+		t.Fatalf("health check deadline was modified: status=%d deadline=%v", healthResponse.Code, healthResponse.deadline)
+	}
+}
+
+type writeDeadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadline time.Time
+}
+
+func (w *writeDeadlineRecorder) SetWriteDeadline(deadline time.Time) error {
+	w.deadline = deadline
+	return nil
 }
 
 // newTestRouter 装配一个带真实 auth 服务（临时库）的路由。

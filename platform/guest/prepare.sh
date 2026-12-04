@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create a new x86_64 StarryOS overlay from the unmodified upstream release.
+# Create a new x86_64 StarryOS overlay from the pinned upstream release.
 set -euo pipefail
 
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -9,22 +9,23 @@ here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 usage() {
     cat <<'EOF'
 Usage: prepare.sh --archive FILE --python-root DIR --out DIR
-                  [--glibc-root DIR] [--config FILE]
+                  [--glibc-root DIR] [--config FILE] [--ability-framework-bin FILE]
 
-Run on a glibc Linux x86_64 build host with Python 3, GNU tar and zstd.
+Run on a glibc Linux x86_64 build host with Python 3, GNU tar, patch and zstd.
 Go, Git, Node.js and npm build Semantic Server and Studio from pinned sources.
 FILE must be the Semantic release pinned in bundle.lock. DIR for Python must
 contain bin/python3.13 and the complete official standalone CPython prefix.
 The glibc source defaults to / and must have the x86_64 runtime libraries.
+An optional AbilityFramework executable must support the Guest startup timeout.
 The output directory must be new or empty.
 EOF
 }
 
-archive= python_root= out= glibc_root=/ config="$here/config.env.example"
+archive= python_root= out= glibc_root=/ config="$here/config.env.example" ability_framework=
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -h|--help) usage; exit 0 ;;
-        --archive|--python-root|--out|--glibc-root|--config)
+        --archive|--python-root|--out|--glibc-root|--config|--ability-framework-bin)
             if [ "$#" -lt 2 ]; then usage >&2; exit 2; fi
             case "$1" in
                 --archive) archive=$2 ;;
@@ -32,6 +33,7 @@ while [ "$#" -gt 0 ]; do
                 --out) out=$2 ;;
                 --glibc-root) glibc_root=$2 ;;
                 --config) config=$2 ;;
+                --ability-framework-bin) ability_framework=$2 ;;
             esac
             shift 2 ;;
         *) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
@@ -56,7 +58,9 @@ printf '%s  %s\n' "$SEMANTIC_RELEASE_SHA256" "$archive" | sha256sum --check --st
 python3 - "$here" "$archive" "$python_root" "$glibc_root" "$out" "$config" \
     "$SEMANTIC_RELEASE_VERSION" "$SEMANTIC_PLATFORM" "$SEMANTIC_ROBOT_BUNDLE" \
     "$SEMANTIC_MIN_GLIBC" "$SEMANTIC_PYTHON_ABI" \
-    "${EMBODIED_STUDIO_REPO:-$SEMANTIC_WEB_REPOSITORY}" "$SEMANTIC_WEB_REF" "$SEMANTIC_WEB_REVISION" <<'PY'
+    "${EMBODIED_STUDIO_REPO:-$SEMANTIC_WEB_REPOSITORY}" "$SEMANTIC_WEB_REF" "$SEMANTIC_WEB_REVISION" \
+    "$ability_framework" <<'PY'
+import hashlib
 import json
 import os
 import re
@@ -68,7 +72,13 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 here, archive, python_root, glibc_root, output, config = map(Path, sys.argv[1:7])
-version, platform, bundle_name, min_glibc, python_abi, studio_repo, studio_ref, studio_revision = sys.argv[7:]
+version, platform, bundle_name, min_glibc, python_abi, studio_repo, studio_ref, studio_revision, framework_path = sys.argv[7:]
+framework = None
+if framework_path:
+    framework = Path(framework_path).read_bytes()
+    if (framework[:6] != b'\x7fELF\x02\x01' or framework[18:20] != b'\x3e\x00'
+            or b'EMBODIED_AF_STARTUP_TIMEOUT_SECONDS' not in framework):
+        raise SystemExit('AbilityFramework override must be an x86_64 ELF with the Guest startup timeout patch')
 output = output.absolute()
 if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
     raise SystemExit(f'Output must be a new or empty directory: {output}')
@@ -215,6 +225,25 @@ def stage_robot_python(product, temporary):
                    env=env, check=True)
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'copy',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
+    subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', here / 'ability-bootstrap.patch'],
+                   cwd=venv / f'lib/python{python_abi}/site-packages', check=True)
+    if framework is not None:
+        (bundle / 'bin/AbilityFramework').write_bytes(framework)
+        manifest = bundle / 'bundle.yaml'
+        text = manifest.read_text(encoding='utf-8')
+        text, count = re.subn(r'^([ \t]+readinessTimeout:)[ \t]+\S+[ \t]*$', r'\1 12m', text,
+                              flags=re.MULTILINE)
+        if count != 1:
+            raise SystemExit('Pinned Bundle must contain one readinessTimeout')
+        manifest.write_text(text, encoding='utf-8')
+        template = bundle / 'templates/ability-framework.yaml.tmpl'
+        text = template.read_text(encoding='utf-8')
+        text, count = re.subn(r'^([ \t]+update_interval:)[ \t]+1[ \t]*$', r'\1 10', text,
+                              flags=re.MULTILINE)
+        if count != 1:
+            raise SystemExit('Pinned AbilityFramework template must contain one one-second update_interval')
+        template.write_text(text, encoding='utf-8')
+        print(f'AbilityFramework override SHA-256 {hashlib.sha256(framework).hexdigest()}', flush=True)
     models = product / 'assets/mujoco/robot'
     subprocess.run([venv / 'bin/python', '-I', '-c', """
 import sys
@@ -274,6 +303,9 @@ with tempfile.TemporaryDirectory(prefix='.embodied-guest-', dir=output.parent) a
     config_text = config.read_text(encoding='utf-8-sig')
     if re.search(r'^\s*(?:export\s+)?SEMANTIC_ADMIN_PASSWORD\s*=', config_text, re.MULTILINE):
         raise SystemExit('Configure an admin password file path in config.env instead of a password value')
+    if framework is not None:
+        config_text = ('EMBODIED_AF_STARTUP_TIMEOUT_SECONDS=540\nGLOG_minloglevel=1\n'
+                       'PYTHONDONTWRITEBYTECODE=1\n' + config_text)
     (guest_config / 'config.env').write_text(config_text, encoding='utf-8')
     (product / 'init.sh').write_text((here / 'init.sh').read_text(encoding='utf-8'), encoding='utf-8')
     (product / 'init.sh').chmod(0o755)

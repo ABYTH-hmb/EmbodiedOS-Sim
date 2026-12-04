@@ -411,7 +411,7 @@ def main():
     parser.add_argument("--runtime-installation", default="linux-native-mujoco", help="expected Guest remote runtime registration")
     parser.add_argument("--require-skill", action="append", help="stage 3 exact registry skill name, repeatable; defaults to the two depalletizing skills")
     parser.add_argument("--timeout", type=float, default=35, help="HTTP and pose socket timeout in seconds")
-    parser.add_argument("--glb-timeout", type=float, default=120, help="GLB socket timeout in seconds")
+    parser.add_argument("--glb-timeout", type=float, default=270, help="GLB socket timeout in seconds")
     parser.add_argument("--robot-id", default="r1_pro_tote_gripper-1", help="stage 7 scene Robot ID")
     parser.add_argument("--require-role", action="append", help="stage 7 required selected Ability role, repeatable; defaults to the seven R1 Pro roles")
     parser.add_argument("--heartbeat-max-age", type=float, default=15, help="stage 7 maximum acceptable Pilot heartbeat age in seconds")

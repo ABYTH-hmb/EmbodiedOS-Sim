@@ -1,0 +1,97 @@
+diff --git a/include/util/ability_startup_wait.hpp b/include/util/ability_startup_wait.hpp
+new file mode 100644
+index 0000000..4fb09cb
+--- /dev/null
++++ b/include/util/ability_startup_wait.hpp
+@@ -0,0 +1,28 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <charconv>
++#include <chrono>
++#include <cstdlib>
++#include <string_view>
++
++namespace embodied {
++
++// Keep the upstream wait when the integration does not request a valid extension.
++inline std::chrono::seconds ability_startup_wait(std::chrono::seconds upstream_wait) {
++    const char* setting = std::getenv("EMBODIED_AF_STARTUP_TIMEOUT_SECONDS");
++    if (setting == nullptr) {
++        return upstream_wait;
++    }
++    const std::string_view text(setting);
++    const char* end = text.data() + text.size();
++    int seconds = 0;
++    const auto parsed = std::from_chars(text.data(), end, seconds);
++    if (parsed.ec != std::errc{} || parsed.ptr != end || seconds < 1 || seconds > 600) {
++        return upstream_wait;
++    }
++    const std::chrono::seconds requested(seconds);
++    return requested > upstream_wait ? requested : upstream_wait;
++}
++
++} // namespace embodied
+diff --git a/src/lifecyclemgr/lifecycle_mgr.cpp b/src/lifecyclemgr/lifecycle_mgr.cpp
+index 74f1ac9..34a7aea 100644
+--- a/src/lifecyclemgr/lifecycle_mgr.cpp
++++ b/src/lifecyclemgr/lifecycle_mgr.cpp
+@@ -25,6 +25,7 @@
+ #include "subprocessmgr/process_exit_callback.hpp"
+ #include "taskmgr/common_tasks.hpp"
+ #include "util/global_vars.hpp"
++#include "util/ability_startup_wait.hpp"
+ #include <glog/logging.h>
+ #include <httplib.h>
+ #include <iomanip>
+@@ -139,7 +140,7 @@ TaskPtr LifecycleManager::task_wait_for_heartbeat(const uuids::uuid& instance_id
+     return tasks::wait_once(
+         "wait-task-state",
+         [instance_id, this]() -> bool { return heartbeats.contains(instance_id); },
+-        15s,
++        embodied::ability_startup_wait(15s),
+         make_wait_timeout_callback(instance_id)
+     );
+ }
+diff --git a/src/resourcemgr/resource_mgr.cpp b/src/resourcemgr/resource_mgr.cpp
+index 36d72eb..8f15f03 100644
+--- a/src/resourcemgr/resource_mgr.cpp
++++ b/src/resourcemgr/resource_mgr.cpp
+@@ -25,6 +25,7 @@
+ #include "util/cpptrace_debug.hpp"
+ #include "util/expected.hpp"
+ #include "util/global_vars.hpp"
++#include "util/ability_startup_wait.hpp"
+ #include "util/parse_addr.hpp"
+ #include "util/scope.hpp"
+ #include "util/yaml_to_json.hpp"
+@@ -2413,7 +2414,7 @@ void ResourceManager::auto_start_ability() {
+         auto task_2 = tasks::wait_once(
+             "wait-heartbeat",
+             [instance_id]() { return is_ability_running(instance_id); },
+-            std::chrono::seconds(15),
++            embodied::ability_startup_wait(std::chrono::seconds(15)),
+             [instance_id]() {
+                 std::ostringstream oss;
+                 oss << "wait instance heartbeat " << to_string(instance_id) << " timeout ";
+diff --git a/src/resourcemgr/resource_mgr_http_apis.cpp b/src/resourcemgr/resource_mgr_http_apis.cpp
+index b9d0c9f..7ee96f3 100644
+--- a/src/resourcemgr/resource_mgr_http_apis.cpp
++++ b/src/resourcemgr/resource_mgr_http_apis.cpp
+@@ -20,6 +20,7 @@
+ #include "messagebus/message_client.hpp"
+ #include "resourcemgr/ability_manifest.hpp"
+ #include "resourcemgr/resource_mgr.hpp"
++#include "util/ability_startup_wait.hpp"
+ #include "resourcemgr/service_cr.hpp"
+ #include "taskmgr/common_tasks.hpp"
+ #include "util/make_uuid.hpp"
+@@ -137,7 +138,7 @@ std::vector<TaskPtr> prepare_task_start_ability(
+             if (!info) { return false; }
+             return info->state == "Standby" || info->state == "Running";
+         },
+-        std::chrono::seconds(30),
++        embodied::ability_startup_wait(std::chrono::seconds(30)),
+         [inst_id_ptr]() {
+             return std::string{"wait instance "} + inst_id_ptr->str + " reach Standby timeout";
+         }

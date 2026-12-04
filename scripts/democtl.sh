@@ -12,7 +12,7 @@ usage() {
 Usage: bash scripts/democtl.sh COMMAND
 
   prepare --archive FILE --python-root DIR --config FILE [--glibc-root DIR]
-          [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE]
+          [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE] [--ability-framework-bin FILE]
       Stage the original Semantic platform and build the x86_64 StarryOS kernel.
   start       Boot the prepared guest with its persistent data disk.
   start-test  Boot a clean, disposable snapshot of the prepared guest.
@@ -104,7 +104,7 @@ remembered_instance_alive() {
 
 prepare_guest() (
     local config_file='' archive='' python_root='' glibc_root='' base_rootfs=''
-    local cpus=2 disk_size=8G stage mount_backend=loop kernel_path rootfs_log fsck_exit
+    local cpus=2 disk_size=8G ability_framework= stage mount_backend=loop kernel_path rootfs_log fsck_exit
     local overlay_metadata_exclusions=ownership
     local -a as_root=() prepare_args
     while (($#)); do
@@ -117,6 +117,7 @@ prepare_guest() (
             --base-rootfs) base_rootfs=$2 ;;
             --smp) cpus=$2 ;;
             --disk-size) disk_size=$2 ;;
+            --ability-framework-bin) ability_framework=$2 ;;
             *) die "Unknown prepare option: $1" ;;
         esac
         shift 2
@@ -126,7 +127,7 @@ prepare_guest() (
     [[ $cpus =~ ^[1-9][0-9]*$ ]] || die '--smp must be a positive integer.'
     [[ $disk_size =~ ^[1-9][0-9]*[MG]$ ]] || die '--disk-size must look like 8G or 4096M.'
     [[ -x "$guest/prepare.sh" || -f "$guest/prepare.sh" ]] || die 'Guest staging script is missing.'
-    need cargo go git node npm python3 resize2fs e2fsck mountpoint x86_64-linux-musl-gcc
+    need cargo go git node npm patch python3 resize2fs e2fsck mountpoint x86_64-linux-musl-gcc
     lock_guest
     if control_guest probe || remembered_instance_alive; then
         die 'Stop the current guest before preparing a new image.'
@@ -176,6 +177,9 @@ prepare_guest() (
                   --out "$stage/rootfs")
     if [[ -n "$glibc_root" ]]; then
         prepare_args+=(--glibc-root "$glibc_root")
+    fi
+    if [[ -n "$ability_framework" ]]; then
+        prepare_args+=(--ability-framework-bin "$ability_framework")
     fi
     bash "$guest/prepare.sh" "${prepare_args[@]}"
     [[ ! -L "$work/admin-password" ]] || die 'The host admin-password file must not be a symlink.'

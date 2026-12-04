@@ -34,6 +34,7 @@ export PATH="$product/bin:$product/python/bin:$PATH"
 export LD_LIBRARY_PATH="$product/glibc"
 export SSL_CERT_FILE="$product/ca-certificates.crt"
 export SEMANTIC_SERVER_WRITE_TIMEOUT
+export EMBODIED_AF_STARTUP_TIMEOUT_SECONDS GLOG_minloglevel PYTHONDONTWRITEBYTECODE
 export TMPDIR="$SEMANTIC_DATA_DIR/tmp"
 export UV_OFFLINE=1 UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never PYTHONNOUSERSITE=1
 unset PYTHONHOME PYTHONPATH

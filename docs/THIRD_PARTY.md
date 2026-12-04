@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | TGOSKits 与 StarryOS | [TGOSKits 冻结版本](https://github.com/rcore-os/tgoskits/tree/3686ff71f00072fdf13edc3785c06a790899d47b) | 在 `source/tgoskits` 纳入上游源码，保留上游版权和许可文件 |
 | Semantic Framework | [上游源码](https://github.com/insightos-community/Semantic-Framework) | 使用平台、Robot Agent、Pilot 和动作接口，项目仓库维护接入补丁 |
+| AbilityFramework 和 R1 Pro Ability | [固定框架源码](https://github.com/insightos-community/AbilityFramework/tree/d2dfd22410437f7fdbf72f247847e8fcab420ed9) · [语义平台发布包](https://github.com/insightos-community/quick-start/releases/tag/v0.1.4) | 镜像准备时调整官方 R1 Pro worker 的模块加载顺序。软件仿真可配入带启动等待补丁的静态 AbilityFramework。 |
 | MuJoCo | [官方仓库](https://github.com/google-deepmind/mujoco) | 仿真物理与反馈，经 Semantic 的运行时接入 |
 | QEMU | [QEMU](https://www.qemu.org/) | 在 Ubuntu 上启动 RISC-V StarryOS 客户机 |
 

@@ -181,8 +181,9 @@ def stage_release(product, temporary):
 
 
 def stage_semantic_apps(product, temporary):
-    env = dict(os.environ, CGO_ENABLED='0', GOOS='linux', GOARCH='amd64')
-    subprocess.run(['go', 'build', '-trimpath', '-buildvcs=false', '-o',
+    env = dict(os.environ, CGO_ENABLED='1', CC='x86_64-linux-musl-gcc', GOOS='linux', GOARCH='amd64')
+    subprocess.run(['go', 'build', '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
+                    '-ldflags=-linkmode=external -extldflags=-static', '-o',
                     product / 'bin/semantic-server', './cmd/semantic-server'],
                    cwd=here.parent / 'semantic', env=env, check=True)
 

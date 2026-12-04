@@ -214,7 +214,7 @@ def stage_robot_python(product, temporary):
     subprocess.run([uv, 'venv', '--relocatable', '--python', python / python_path, venv],
                    env=env, check=True)
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'copy',
-                    '--compile-bytecode', '--no-index', '--no-deps', *wheels], env=env, check=True)
+                    '--no-index', '--no-deps', *wheels], env=env, check=True)
     models = product / 'assets/mujoco/robot'
     subprocess.run([venv / 'bin/python', '-I', '-c', """
 import sys

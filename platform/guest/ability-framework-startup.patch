@@ -95,3 +95,79 @@ index b9d0c9f..7ee96f3 100644
          [inst_id_ptr]() {
              return std::string{"wait instance "} + inst_id_ptr->str + " reach Standby timeout";
          }
+diff --git a/src/messagebus/messagebus.cpp b/src/messagebus/messagebus.cpp
+index 8c68a58..4872f59 100644
+--- a/src/messagebus/messagebus.cpp
++++ b/src/messagebus/messagebus.cpp
+@@ -34,6 +34,20 @@ std::vector<std::shared_ptr<Module>> ModuleStack;
+
+ // uv thread queue 有时候会遇到段错误,换用一个简单点的线程池
+ ThreadPool BusThreadPool(2);
++thread_local bool IsBusWorker = false;
++
++// Lifecycle startup performs these synchronous leaf queries while a bus worker
++// owns the LifecycleMgr handler lock. A queued ControllerMgr query can occupy
++// the other worker waiting for that lock.
++bool is_lifecycle_leaf(const Message& message) {
++    const auto& router = message.router;
++    if (router.source != "LifecycleMgr") { return false; }
++    if (router.destination == "ResourceMgr") {
++        return router.operation == "find_ability_instance/id"
++            || router.operation == "find_ability_storage_info/id";
++    }
++    return router.destination == "TaskMgr" && router.operation == "add_task/raw";
++}
+
+ } // namespace
+
+@@ -67,19 +81,24 @@ expected<Message, std::string> send_sync(Message message, Duration timeout) {
+         LOG(ERROR) << "message destination is empty";
+         return unexpected{"need destination"};
+     }
+-    std::shared_lock _lk(BusPrivateMtx);
+-    auto it = ModuleMap.find(destination);
+-    if (it == ModuleMap.end()) {
+-        LOG(ERROR) << "no such module: " << destination;
+-        return unexpected{"no such module: " + destination};
++    std::shared_ptr<Module> target_module;
++    {
++        std::shared_lock _lk(BusPrivateMtx);
++        auto it = ModuleMap.find(destination);
++        if (it == ModuleMap.end()) {
++            LOG(ERROR) << "no such module: " << destination;
++            return unexpected{"no such module: " + destination};
++        }
++        target_module = it->second;
+     }
+
++    const bool dispatch_inline = IsBusWorker && is_lifecycle_leaf(message);
+     using Result = expected<Message, std::string>;
+     std::promise<Result> prom;
+     auto fut = prom.get_future();
+-    BusThreadPool.enqueue([message = std::move(message),
+-                           target_module = it->second,
+-                           prom_inner = std::move(prom)]() mutable {
++    auto dispatch = [message = std::move(message),
++                     target_module = std::move(target_module),
++                     prom_inner = std::move(prom)]() mutable {
+         message.router.on_response
+             = [&prom_inner](Message msg) mutable { prom_inner.set_value(Result{std::move(msg)}); };
+         try {
+@@ -94,7 +113,16 @@ expected<Message, std::string> send_sync(Message message, Duration timeout) {
+         catch (std::exception& e) {
+             prom_inner.set_value(Result(unexpected{e.what()}));
+         }
+-    });
++    };
++    if (dispatch_inline) {
++        dispatch();
++    }
++    else {
++        BusThreadPool.enqueue([dispatch = std::move(dispatch)]() mutable {
++            IsBusWorker = true;
++            dispatch();
++        });
++    }
+     auto wait_state = fut.wait_for(timeout);
+     if (wait_state == std::future_status::ready) { return fut.get(); }
+     else { return unexpected{"timeout"}; }

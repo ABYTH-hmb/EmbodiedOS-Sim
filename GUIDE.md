@@ -50,7 +50,7 @@ bash scripts/democtl.sh logs
 
 ### VM101 软件仿真下的 Ability 启动试验
 
-VM101 在无 KVM 的模式下运行 Guest。若官方 AbilityFramework 因 worker 初始化时间超限，可使用固定源码构建带延长启动等待的候选二进制。在 Linux 环境获取源码并应用补丁，然后在 x86_64 Alpine 构建环境执行上游 `ci/build-musl.sh`。该脚本需要 xmake 3.0.8 或更新版本，以及 C++20 编译器、CMake、Ninja、pkg-config、Perl、Python 3 和静态系统库。
+VM101 在无 KVM 的模式下运行 Guest。可从固定源码构建静态 AbilityFramework，应用启动等待和消息总线修复。旧的启动等待候选需要重新构建才能应用消息总线修复。在 Linux 环境获取源码并应用补丁，然后在 x86_64 Alpine 构建环境执行上游 `ci/build-musl.sh`。该脚本需要 xmake 3.0.8 或更新版本，以及 C++20 编译器、CMake、Ninja、pkg-config、Perl、Python 3 和静态系统库。
 
 ```bash
 patch_file=$(realpath platform/guest/ability-framework-startup.patch)

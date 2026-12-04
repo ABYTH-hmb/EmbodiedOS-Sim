@@ -89,12 +89,14 @@ fn now_ns() -> u64 {
     ax_hal::time::monotonic_time().as_nanos() as u64
 }
 
-/// 计账层报告一个 job 结束的实际执行量（ns）与该线程画像的 HI 预算（ns）。
+/// 计账层报告一个 job 结束的墙钟窗口（ns）、该线程画像的 HI 预算（ns），
+/// 以及计账层按双条件（墙钟超预算 且 CPU 时间到预算 80%）给出的过载判定。
 ///
-/// 超预算：任何模式都回 HI，重置恢复窗口并刷新三元时延的输入。
+/// `over == true`：任何模式都回 HI，重置恢复窗口并刷新三元时延的输入。
 /// 未超：HI 下满窗进 RECOVERING，RECOVERING 下满窗回 LO（分级提档）。
-pub fn report_job_end(actual_ns: u64, budget_hi_ns: u64, tid: u64) {
-    let exceeded = actual_ns > budget_hi_ns;
+pub fn report_job_end(actual_ns: u64, budget_hi_ns: u64, over: bool, tid: u64) {
+    // 过载与否由计账层判定（双条件），本函数只负责状态迁移与时延记账。
+    let exceeded = over;
     if exceeded {
         // 检测滞后 = 预算被突破到作业边界被发现的时间。
         let detect = actual_ns.saturating_sub(budget_hi_ns);

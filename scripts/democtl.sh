@@ -1,186 +1,385 @@
 #!/usr/bin/env bash
-# Manage one persistent Semantic <-> StarryOS demo bridge instance.
 set -euo pipefail
+umask 077
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-RUN_DIR="$ROOT/build/run"
-STATE="$RUN_DIR/starry-control.json"
-COMMAND="${1:-status}"
+repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+tgoskits="$repo/source/tgoskits"
+guest="$repo/platform/guest"
+work=${EMBODIED_GUEST_DIR:-"$repo/build/guest"}
 
-if [ -f "$HOME/.cargo/env" ]; then
-  # shellcheck disable=SC1091
-  source "$HOME/.cargo/env"
-fi
-export PATH="$HOME/toolchains/riscv64-linux-musl-cross/bin:/usr/bin:$PATH"
+usage() {
+    cat <<'EOF'
+Usage: bash scripts/democtl.sh COMMAND
 
-state_value() {
-  python3 - "$STATE" "$1" <<'PY'
+  prepare --archive FILE --python-root DIR --config FILE [--glibc-root DIR]
+          [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE]
+      Stage the original Semantic platform and build the x86_64 StarryOS kernel.
+  start       Boot the prepared guest with its persistent data disk.
+  start-test  Boot a clean, disposable snapshot of the prepared guest.
+  status      Show the active guest and check the Studio health endpoint.
+  logs [--follow]
+      Read the guest serial log.
+  stop [--force]
+      Power off this guest. Use --force to exit QEMU after a shutdown timeout.
+
+EMBODIED_GUEST_DIR can select an absolute build directory.
+EMBODIED_STUDIO_PORT selects the host loopback port (default 3000).
+During prepare, FEATURES can enable optional StarryOS kernel features.
+EOF
+}
+
+die() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+need() {
+    local command
+    for command in "$@"; do
+        command -v "$command" >/dev/null || die "Missing host tool: $command"
+    done
+}
+
+lock_guest() {
+    [[ $(uname -s) == Linux ]] || die 'Run this command on the Linux QEMU host.'
+    need flock
+    mkdir -p -- "$work/run"
+    exec 9>"$work/run/lock"
+    flock -n 9 || die 'Another democtl command is changing the guest.'
+}
+
+control_guest() {
+    python3 - "$work/run" "$1" <<'PY'
 import json
+import socket
 import sys
 from pathlib import Path
 
-path = Path(sys.argv[1])
-if not path.exists():
-    raise SystemExit(1)
-value = json.loads(path.read_text()).get(sys.argv[2])
-if value is None:
-    raise SystemExit(1)
-print(value)
+run = Path(sys.argv[1])
+action = sys.argv[2]
+try:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+        conn.settimeout(1)
+        if action == "console-stop":
+            conn.connect(str(run / "console.sock"))
+            conn.sendall(b"\nsync; poweroff\n")
+            sys.exit(0)
+        conn.connect(str(run / "qmp.sock"))
+        commands = {"probe": "query-status", "powerdown": "system_powerdown", "quit": "quit"}
+        with conn.makefile("rwb") as stream:
+            if "QMP" not in json.loads(stream.readline()):
+                sys.exit(1)
+            for request_id, command in enumerate(("qmp_capabilities", commands[action])):
+                request = {"execute": command, "id": request_id}
+                stream.write(json.dumps(request).encode() + b"\n")
+                stream.flush()
+                for line in stream:
+                    reply = json.loads(line)
+                    if reply.get("id") == request_id:
+                        if "return" not in reply:
+                            sys.exit(1)
+                        break
+                else:
+                    # QEMU can close its monitor as soon as it handles quit.
+                    sys.exit(0 if command == "quit" else 1)
+except (OSError, ValueError):
+    sys.exit(1)
 PY
 }
 
-status() {
-  local bridge_pid="" guest_pid="" state="stopped" backend="starry" guest_link="disconnected"
-  if [ -f "$STATE" ]; then
-    state="$(state_value status 2>/dev/null || echo invalid)"
-    bridge_pid="$(state_value bridge_pid 2>/dev/null || true)"
-    guest_pid="$(state_value guest_pid 2>/dev/null || true)"
-    backend="$(state_value decision_backend 2>/dev/null || echo starry)"
-  fi
+owned_pid() {
+    local pid_file=$1 owned_argument=$2 runtime_pid
+    [[ -r "$work/run/$pid_file" ]] || return 1
+    read -r runtime_pid <"$work/run/$pid_file" || return 1
+    [[ $runtime_pid =~ ^[1-9][0-9]*$ && -r "/proc/$runtime_pid/cmdline" ]] || return 1
+    # Check the exact launch argument as well as the PID to handle reuse.
+    grep -Fzxq -- "$work/run/$owned_argument" "/proc/$runtime_pid/cmdline" || return 1
+    printf '%s\n' "$runtime_pid"
+}
 
-  if ss -nt state established "sport = :18463" | grep -q ':18463'; then
-    guest_link="connected"
-  elif [ "$backend" = linux ]; then
-    guest_link="not-required"
-  fi
-  if [ "$state" = ready ] && [ "$backend" = starry ] && [ "$guest_link" != connected ]; then
-    state="degraded"
-  fi
+remembered_instance_alive() {
+    owned_pid pid pid >/dev/null || owned_pid loader.pid build.toml >/dev/null
+}
 
-  printf 'bridge_state=%s\n' "$state"
-  printf 'decision_backend=%s\n' "$backend"
-  printf 'guest_link=%s\n' "$guest_link"
-  if [ -n "$bridge_pid" ] && kill -0 "$bridge_pid" 2>/dev/null; then
-    printf 'bridge_pid=%s live=yes\n' "$bridge_pid"
-  else
-    printf 'bridge_pid=%s live=no\n' "${bridge_pid:-none}"
-  fi
-  if [ -n "$guest_pid" ] && kill -0 "$guest_pid" 2>/dev/null; then
-    printf 'guest_pid=%s live=yes\n' "$guest_pid"
-  else
-    printf 'guest_pid=%s live=no\n' "${guest_pid:-none}"
-  fi
+prepare_guest() (
+    local config_file='' archive='' python_root='' glibc_root='' base_rootfs=''
+    local cpus=2 disk_size=8G stage kernel_path rootfs_log fsck_exit
+    local -a as_root=() prepare_args
+    while (($#)); do
+        [[ $# -ge 2 ]] || die "Missing value for $1"
+        case "$1" in
+            --archive) archive=$2 ;;
+            --python-root) python_root=$2 ;;
+            --config) config_file=$2 ;;
+            --glibc-root) glibc_root=$2 ;;
+            --base-rootfs) base_rootfs=$2 ;;
+            --smp) cpus=$2 ;;
+            --disk-size) disk_size=$2 ;;
+            *) die "Unknown prepare option: $1" ;;
+        esac
+        shift 2
+    done
+    [[ -f "$archive" && -d "$python_root" && -f "$config_file" ]] ||
+        die 'prepare requires --archive FILE, --python-root DIR and --config FILE.'
+    [[ $cpus =~ ^[1-9][0-9]*$ ]] || die '--smp must be a positive integer.'
+    [[ $disk_size =~ ^[1-9][0-9]*[MG]$ ]] || die '--disk-size must look like 8G or 4096M.'
+    [[ -x "$guest/prepare.sh" || -f "$guest/prepare.sh" ]] || die 'Guest staging script is missing.'
+    need cargo python3 resize2fs e2fsck mount mountpoint umount
+    lock_guest
+    if control_guest probe || remembered_instance_alive; then
+        die 'Stop the current guest before preparing a new image.'
+    fi
+    if ((EUID != 0)); then
+        need sudo
+        sudo -v
+        as_root=(sudo --)
+    fi
 
-  if curl -fsS --max-time 3 http://127.0.0.1:3000/ >/dev/null 2>&1; then
-    echo 'semantic_web=ready'
-  else
-    echo 'semantic_web=down'
-  fi
-  for port in 18463 18464 18467; do
-    if ss -lnt "sport = :$port" | grep -q LISTEN; then
-      printf 'port_%s=listening\n' "$port"
+    stage=$(mktemp -d "$work/.prepare.XXXXXXXX")
+    # This directory is created under work by mktemp and is never user input.
+    cleanup_staging() {
+        if mountpoint -q -- "$stage/mount"; then
+            if ! "${as_root[@]}" umount "$stage/mount"; then
+                printf 'Unmount %s before removing the temporary directory.\n' "$stage/mount" >&2
+                return
+            fi
+        fi
+        rm -rf -- "$stage"
+    }
+    trap cleanup_staging EXIT
+    prepare_args=(--archive "$archive" --python-root "$python_root" --config "$config_file"
+                  --out "$stage/rootfs")
+    if [[ -n "$glibc_root" ]]; then
+        prepare_args+=(--glibc-root "$glibc_root")
+    fi
+    bash "$guest/prepare.sh" "${prepare_args[@]}"
+    [[ ! -L "$work/admin-password" ]] || die 'The host admin-password file must not be a symlink.'
+    if [[ ! -s "$work/admin-password" ]]; then
+        python3 -c 'import secrets; print(secrets.token_urlsafe(24))' >"$stage/admin-password"
+        mv -- "$stage/admin-password" "$work/admin-password"
+    fi
+    chmod 600 "$work/admin-password"
+    install -m 600 -- "$work/admin-password" "$stage/rootfs/etc/embodied-platform/admin-password"
+    cat >"$stage/rootfs/test_runner.sh" <<'EOF'
+#!/bin/sh
+exec /opt/embodied-platform/init.sh
+EOF
+    chmod 755 "$stage/rootfs/test_runner.sh"
+    mkdir -- "$stage/mount"
+
+    if [[ -z "$base_rootfs" ]]; then
+        rootfs_log="$stage/rootfs.log"
+        (cd "$tgoskits" && cargo xtask starry rootfs --arch x86_64) | tee "$rootfs_log"
+        base_rootfs=$(sed -n 's/^rootfs ready at //p' "$rootfs_log" | tail -1)
+    fi
+    [[ -f "$base_rootfs" ]] || die "StarryOS rootfs was not found: $base_rootfs"
+
+    (cd "$tgoskits" && cargo xtask starry build --preset qemu-x86_64 --smp "$cpus") | tee "$stage/build.log"
+    kernel_path=$(sed -n 's/^\[axbuild\] starry artifact elf=//p' "$stage/build.log" | tail -1)
+    [[ -f "$kernel_path" ]] || die "StarryOS ELF was not found: $kernel_path"
+    cp -- "$kernel_path" "$stage/starryos.elf"
+
+    stage_image() {
+        local source_image=$1 output_image=$2
+        cp --reflink=auto --sparse=always -- "$source_image" "$output_image"
+        # truncate's '>' prefix grows sparse files without shrinking them.
+        truncate --size=">$disk_size" -- "$output_image"
+        fsck_exit=0
+        e2fsck -fp "$output_image" || fsck_exit=$?
+        ((fsck_exit <= 2)) || die "File system check failed for $output_image"
+        resize2fs "$output_image"
+        "${as_root[@]}" mount -o loop -- "$output_image" "$stage/mount"
+        [[ -f "$stage/mount/etc/init.d/starry-autorun" ]] ||
+            die 'This rootfs must contain the upstream StarryOS auto-run service.'
+        "${as_root[@]}" cp -a --no-preserve=ownership -- "$stage/rootfs/." "$stage/mount/"
+        "${as_root[@]}" umount -- "$stage/mount"
+    }
+
+    stage_image "$base_rootfs" "$stage/seed.img"
+    if [[ -f "$work/state.img" ]]; then
+        stage_image "$work/state.img" "$stage/state.img"
+        mv -- "$stage/state.img" "$work/state.img"
+    fi
+    mv -- "$stage/seed.img" "$stage/starryos.elf" "$work/"
+    printf '%s\n' "$cpus" >"$work/smp"
+    cleanup_staging
+    trap - EXIT
+    printf 'Prepared StarryOS guest in %s\n' "$work"
+    printf 'Prepared Studio admin password file: %s/admin-password\n' "$work"
+)
+
+make_qemu_config() {
+    python3 - "$guest/host-qemu-x86_64.toml" "$work" "$1" "$2" "$3" <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+
+template, root, mode, port, cpus = sys.argv[1:]
+work = Path(root)
+run = work / "run"
+if len(os.fsencode(run / "console.sock")) >= 108:
+    sys.exit("Guest directory is too long for QEMU Unix sockets; set EMBODIED_GUEST_DIR.")
+disk = work / ("state.img" if mode == "persistent" else "seed.img")
+snapshot = "" if mode == "persistent" else ",snapshot=on"
+escape = lambda path: str(path).replace(",", ",,")
+values = {
+    "CPUS": cpus,
+    "DISK": f"file={escape(disk)},if=none,id=disk0,format=raw{snapshot}",
+    "NETWORK": f"user,id=net0,hostfwd=tcp:127.0.0.1:{port}-:3000",
+    "PIDFILE": str(run / "pid"),
+    "QMP": f"unix:{escape(run / 'qmp.sock')},server=on,wait=off",
+    "SERIAL": f"socket,id=guestconsole,path={escape(run / 'console.sock')},server=on,wait=off,"
+              f"logfile={escape(run / 'serial.log')}",
+}
+config = Path(template).read_text(encoding="utf-8")
+for name, value in values.items():
+    config = config.replace(f'"@{name}@"', json.dumps(value, ensure_ascii=False))
+(run / "qemu.toml").write_text(config, encoding="utf-8")
+
+kernel = json.dumps(str(work / "starryos.elf"), ensure_ascii=False)
+(run / "build.toml").write_text(
+    f'[system]\nsystem = "Custom"\n\n[system.Custom]\nbuild_cmd = "true"\nelf_path = {kernel}\n',
+    encoding="utf-8",
+)
+# OSTool consults Cargo metadata even for a Custom prebuilt ELF. Give it a
+# dependency-free manifest so starting QEMU never resolves the kernel workspace.
+(run / "Cargo.toml").write_text(
+    '[workspace]\n\n[package]\nname = "embodied-guest-loader"\nversion = "0.0.0"\nedition = "2021"\n'
+    '\n[lib]\npath = "loader.rs"\n',
+    encoding="utf-8",
+)
+(run / "loader.rs").touch()
+PY
+}
+
+start_guest() {
+    local mode=$1 port=${EMBODIED_STUDIO_PORT:-3000} cpus runner attempt
+    [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) ||
+        die 'EMBODIED_STUDIO_PORT must be a valid TCP port.'
+    [[ -f "$work/starryos.elf" && -f "$work/seed.img" && -f "$work/smp" ]] ||
+        die 'Guest artifacts are missing. Run democtl.sh prepare.'
+    need python3 cargo ostool qemu-system-x86_64 nohup
+    lock_guest
+    if control_guest probe || remembered_instance_alive; then
+        die 'This project already has a running guest.'
+    fi
+    read -r cpus <"$work/smp"
+    [[ $cpus =~ ^[1-9][0-9]*$ ]] || die 'Prepared CPU count is invalid. Run prepare again.'
+    if [[ $mode == persistent && ! -f "$work/state.img" ]]; then
+        cp --reflink=auto --sparse=always -- "$work/seed.img" "$work/state.img.new"
+        mv -- "$work/state.img.new" "$work/state.img"
+    fi
+    rm -f -- "$work/run/qmp.sock" "$work/run/console.sock" "$work/run/pid" \
+        "$work/run/loader.pid" "$work/run/serial.log"
+    make_qemu_config "$mode" "$port" "$cpus"
+    printf '%s %s\n' "$mode" "$port" >"$work/run/session"
+
+    (
+        cd "$work/run"
+        exec nohup ostool run qemu --config "$work/run/build.toml" --qemu-config "$work/run/qemu.toml"
+    ) </dev/null >"$work/run/loader.log" 2>&1 9>&- &
+    runner=$!
+    printf '%s\n' "$runner" >"$work/run/loader.pid"
+    for ((attempt = 0; attempt < 60; attempt++)); do
+        if control_guest probe; then
+            printf 'StarryOS booting (%s). Studio http://127.0.0.1:%s/\n' "$mode" "$port"
+            return
+        fi
+        if ! kill -0 "$runner" 2>/dev/null; then
+            tail -n 30 "$work/run/loader.log" >&2
+            die 'QEMU launch failed.'
+        fi
+        sleep 1
+    done
+    die "QEMU is still starting. Check $work/run/loader.log."
+}
+
+status_guest() {
+    local mode port
+    if [[ -S "$work/run/qmp.sock" ]]; then
+        need python3
+    fi
+    if [[ ! -S "$work/run/qmp.sock" ]] || ! control_guest probe; then
+        if remembered_instance_alive; then
+            printf 'Guest monitor is unavailable. Check %s/run/loader.log\n' "$work"
+            return 1
+        else
+            printf 'Guest stopped.\n'
+            return
+        fi
+    fi
+    need curl
+    read -r mode port <"$work/run/session"
+    if curl -fsS --max-time 2 "http://127.0.0.1:$port/api/v1/system/healthz" >/dev/null 2>&1; then
+        printf 'Guest running (%s). Studio http://127.0.0.1:%s/\n' "$mode" "$port"
+        printf 'Prepared Studio admin password file: %s/admin-password\n' "$work"
     else
-      printf 'port_%s=closed\n' "$port"
+        printf 'Guest running (%s). Studio is not ready. Check the guest serial log.\n' "$mode"
     fi
-  done
 }
 
-start() {
-  local mode="${1:-prepared}"
-  mkdir -p "$RUN_DIR"
-  if [ -f "$STATE" ]; then
-    local existing=""
-    existing="$(state_value bridge_pid 2>/dev/null || true)"
-    if [ -n "$existing" ] && kill -0 "$existing" 2>/dev/null; then
-      echo "StarryOS control service is already running (pid=$existing)" >&2
-      status
-      exit 1
+stop_guest() {
+    local force=false attempt pid
+    if [[ ${1:-} == --force ]]; then
+        force=true
+        shift
     fi
-    mv -- "$STATE" "$RUN_DIR/starry-control.stale-$(date +%Y%m%d-%H%M%S).json"
-  fi
-
-  local stamp out launcher
-  stamp="$(date +%Y%m%d-%H%M%S)"
-  out="$ROOT/build/bridge-test/demo-$stamp"
-  mkdir -p "$out"
-  if [ "$mode" = prepared ] && [ ! -f "$ROOT/build/demo/manifest.json" ]; then
-    echo "Prepared manifest is missing; run a test start and then: $0 prepare" >&2
-    return 1
-  fi
-  (
-    cd "$ROOT"
-    exec setsid python3 -u tools/bridge/serve_control.py --guest-mode "$mode" --out "$out"
-  ) >"$out/service.log" 2>&1 </dev/null &
-  launcher=$!
-  echo "launcher_pid=$launcher"
-  echo "output=$out"
-
-  for _ in $(seq 1 20); do
-    if [ -f "$STATE" ]; then
-      status
-      return 0
+    (($# == 0)) || die 'Usage: democtl.sh stop [--force]'
+    need python3
+    lock_guest
+    if ! control_guest probe; then
+        if ! remembered_instance_alive; then
+            printf 'Guest stopped.\n'
+            return
+        fi
+        [[ $force == true ]] || die 'Guest monitor unavailable. Check logs or use stop --force.'
+        pid=$(owned_pid pid pid || owned_pid loader.pid build.toml) || die 'Guest exited during stop.'
+        kill -TERM -- "$pid"
+    elif [[ -f "$work/run/serial.log" ]] && grep -q 'root@starry:' "$work/run/serial.log"; then
+        control_guest console-stop || control_guest powerdown || true
+    else
+        control_guest powerdown || true
     fi
-    if ! kill -0 "$launcher" 2>/dev/null; then
-      echo "StarryOS control service exited during startup" >&2
-      tail -80 "$out/service.log" >&2 || true
-      return 1
-    fi
-    sleep 1
-  done
-  echo "Startup is still initializing; use: bash scripts/democtl.sh status" >&2
-  return 0
+    for ((attempt = 0; attempt < 20; attempt++)); do
+        if ! control_guest probe && ! remembered_instance_alive; then
+            printf 'Guest stopped.\n'
+            return
+        fi
+        sleep 1
+    done
+    [[ $force == true ]] || die 'Guest did not power off. Check logs or use stop --force.'
+    control_guest quit || die 'QEMU did not accept the quit request.'
+    for ((attempt = 0; attempt < 5; attempt++)); do
+        if ! control_guest probe && ! remembered_instance_alive; then
+            printf 'Guest stopped.\n'
+            return
+        fi
+        sleep 1
+    done
+    die 'QEMU has not exited yet. Check status.'
 }
 
-prepare() {
-  local state=""
-  state="$(state_value status 2>/dev/null || true)"
-  if [ "$state" != ready ]; then
-    echo "A verified test-mode guest must be ready before preparing demo artifacts" >&2
-    return 1
-  fi
-  (
-    cd "$ROOT"
-    python3 tools/bridge/prepared_guest.py
-  )
-}
-
-stop() {
-  if [ ! -f "$STATE" ]; then
-    echo "StarryOS control service is not running"
-    return 0
-  fi
-  local pid
-  pid="$(state_value bridge_pid)"
-  if ! kill -0 "$pid" 2>/dev/null; then
-    echo "Removing stale state for dead bridge pid=$pid"
-    mv -- "$STATE" "$RUN_DIR/starry-control.stale-$(date +%Y%m%d-%H%M%S).json"
-    return 0
-  fi
-  if ! tr '\0' ' ' <"/proc/$pid/cmdline" | grep -q 'tools/bridge/serve_control.py'; then
-    echo "Refusing to signal pid=$pid because it is not serve_control.py" >&2
-    exit 1
-  fi
-  kill -TERM "$pid"
-  for _ in $(seq 1 30); do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 1
-  done
-  if kill -0 "$pid" 2>/dev/null; then
-    echo "Bridge did not stop within 30 seconds; inspect it manually (pid=$pid)" >&2
-    exit 1
-  fi
-  echo "StarryOS control service stopped"
-}
-
-logs() {
-  if [ ! -f "$STATE" ]; then
-    echo "No active StarryOS control state" >&2
-    exit 1
-  fi
-  local out
-  out="$(state_value output)"
-  echo "== service.log =="
-  tail -80 "$out/service.log" 2>/dev/null || true
-  echo "== qemu.log =="
-  tail -80 "$out/qemu.log" 2>/dev/null || true
-}
-
-case "$COMMAND" in
-  prepare) prepare ;;
-  start) start prepared ;;
-  start-test) start test ;;
-  stop) stop ;;
-  status) status ;;
-  logs) logs ;;
-  *) echo "Usage: $0 {prepare|start|start-test|status|stop|logs}" >&2; exit 2 ;;
+case "${1:-help}" in
+    help|-h|--help) usage; exit ;;
+esac
+[[ $work == /* ]] || die 'EMBODIED_GUEST_DIR must be absolute.'
+case "$1" in
+    prepare) shift; prepare_guest "$@" ;;
+    start) (($# == 1)) || die 'Usage: democtl.sh start'; start_guest persistent ;;
+    start-test) (($# == 1)) || die 'Usage: democtl.sh start-test'; start_guest test ;;
+    status) (($# == 1)) || die 'Usage: democtl.sh status'; status_guest ;;
+    logs)
+        [[ $# == 1 || ($# == 2 && $2 == --follow) ]] || die 'Usage: democtl.sh logs [--follow]'
+        log="$work/run/serial.log"
+        [[ -f "$log" ]] || log="$work/run/loader.log"
+        [[ -f "$log" ]] || die 'No guest logs are available.'
+        if [[ $# == 2 ]]; then
+            tail -n 100 -F "$log"
+        else
+            tail -n 100 "$log"
+        fi
+        ;;
+    stop) shift; stop_guest "$@" ;;
+    *) usage >&2; exit 2 ;;
 esac

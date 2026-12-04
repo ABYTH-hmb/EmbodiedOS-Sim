@@ -1,94 +1,13 @@
-# EmbodiedOS-Sim 三阶段计划
+# StarryOS 原生平台实施计划
 
-更新日期：2026-11-24
+本轮由 hmb 负责。区域赛提交日期为 2026 年 12 月 20 日。
 
-截止日期：2026-12-20（12月19日内部冻结）
+| 阶段 | 工作 | 完成条件 |
+| --- | --- | --- |
+| 1. 清理并建结构 | 以 hmb 历史实现为对照，移除旧桥接、旧 Pilot 转发补丁和专用测试入口。准备官方平台发布包、Guest 初始化和 x86_64 QEMU。 | 一个启动入口，生产构建仅依赖 StarryOS、官方 Semantic 发布物和 Linux MuJoCo 接口。 |
+| 2. 原生应用兼容 | 启动 Guest 的 Web 网关、Semantic Server、SQLite 和受管 Robot Bundle。测网络、模型调用、进程管理、原生 Python 依赖和持久盘。 | 从 Guest Studio 可审批任务、看到仿真。Pilot 和 Ability 由 Guest 的实例管理启动。 |
+| 3. 抓取闭环 | 用原版技能在指定场景完成导航、抓取、携物和放置。检查 Guest 内的逆运动学和轨迹计算、动作停止、断线回查、稳定持物与落点。 | Linux 仅承载 MuJoCo 与虚拟机，完整任务仍能通过。 |
+| 4. 内核能力 | 在实际控制、图像和规划任务的工作线程接入 libembodied，按同一平台配置验证受管调度、缓冲、双核视觉。 | 按特性开关对照实际应用路径，有真实负载和内核事件相互印证。 |
+| 5. 提交 | 固定镜像、场景、组件版本和演示指令。复跑原平台、hmb 旧桥接和新 Guest。 | 独立记录全链路成功率、耗时和系统边界。部分完成时按已验证的范围提交。 |
 
-团队：hmb、lcr、xmj，每人每天约3小时
-
-## 1. 项目目标
-
-先用最少代码跑通Semantic—StarryOS—MuJoCo基线，再完善已有内核创新，最后适配边缘设备。
-
-```text
-Studio自然语言 → Semantic Agent/LLM → 结构化starry-control输入
- → Pilot常驻Starry适配器（保留身份、互斥、取消和终态）
- → 常驻Host Bridge
- → StarryOS Guest Agent
- → /dev/embodied与Guest控制计算
- → Host Bridge
- → Semantic Robot Command API
- → plugin-mujoco → MuJoCo
- → 新RobotState回到Guest
-```
-
-Linux直接Robot API是原平台性能基线。答辩主链保留自然语言和Pilot管理能力，但`starry-control@0.3.0`不再为每次动作启动Python Worker，而由Pilot常驻适配器直接调用Bridge；复杂原生Skill继续走Worker/Ability路径。Bridge仍是唯一控制会话，MuJoCo核心不修改。
-
-## 2. 简化后的项目结构
-
-```text
-EmbodiedOS-Sim/
-├── source/
-│   ├── UPSTREAM_COMMIT.txt
-│   └── tgoskits/                         # 已有完整TGOSKits
-│       ├── os/StarryOS/kernel/src/embodied/
-│       ├── apps/starry/embodied-runtime/ # Edge Agent、负载、遥测与测试
-│       └── test-suit/.../embodied-*/     # 内核、runtime与bridge测试
-├── tools/
-│   └── bridge/                           # Host Bridge、正式Skill、基准、tests/
-├── scripts/                              # 构建、启动、演示、测试
-├── docs/                                 # 当前集成和Guest基线说明
-├── PLAN.md
-├── GUIDE.md
-└── README.md
-```
-
-不再新增`integration/`、`artifacts/`、`evidence/`、`replay/`或daily日志目录。生成物统一进入被Git忽略的`build/`。Semantic源码只在取得xmj的完整可复现版本后放入`platform/semantic/`，此前保留一个可校验补丁。Guest负载集中在已有`embodied-runtime/workloads/`；生产Bridge与测试夹具分目录，不强行合成单文件。
-
-## 3. 第一阶段：跑通基线
-
-时间：11月18日—11月30日。
-
-截至11月24日，`lcr`已跑通Semantic Studio自然语言→Pilot→Host Bridge→StarryOS Edge Agent→MuJoCo，并针对实测瓶颈增加Pilot常驻快路径：基础控制跳过每次Python Worker启动，成功终态不重复Hold，失败、取消和断线仍同步Hold。当前先部署并复测快路径，再固定MuJoCo版本、合入Semantic vendor源码并进行10轮基线验收。
-
-1. 固定并导入Semantic与mujoco-runtime源码和许可证。
-2. 独立启动Semantic、plugin-mujoco和StarryOS/QEMU。
-3. lcr实现Bridge：通过Semantic API读取RobotState、提交Robot Command、查询终态和hold。
-4. hmb实现Guest Agent：接收位姿，在Guest内调用`/dev/embodied`并计算限幅动作。
-5. xmj完成Semantic登录、Project、scene及ID配置自动化。
-6. 跑通RobotState→Guest→Action→Semantic→MuJoCo多步循环。
-7. 测试成功、超时、重复任务、Guest断线、Runtime断线和取消。
-8. 测量Linux直连API与Starry完整自然语言链路；热路径目标为请求接受不超过300ms、额外编排不超过800ms，guest两次决策不超过50ms。
-
-验收：Semantic真实管理场景；StarryOS真实计算动作；MuJoCo状态真实变化；同一`task_id`贯穿链路；固定场景连续10次成功不少于9次；异常时机器人hold且只有一个终态。
-
-分工：hmb负责Guest、内核ABI和总集成；lcr负责MuJoCo及Bridge；xmj负责Semantic部署、配置和演示入口。
-
-## 4. 第二阶段：完善内核创新
-
-时间：12月1日—12月10日。
-
-当前画像、准入、LO/HI/RECOVERING、buffer配额和AI job软件后端已经存在。下一步只补关键缺口：
-
-1. hmb把已准入画像接入上游EDF/CBS，并阻止受管任务绕过准入；QEMU已暴露并修补当前线程Fair→Deadline时的CBS定时器所有权兼容问题，正在回归。
-2. lcr让真实Guest控制/感知负载使用现有画像和buffer；小消息继续走socket，不强行上共享内存。
-3. xmj让模拟AI负载使用现有accel接口，并采集平台终态和数据。
-4. 产品主对照使用“Linux直接Robot API”与“自然语言→Pilot快路径→Bridge→StarryOS→MuJoCo完整链路”；同一Skill链路仅切换`linux`/`starry`后端作为辅助消融，用于分离平台编排和guest决策开销。随后运行A=fair、B=原生Deadline/CBS、C=完整联动、C-S=关闭联动的内核实验。
-
-指标：任务成功率、deadline miss、P50/P95/P99、模式切换与恢复时间、CPU利用率。每组至少30个独立run，保持场景、seed、目标和干扰一致。
-
-## 5. 第三阶段：边缘设备适配
-
-时间：12月11日—12月15日。
-
-只替换Guest运行位置和Bridge地址，Semantic、MuJoCo和协议不变。依次验证交叉编译、网络、Guest Agent、`/dev/embodied`和完整闭环；对比QEMU与设备的延迟、抖动和资源占用。12月13日前StarryOS不能原生启动，则使用“边缘设备Bridge＋QEMU StarryOS”保底，并在报告中如实说明。
-
-## 6. 提交冲刺
-
-- 12月16日：功能冻结，只修缺陷。
-- 12月17日：完成报告、贡献地图和干净环境复现。
-- 12月18日：录制正式演示和备用视频。
-- 12月19日：冻结并上传源码、数据、PPT和视频，下载回验。
-- 12月20日：仅处理提交平台异常。
-
-止损：11月24日Guest—MuJoCo未通则只做base trajectory；11月27日Semantic链路未通则全员联调；11月30日基线未验收则停止内核新功能；任何创新破坏闭环立即用feature关闭。
+首轮选择 x86_64，便于验证原版 CPython 与模型依赖。RV64 历史桥接版用于回归。内核效果比较使用同架构、同核数、同场景和同任务，并记录模型、审批等待、规划与仿真分段耗时。

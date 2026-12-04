@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "embodied.h"
 #include "ring.h"
 #include "transport.h"
 #include <errno.h>
@@ -25,6 +26,17 @@
 #ifndef RUNNER_SOURCE_SHA
 #define RUNNER_SOURCE_SHA "unknown"
 #endif
+
+/* Bare mode flags, inherited across fork/exec via the child argv. */
+static int g_managed = 0;
+static int g_ablate = 0;
+static int g_managed_ring = 0;
+static int g_ablate_buffer = 0;
+static uint64_t g_ring_handle = 0;
+static uint64_t g_ring_lease = 0;
+/* 0 = unset: leave the controller's compiled defaults alone. */
+static uint64_t g_jobs = 0;
+static uint64_t g_work_ns = 0;
 
 struct child {
     pid_t pid;
@@ -135,7 +147,35 @@ static void exec_peer(const char *path, int memory_fd, struct child *c, unsigned
     if (signal(SIGPIPE, SIG_DFL) == SIG_ERR)
         _exit(126);
     char *data_args[] = {(char *)path, text[0], text[1], text[2], fd_count == 4 ? text[3] : NULL, NULL};
-    char *work_args[] = {(char *)path, "--peer", text[0], text[1], text[2], NULL};
+    int managed_work = role == 2 && g_managed;
+    /* Controller-only knobs: baseline A/B must run the same job shape as the
+     * managed groups, otherwise the timing columns are not comparable. */
+    char jobs_text[24] = {0};
+    char work_text[24] = {0};
+    char *work_args[12]; /* path,--peer,3 fds,[--managed],[--ablate],[--jobs,N],[--work-ns,N],NULL */
+    int work_argc = 0;
+    work_args[work_argc++] = (char *)path;
+    work_args[work_argc++] = "--peer";
+    work_args[work_argc++] = text[0];
+    work_args[work_argc++] = text[1];
+    work_args[work_argc++] = text[2];
+    if (managed_work)
+        work_args[work_argc++] = "--managed";
+    if (managed_work && g_ablate)
+        work_args[work_argc++] = "--ablate";
+    if (managed_work && g_ablate_buffer)
+        work_args[work_argc++] = "--ablate-buffer";
+    if (role == 2 && g_jobs) {
+        snprintf(jobs_text, sizeof(jobs_text), "%" PRIu64, g_jobs);
+        work_args[work_argc++] = "--jobs";
+        work_args[work_argc++] = jobs_text;
+    }
+    if (role == 2 && g_work_ns) {
+        snprintf(work_text, sizeof(work_text), "%" PRIu64, g_work_ns);
+        work_args[work_argc++] = "--work-ns";
+        work_args[work_argc++] = work_text;
+    }
+    work_args[work_argc] = NULL;
     execv(path, role < 2 ? data_args : work_args);
     perror("runner: exec");
     _exit(127);
@@ -261,8 +301,26 @@ int main(int argc, char **argv)
                  "  [--transport shm|pipe] [--controller PATH] [--background PATH]\n"
                  "  [--background-memory-bytes 0..33554432] [--background-work-ns 1..10000000]\n"
                  "  [--background-period-ns 1..1000000000]\n"
-                 "  [--baseline A|B] [--cpu 0..1023] [--runtime-hi-ns 1..10000000]");
+                 "  [--baseline A|B] [--cpu 0..1023] [--runtime-hi-ns 1..10000000]\n"
+                 "  [--jobs 1..100000] [--work-ns 1..1000000000]  (controller peer only)\n"
+                 "  [--managed] [--ablate] [--ablate-buffer] [--managed-ring]");
             return 0;
+        }
+        if (!strcmp(argv[i], "--managed")) {
+            g_managed = 1;
+            continue;
+        }
+        if (!strcmp(argv[i], "--ablate")) {
+            g_ablate = 1;
+            continue;
+        }
+        if (!strcmp(argv[i], "--ablate-buffer")) {
+            g_ablate_buffer = 1;
+            continue;
+        }
+        if (!strcmp(argv[i], "--managed-ring")) {
+            g_managed_ring = 1;
+            continue;
         }
         if (i + 1 >= argc)
             goto usage;
@@ -324,6 +382,14 @@ int main(int argc, char **argv)
             config.background_work_ns = value;
         } else if (!strcmp(option, "--background-period-ns")) {
             config.background_period_ns = value;
+        } else if (!strcmp(option, "--jobs")) {
+            if (value == 0 || value > 100000)
+                goto usage;
+            g_jobs = value;
+        } else if (!strcmp(option, "--work-ns")) {
+            if (value == 0 || value > 1000000000)
+                goto usage;
+            g_work_ns = value;
         } else if (!strcmp(option, "--cursor-start")) {
             config.cursor_start = value;
         } else {
@@ -349,11 +415,13 @@ int main(int argc, char **argv)
     printf("RUNNER_CONFIG frames=%u payload_bytes=%u timeout_ms=%u source_sha256=%s"
            " schema_version=1 planned=%u slots=%u period_ns=%" PRIu64
            " consumer_delay_ns=%" PRIu64 " cursor_start=%" PRIu64
-           " transport=%s controller_enabled=%u background_enabled=%u baseline=%s cpu=%u runtime_hi_ns=%" PRIu64 "\n",
+           " transport=%s controller_enabled=%u background_enabled=%u baseline=%s cpu=%u runtime_hi_ns=%" PRIu64 " managed=%d ablation=%d\n",
            config.frames, WL_PAYLOAD_BYTES, timeout_ms, RUNNER_SOURCE_SHA, config.frames,
            config.slots, config.period_ns, config.consumer_delay_ns, config.cursor_start,
            config.transport ? "pipe" : "shm", config.controller_enabled, config.background_enabled,
-            config.baseline == 1 ? "A" : config.baseline == 2 ? "B" : "none", config.cpu, config.runtime_hi_ns);
+            config.baseline == 1 ? "A" : config.baseline == 2 ? "B" : "none", config.cpu, config.runtime_hi_ns, g_managed, g_ablate);
+    printf("RUNNER_MANAGED_EXTRA managed_ring=%d ablate_buffer=%d\n", g_managed_ring,
+           g_ablate_buffer);
     fflush(stdout);
     struct child children[WL_MAX_PEERS] = {0};
     for (unsigned i = 0; i < WL_MAX_PEERS; ++i) {
@@ -365,14 +433,40 @@ int main(int argc, char **argv)
     int memory_fd = -1, spawned = 0, failed = 1;
     struct wl_shared *shared = MAP_FAILED;
     const char *stage = "create memory";
-    memory_fd = memfd_create("embodied-wl", MFD_CLOEXEC);
-    if (memory_fd < 0 || ftruncate(memory_fd, sizeof(*shared)))
+    /* 受管通路要求 memfd 带 MFD_ALLOW_SEALING（否则不允许加 seal），
+     * 并且文件长度要按页对齐（受管导入按 4 KiB 粒度计账）。 */
+    /* 受管导入按 4 KiB 粒度计账，所以受管运行要把共享区长度向上对齐到页
+     * 边界；普通运行保持原来的精确长度，避免改变 A/B 组的行为。 */
+    const size_t page = 4096u;
+    size_t ring_bytes = sizeof(*shared);
+    if (g_managed_ring)
+        ring_bytes = (ring_bytes + page - 1u) & ~(page - 1u);
+    memory_fd = memfd_create("embodied-wl",
+                            MFD_CLOEXEC | (g_managed_ring ? MFD_ALLOW_SEALING : 0));
+    if (memory_fd < 0 || ftruncate(memory_fd, (off_t)ring_bytes))
+        goto done;
+    if (g_managed_ring &&
+        fcntl(memory_fd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW) != 0)
         goto done;
     shared = mmap(NULL, sizeof(*shared), PROT_READ | PROT_WRITE, MAP_SHARED, memory_fd, 0);
     if (shared == MAP_FAILED)
         goto done;
     if (wl_shared_init(shared, &config, 0))
         goto done;
+    if (g_managed_ring) {
+        /* 把共享区登记成受管对象，再由 runner 持一条租约：
+         * "数据面零拷贝"由用户态 memfd 环承担，"内存受管"由内核台账承担。 */
+        uint32_t kernel_version = 0;
+        if (emb_open() < 0 || emb_negotiate(&kernel_version) < 0)
+            goto done;
+        if (emb_buf_import(memory_fd, EMB_CLASS_SC, (uint64_t)ring_bytes, &g_ring_handle) < 0)
+            goto done;
+        if (emb_buf_attach(g_ring_handle, &g_ring_lease) < 0)
+            goto done;
+        printf("RUNNER_RING imported=1 handle=%llu lease=%llu bytes=%llu kernel=%u\n",
+               (unsigned long long)g_ring_handle, (unsigned long long)g_ring_lease,
+               (unsigned long long)ring_bytes, kernel_version);
+    }
     if (!atomic_is_lock_free(&shared->published) || !atomic_is_lock_free(&shared->epoch_ns)) {
         errno = ENOTSUP;
         goto done;
@@ -467,6 +561,15 @@ int main(int argc, char **argv)
     }
     failed = 0;
 done:
+    if (g_ring_lease) {
+        /* 先销毁对象（进 CLOSING，页与额度留到租约释放），再释放租约；
+         * 两条返回值都打印出来，便于用例与报告核对顺序。 */
+        int destroy_rc = emb_buf_destroy(g_ring_handle);
+        int detach_rc = emb_buf_detach(g_ring_lease);
+        printf("RUNNER_RING_RELEASED destroy=%d detach=%d\n", destroy_rc, detach_rc);
+        g_ring_lease = 0;
+        g_ring_handle = 0;
+    }
     close_fd(&data_pipe[0]);
     close_fd(&data_pipe[1]);
     if (failed) {

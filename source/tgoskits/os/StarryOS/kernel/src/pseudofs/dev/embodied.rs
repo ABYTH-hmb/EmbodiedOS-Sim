@@ -1,7 +1,9 @@
 //! `/dev/embodied` 字符设备（比赛增量，上游无此节点）。
 //!
 //! 控制面入口：guest 通过 ioctl 下发命令、读文本观测计数。
-//! 数据面（mmap 共享缓冲）在 P1 由 lcr 接入 [`DeviceOps::mmap`]。
+//! 数据面（受管缓冲）：`BUF_CREATE` 在配额内分配内核页，用户态用
+//! `mmap(fd, offset=handle)` 走 [`DeviceOps::mmap`] 直接映射这些页（零拷贝），
+//! 页与配额在最后一个引用（台账槽位或任一映射）消失时统一回收。
 //!
 //! 设计参照：上游 `kpu.rs`（feature 门控的加速器设备）与本目录其他字符设备的
 //! DeviceOps 实现风格；DeviceId 沿用主设备号 240（kpu 为 240:1，本设备 240:2）。
@@ -13,11 +15,14 @@ use axfs_ng_vfs::{DeviceId, NodeFlags, NodeType, VfsError, VfsResult};
 
 use crate::{
     embodied::{
-        self, abi, accel, buffer,
+        self,
+        abi,
+        accel,
+        buffer,
         sched::{accounting, admission, mode, registry},
     },
     mm::{VmMutPtr, VmPtr},
-    pseudofs::{Device, DeviceOps, DirMapping, SimpleFs},
+    pseudofs::{Device, DeviceMmap, DeviceOps, DirMapping, SimpleFs},
     task::UserTaskRef,
 };
 
@@ -66,6 +71,10 @@ fn map_abi_error(error: abi::AbiError) -> VfsError {
         abi::AbiError::UnknownJob => VfsError::NotFound,
         abi::AbiError::AdmissionDenied => VfsError::QuotaExceeded,
         abi::AbiError::CapacityExhausted => VfsError::QuotaExceeded,
+        // 上游 EDF/CBS 拒绝这条画像（构造失败或调度器准入失败）。
+        abi::AbiError::SchedulerRejected => VfsError::PermissionDenied,
+        // 缺 seal 的 memfd 不允许纳入受管（EPERM）。
+        abi::AbiError::SealsMissing { .. } => VfsError::PermissionDenied,
         _ => VfsError::InvalidInput,
     }
 }
@@ -82,8 +91,13 @@ impl DeviceOps for EmbodiedDev {
             "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n\
              registered {}\nregistration_rejects {}\n\
              admission_used_per_mille {}\nadmission_denied {}\n\
-             mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
+             mode {}\nmode_streak {}\nmode_switches {}\njobs_completed {}\njobs_over_budget {}\njobs_cpu_caliber {}\njobs_wall_fallback {}\ndetect_latency_ns {}\nswitch_latency_ns {}\nrecovery_latency_ns {}\nlast_switch_ns {}\nlast_excess_per_mille {}\ndegrade_level {}\nablation {}\n\
              buffer_objects {}\nbuffer_quota_rejects {}\n\
+             buffer_closing_objects {}\nbuffer_closing_bytes {}\nbuffer_imported_objects {}\nbuffer_job_leases {}\n\
+             buffer_used_control {}\nbuffer_used_sensor {}\nbuffer_used_inference {}\nbuffer_used_background {}\n\
+             buffer_peak_control {}\nbuffer_peak_sensor {}\nbuffer_peak_inference {}\nbuffer_peak_background {}\n\
+             buffer_reject_owner {}\nbuffer_reject_capacity {}\nbuffer_rollbacks {}\n\
+             jobs_over_suppressed {}\n\
              accel_terminal {}\n",
             info.abi_version,
             info.submissions,
@@ -98,6 +112,8 @@ impl DeviceOps for EmbodiedDev {
             mode::overload_events(),
             accounting::JOBS_COMPLETED.load(core::sync::atomic::Ordering::Relaxed),
             accounting::JOBS_OVER_BUDGET.load(core::sync::atomic::Ordering::Relaxed),
+            accounting::JOBS_CPU_CALIBER.load(core::sync::atomic::Ordering::Relaxed),
+            accounting::JOBS_WALL_FALLBACK.load(core::sync::atomic::Ordering::Relaxed),
             mode::detect_latency_ns(),
             mode::switch_latency_ns(),
             mode::recovery_latency_ns(),
@@ -107,6 +123,22 @@ impl DeviceOps for EmbodiedDev {
             embodied::manager::ablation(),
             buffer::pool::objects_online(),
             buffer::stats::quota_rejects(),
+            buffer::stats::closing_objects(),
+            buffer::stats::closing_bytes(),
+            buffer::stats::imported_objects(),
+            buffer::pool::job_leases(),
+            buffer::stats::used(abi::TASK_CLASS_HC),
+            buffer::stats::used(abi::TASK_CLASS_SC),
+            buffer::stats::used(abi::TASK_CLASS_AI),
+            buffer::stats::used(abi::TASK_CLASS_BE),
+            buffer::stats::peak(abi::TASK_CLASS_HC),
+            buffer::stats::peak(abi::TASK_CLASS_SC),
+            buffer::stats::peak(abi::TASK_CLASS_AI),
+            buffer::stats::peak(abi::TASK_CLASS_BE),
+            buffer::stats::reject_owner(),
+            buffer::stats::reject_capacity(),
+            buffer::stats::rollbacks(),
+            accounting::JOBS_OVER_SUPPRESSED.load(core::sync::atomic::Ordering::Relaxed),
             accel::terminal_count()
         );
         let bytes = text.as_bytes();
@@ -125,9 +157,7 @@ impl DeviceOps for EmbodiedDev {
             return Ok(0);
         }
         if buf.len() > abi::MAX_SUBMISSION_BYTES {
-            return Err(map_abi_error(abi::AbiError::PayloadTooLarge {
-                len: buf.len(),
-            }));
+            return Err(map_abi_error(abi::AbiError::PayloadTooLarge { len: buf.len() }));
         }
         embodied::account_submission(buf.len() as u64);
         Ok(buf.len())
@@ -168,14 +198,14 @@ impl DeviceOps for EmbodiedDev {
                     current.reset_on_fork(),
                 )
                 .map_err(map_abi_error)?;
-                // Embodied profiles are per-thread.  Linux clone rejects a
-                // Deadline parent without RESET_ON_FORK before the child can
-                // register its own profile, so keep the task metadata in step
-                // with the Deadline policy installed by the registry.
+                // 画像按线程生效：注册即把本线程切到 EDF/CBS（hmb 的准入强制）。
+                // 子线程默认不继承父线程的预算，必须自己 REGISTER 自己的画像，
+                // 因此这里同时把任务元数据标成 RESET_ON_FORK，与调度策略保持一致。
                 current.set_reset_on_fork(true);
             }
             abi::IoctlCommand::Unregister => {
                 // 只注销调用者自己：tid 取自当前任务，不接受用户传入。
+                // 注销会把策略还原成注册前的普通调度，并回传当时的 RESET_ON_FORK。
                 let original_reset_on_fork =
                     registry::unregister(current.id().as_u64()).map_err(map_abi_error)?;
                 current.set_reset_on_fork(original_reset_on_fork);
@@ -210,7 +240,8 @@ impl DeviceOps for EmbodiedDev {
                 let mut spec: abi::EmbBufSpec = (arg as *const abi::EmbBufSpec)
                     .vm_read(current)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
-                spec.out_handle = buffer::pool::create(&spec).map_err(map_abi_error)?;
+                spec.out_handle =
+                    buffer::pool::create(&spec, current.id().as_u64()).map_err(map_abi_error)?;
                 (arg as *mut abi::EmbBufSpec)
                     .vm_write(current, spec)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
@@ -218,13 +249,53 @@ impl DeviceOps for EmbodiedDev {
             abi::IoctlCommand::BufDestroy => {
                 buffer::pool::destroy(arg as u64).map_err(map_abi_error)?;
             }
+            abi::IoctlCommand::BufAttach => {
+                let mut attach: abi::EmbBufAttach = (arg as *const abi::EmbBufAttach)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                attach.out_lease =
+                    buffer::pool::attach_job(attach.handle).map_err(map_abi_error)?;
+                (arg as *mut abi::EmbBufAttach)
+                    .vm_write(current, attach)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::BufDetach => {
+                buffer::pool::detach_job(arg as u64).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::BufImport => {
+                let mut spec: abi::EmbBufImport = (arg as *const abi::EmbBufImport)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                spec.out_handle = buffer::pool::import(&spec, current.id().as_u64())
+                    .map_err(map_abi_error)?;
+                (arg as *mut abi::EmbBufImport)
+                    .vm_write(current, spec)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
             abi::IoctlCommand::BufQuery => {
                 let mut status: abi::EmbBufStatus = (arg as *const abi::EmbBufStatus)
                     .vm_read(current)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
-                buffer::pool::fill_status(status.handle, &mut status).map_err(map_abi_error)?;
+                buffer::pool::fill_status(status.handle, &mut status)
+                    .map_err(map_abi_error)?;
                 (arg as *mut abi::EmbBufStatus)
                     .vm_write(current, status)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::VisionCheck => {
+                let mut check: abi::EmbVisionCheck = (arg as *const abi::EmbVisionCheck)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let now = ax_runtime::hal::time::monotonic_time_nanos();
+                check.checked_ns = now;
+                check.allowed = u64::from(
+                    check.captured_ns != 0
+                        && now
+                            .checked_sub(check.captured_ns)
+                            .is_some_and(|age| age <= abi::VISION_MAX_AGE_NS),
+                );
+                (arg as *mut abi::EmbVisionCheck)
+                    .vm_write(current, check)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
             abi::IoctlCommand::AccSubmit => {
@@ -258,6 +329,20 @@ impl DeviceOps for EmbodiedDev {
             }
         }
         Ok(command.output_len())
+    }
+
+    /// 受管缓冲的数据面：`offset` 就是 `BUF_CREATE` 返回的句柄，
+    /// 页表项直接指向内核为该对象分配的物理页；`retain` 让对象随映射存活，
+    /// 因此 `BUF_DESTROY` 后已建立的映射仍然有效，直到 munmap/进程退出。
+    ///
+    /// mmap 层要求 `offset` 页对齐，而句柄低 12 位是对象 id，故用户态
+    /// 传入 `handle << 12`，这里还原回句柄。
+    fn mmap(&self, offset: u64, length: u64) -> DeviceMmap {
+        match buffer::pool::map_for_user(offset >> 12, length) {
+            Some((pages, anchor)) => DeviceMmap::PhysicalPages(pages, Some(anchor)),
+            // 句柄无效/代际过期：不提供映射，交回通用回退路径。
+            None => DeviceMmap::None,
+        }
     }
 
     fn as_any(&self) -> &dyn Any {

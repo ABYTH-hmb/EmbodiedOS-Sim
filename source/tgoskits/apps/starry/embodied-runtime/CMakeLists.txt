@@ -14,6 +14,7 @@ install(TARGETS wl-controller RUNTIME DESTINATION usr/bin)
 set(RUNNER_INPUTS CMakeLists.txt workloads/shared.h workloads/shared.c workloads/ring.h workloads/ring.c workloads/sensor_stream.c
     workloads/wl-runner.c workloads/wl-sensor.c workloads/wl-perception.c
     workloads/cpu_work.h workloads/cpu_work.c workloads/transport.h workloads/transport.c
+    libembodied/include/embodied_uapi.h libembodied/include/libembodied.h libembodied/libembodied.c
     workloads/wl-background.c workloads/wl-controller.c workloads/native_sched.h workloads/native_sched.c)
 set(RUNNER_IDENTITY "")
 foreach(INPUT IN LISTS RUNNER_INPUTS)
@@ -23,10 +24,10 @@ foreach(INPUT IN LISTS RUNNER_INPUTS)
 endforeach()
 string(SHA256 RUNNER_SOURCE_SHA "${RUNNER_IDENTITY}")
 add_library(wl-shared STATIC workloads/shared.c workloads/ring.c workloads/sensor_stream.c
-    workloads/cpu_work.c workloads/transport.c workloads/native_sched.c)
+    workloads/cpu_work.c workloads/transport.c workloads/native_sched.c libembodied/libembodied.c)
 target_link_libraries(wl-controller PRIVATE wl-shared)
 target_compile_definitions(wl-controller PRIVATE CONTROLLER_SOURCE_SHA="${RUNNER_SOURCE_SHA}")
-target_include_directories(wl-shared PUBLIC workloads)
+target_include_directories(wl-shared PUBLIC workloads libembodied/include)
 target_compile_options(wl-shared PRIVATE -Wall -Wextra -Werror)
 foreach(PROGRAM wl-runner wl-sensor wl-perception wl-background)
     add_executable(${PROGRAM} workloads/${PROGRAM}.c)

@@ -169,7 +169,9 @@ int wl_peer_open(struct wl_peer *peer, int argc, char **argv, unsigned role)
     struct stat st;
     if (fstat(fds[0], &st))
         return -1;
-    if (st.st_size != (off_t)sizeof(struct wl_shared)) {
+    /* 受管运行会把 memfd 长度向上取整到 4 KiB（内核按页计账），因此这里
+     * 只要求文件不小于结构体；真正的形状校验在下面 shared->bytes。 */
+    if (st.st_size < (off_t)sizeof(struct wl_shared)) {
         errno = EPROTO;
         return -1;
     }
@@ -214,7 +216,18 @@ int wl_peer_start(struct wl_peer *peer)
         return -1;
     for (;;) {
         struct pollfd pfd = {peer->go_fd, POLLIN, 0};
-        int result = poll(&pfd, 1, 0);
+        uint64_t wait_now = wl_now();
+        if (!wait_now)
+            return -1;
+        if (wait_now >= shared->deadline_ns) {
+            errno = ETIMEDOUT;
+            return -1;
+        }
+        uint64_t remaining_ms = (shared->deadline_ns - wait_now + UINT64_C(999999)) / UINT64_C(1000000);
+        int wait_ms = remaining_ms > UINT64_C(1000) ? 1000 : (int)remaining_ms;
+        if (wait_ms < 1)
+            wait_ms = 1;
+        int result = poll(&pfd, 1, wait_ms);
         if (result < 0 && errno != EINTR)
             return -1;
         if (result > 0) {
@@ -228,8 +241,6 @@ int wl_peer_start(struct wl_peer *peer)
             }
             break;
         }
-        if (wl_pause(shared->deadline_ns))
-            return -1;
     }
     close(peer->go_fd);
     peer->go_fd = -1;

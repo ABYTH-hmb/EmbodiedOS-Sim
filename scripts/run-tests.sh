@@ -5,7 +5,7 @@
 #   bash scripts/run-tests.sh list                # 只列用例（不启动 QEMU）
 #   bash scripts/run-tests.sh top                 # 跑 6 个顶层用例（每个约 5~10 分钟，TCG）
 #   bash scripts/run-tests.sh case qemu/pid1      # 跑单个用例
-#   bash scripts/run-tests.sh innovations         # 分别跑三个创新点的Linux A/B
+#   bash scripts/run-tests.sh innovations         # 跑调度、缓冲和软件加速设备回归
 #   bash scripts/run-tests.sh system [N]          # 跑 system 大组；N 限制前 N 个（默认全跑，数小时）
 #
 # 产物：build/logs/tests-<时间戳>/{summary.txt, <case>.log}

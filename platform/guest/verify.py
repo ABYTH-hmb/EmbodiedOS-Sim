@@ -8,8 +8,10 @@ import socket
 import sqlite3
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
+from urllib.parse import quote
 
 
 PRODUCT = Path('/opt/embodied-platform')
@@ -93,9 +95,49 @@ def verify_ability(args):
     for heartbeat in heartbeats:
         if (heartbeat.get('id') in running and heartbeat.get('abilityName') == args.name
                 and heartbeat.get('state', '').lower() == 'running'):
+            if args.route_input is not None:
+                verify_route(client, endpoint, heartbeat, args.route_input)
             print(f'PASS ability {args.template} name={args.name} instance={heartbeat["id"]}', flush=True)
             return
     raise ValueError(f'{args.template} does not have both Running and a matching heartbeat')
+
+
+def verify_route(client, endpoint, heartbeat, input_path):
+    def request(path, data=None):
+        url = endpoint + path
+        if data is not None:
+            url = urllib.request.Request(url, data=json.dumps(data).encode(),
+                                         headers={'Content-Type': 'application/json'})
+        with client.open(url, timeout=10) as response:
+            return json.load(response)
+
+    name = quote(heartbeat['abilityName'], safe='')
+    version = quote(heartbeat['version'], safe='')
+    manifest = request(f'/api/manifest/{name}/{version}')
+    task = next((item for item in manifest['tasks'] if item.get('taskName') == 'PlanRoute'), None)
+    if (task is None or task.get('abilityRole') != 'navigation' or task.get('physical') is not False
+            or type(task.get('taskType')) is not int):
+        raise ValueError('The navigation manifest must declare a non-physical PlanRoute task')
+    route_input = json.loads(input_path.read_text(encoding='utf-8'))
+    if not isinstance(route_input, dict):
+        raise ValueError('PlanRoute input must be a JSON object')
+
+    path = '/api/ability/' + quote(heartbeat['id'], safe='') + '/api/task/'
+    task_id = request(path + 'start', {'task_type': task['taskType'], 'input': route_input})['task_id']
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        response = request(path + 'status', {'task_id': task_id})
+        if response.get('status') == 'completed':
+            payload = response['payload']
+            route = payload.get('result', {}).get('route_ref')
+            if payload.get('status') != 'succeeded' or not isinstance(route, str) or not route:
+                raise ValueError('PlanRoute completed without a successful route result')
+            print(f'PASS plan-route task={task_id} route={route}', flush=True)
+            return
+        if response.get('status') != 'running':
+            raise ValueError(f'PlanRoute task {task_id} returned {response.get("status")}')
+        time.sleep(0.5)
+    raise ValueError(f'PlanRoute task {task_id} did not complete in 60 seconds')
 
 
 def main():
@@ -117,6 +159,7 @@ def main():
     ability.add_argument('--endpoint', required=True)
     ability.add_argument('--template', default='r1pro-navigation')
     ability.add_argument('--name', default='R1ProNavigation.V2')
+    ability.add_argument('--route-input', type=Path, help='Submit a fixed JSON input to the declared non-physical PlanRoute task')
     ability.set_defaults(verify=verify_ability)
     args = parser.parse_args()
     try:

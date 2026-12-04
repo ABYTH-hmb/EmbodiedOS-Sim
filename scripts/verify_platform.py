@@ -18,6 +18,7 @@ import sys
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
@@ -333,7 +334,7 @@ def verify_studio(args):
     print("Browser rendering check: open Studio > Scene > Live and confirm the model is visible.", flush=True)
 
 
-def heartbeat_age(timestamp):
+def heartbeat_age(timestamp, server_date=None):
     if not isinstance(timestamp, str):
         return None
     # Go emits RFC3339 with up to nine fractional digits. Python 3.10 expects six.
@@ -344,13 +345,24 @@ def heartbeat_age(timestamp):
         return None
     if heartbeat.tzinfo is None or heartbeat.year == 1:
         return None
-    return (datetime.now(timezone.utc) - heartbeat).total_seconds()
+    # Compare timestamps measured on the same Guest clock when HTTP supplies it.
+    try:
+        now = parsedate_to_datetime(server_date)
+    except (TypeError, ValueError):
+        now = datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = datetime.now(timezone.utc)
+    return (now - heartbeat).total_seconds()
 
 
 def verify_device(args):
     studio, token, _, project = guest_project(args)
     _, instance, _ = guest_scene(studio, token, project, args)
-    snapshot = object_field(studio.json("/api/v1/devices/snapshot", token=token), "snapshot")
+    with studio.request("/api/v1/devices/snapshot", token=token) as response:
+        result = json.load(response)
+        server_date = response.headers.get("Date")
+    require(isinstance(result, dict), "Guest device snapshot response is not a JSON object")
+    snapshot = object_field(result, "snapshot")
     robots = list_field(snapshot, "robots")
     device = next((robot for robot in robots if isinstance(robot, dict) and robot.get("robot_id") == args.robot_id), None)
     require(device is not None, f"scene Robot {args.robot_id} is missing from the Guest device snapshot")
@@ -370,7 +382,7 @@ def verify_device(args):
     issues = []
     if pilot.get("status") != "online":
         issues.append(f"Pilot {pilot.get('status', 'unknown')}")
-    age = heartbeat_age(pilot.get("last_heartbeat_at"))
+    age = heartbeat_age(pilot.get("last_heartbeat_at"), server_date)
     if age is None:
         issues.append("no valid Pilot heartbeat")
     elif not -5 <= age <= args.heartbeat_max_age:

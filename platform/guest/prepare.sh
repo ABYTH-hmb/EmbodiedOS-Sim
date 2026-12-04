@@ -54,7 +54,7 @@ printf '%s  %s\n' "$SEMANTIC_RELEASE_SHA256" "$archive" | sha256sum --check --st
 
 python3 - "$here" "$archive" "$python_root" "$glibc_root" "$out" "$config" \
     "$SEMANTIC_RELEASE_VERSION" "$SEMANTIC_PLATFORM" "$SEMANTIC_ROBOT_BUNDLE" \
-    "$SEMANTIC_MIN_GLIBC" <<'PY'
+    "$SEMANTIC_MIN_GLIBC" "$SEMANTIC_PYTHON_ABI" <<'PY'
 import json
 import os
 import re
@@ -66,7 +66,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 here, archive, python_root, glibc_root, output, config = map(Path, sys.argv[1:7])
-version, platform, bundle_name, min_glibc = sys.argv[7:]
+version, platform, bundle_name, min_glibc, python_abi = sys.argv[7:]
 output = output.absolute()
 if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
     raise SystemExit(f'Output must be a new or empty directory: {output}')
@@ -74,10 +74,11 @@ if output.is_symlink() or (output.exists() and (not output.is_dir() or any(outpu
 python_root = python_root.resolve(strict=True)
 if python_root in (Path('/'), Path('/usr'), Path('/usr/local')):
     raise SystemExit('Pass the isolated standalone CPython prefix, such as a uv-managed python directory')
-python_bin = python_root / 'bin/python3.13'
+python_path = f'bin/python{python_abi}'
+python_bin = python_root / python_path
 subprocess.run([python_bin, '-I', '-c',
-                'import platform, sys; assert sys.version_info[:2] == (3, 13); '
-                'assert platform.machine() == "x86_64" and platform.libc_ver()[0] == "glibc"'],
+                'import platform, sys; assert sys.version_info[:2] == tuple(map(int, sys.argv[1].split("."))); '
+                'assert platform.machine() == "x86_64" and platform.libc_ver()[0] == "glibc"', python_abi],
                check=True)
 
 library_dirs = (
@@ -126,7 +127,7 @@ def stage_release(product, temporary):
                 files[key] = member
         metadata = json.load(release.extractfile(files[PurePosixPath('release.json')]))
         if (metadata['version'], metadata['platform'], metadata['bundle_name'], metadata['robot_python']) != (
-            version, platform, bundle_name, '3.13',
+            version, platform, bundle_name, python_abi,
         ):
             raise SystemExit('Release metadata does not match the pinned Guest runtime')
         runtime_pack = PurePosixPath(metadata['runtime_pack'])
@@ -169,6 +170,36 @@ def stage_release(product, temporary):
             raise SystemExit(f'Missing required release entry: {path}')
 
 
+def stage_robot_python(product, temporary):
+    python = product / 'python'
+    bundle = product / 'robot-bundles' / bundle_name
+    venv = bundle / 'python/venv'
+    uv = product / 'bin/uv'
+    env = dict(os.environ, UV_OFFLINE='1', UV_NO_CONFIG='1', UV_PYTHON_DOWNLOADS='never',
+               UV_NO_PROGRESS='1', UV_CACHE_DIR=str(temporary / 'uv-cache'))
+    wheels = sorted((bundle / 'wheels').glob('*.whl'))
+    if not wheels:
+        raise SystemExit(f'No offline Python wheels in {bundle}')
+    subprocess.run([uv, 'venv', '--relocatable', '--python', python / python_path, venv],
+                   env=env, check=True)
+    subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'copy',
+                    '--no-index', '--no-deps', *wheels], env=env, check=True)
+    subprocess.run([venv / 'bin/python', '-I', '-c',
+                    'import ability_py, numpy, pinocchio, ruckig, websockets, yaml'], check=True)
+
+    # The links must survive moving the overlay into the Guest filesystem.
+    for path in (venv / 'bin').iterdir():
+        if path.is_symlink():
+            target = Path(os.readlink(path))
+            if target.is_absolute():
+                if not target.is_relative_to(python):
+                    raise SystemExit(f'Virtual environment links outside the staged Python: {path}')
+                path.unlink()
+                path.symlink_to(os.path.relpath(target, path.parent))
+    settings = venv / 'pyvenv.cfg'
+    settings.write_text(settings.read_text().replace(str(python), '/opt/embodied-platform/python'))
+
+
 output.parent.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='.embodied-guest-', dir=output.parent) as work:
     temporary = Path(work)
@@ -178,8 +209,9 @@ with tempfile.TemporaryDirectory(prefix='.embodied-guest-', dir=output.parent) a
     stage_release(product, temporary)
     stage_glibc(root, product)
     shutil.copytree(python_root, product / 'python', symlinks=True)
-    if not (product / 'python/bin/python3.13').resolve().is_relative_to(product / 'python'):
+    if not (product / 'python' / python_path).resolve().is_relative_to(product / 'python'):
         raise SystemExit('The standalone Python executable links outside its staged prefix')
+    stage_robot_python(product, temporary)
 
     for name in ('etc/ssl/certs/ca-certificates.crt', 'etc/pki/tls/certs/ca-bundle.crt'):
         if (glibc_root / name).is_file():

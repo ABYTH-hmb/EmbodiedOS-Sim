@@ -22,7 +22,6 @@ if [ -z "${SEMANTIC_ADMIN_PASSWORD_FILE:-}" ]; then
 fi
 
 bundle="$product/robot-bundles/$SEMANTIC_ROBOT_BUNDLE"
-python="$product/python/bin/python${SEMANTIC_PYTHON_ABI}"
 venv="$bundle/python/venv"
 cfg="$SEMANTIC_DATA_DIR/configs/semantic-server.yaml"
 runtime="$SEMANTIC_DATA_DIR/configs/remote-mujoco.yaml"
@@ -36,15 +35,8 @@ export TMPDIR="$SEMANTIC_DATA_DIR/tmp"
 export UV_OFFLINE=1 UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never PYTHONNOUSERSITE=1
 unset PYTHONHOME PYTHONPATH
 
-# Build the venv at its final Guest path from the official offline wheelhouse.
-if [ ! -f "$venv/.embodied-ready" ]; then
-    "$product/bin/uv" venv --allow-existing --python "$python" "$venv"
-    "$product/bin/uv" pip install --python "$venv/bin/python" --no-index --no-deps \
-        "$bundle"/wheels/*.whl
-fi
-"$venv/bin/python" -I -c 'import ability_py, numpy, pinocchio, ruckig, websockets, yaml'
+[ -x "$venv/bin/python" ] || { printf '%s\n' 'Guest Python is missing. Run democtl.sh prepare.' >&2; exit 1; }
 "$bundle/bin/AbilityFramework" --version
-touch "$venv/.embodied-ready"
 
 "$product/bin/semantic" init -c "$cfg"
 export SIM_BASE_URL SIM_ASSET_ROOT SEMANTIC_HTTP_ADDR SEMANTIC_WS_ADDR SEMANTIC_DATA_DIR
@@ -57,7 +49,12 @@ import sys
 import urllib.parse
 from pathlib import Path
 
+# Check the robot's native Python dependencies before starting the platform.
+import ability_py
+import numpy
 import pinocchio
+import ruckig
+import websockets
 import yaml
 
 product, config_path, runtime_path = map(Path, sys.argv[1:])

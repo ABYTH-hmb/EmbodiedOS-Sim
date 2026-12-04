@@ -12,6 +12,7 @@ Usage: prepare.sh --archive FILE --python-root DIR --out DIR
                   [--glibc-root DIR] [--config FILE]
 
 Run on a glibc Linux x86_64 build host with Python 3, GNU tar and zstd.
+Go, Git, Node.js and npm build Semantic Server and Studio from pinned sources.
 FILE must be the Semantic release pinned in bundle.lock. DIR for Python must
 contain bin/python3.13 and the complete official standalone CPython prefix.
 The glibc source defaults to / and must have the x86_64 runtime libraries.
@@ -54,7 +55,8 @@ printf '%s  %s\n' "$SEMANTIC_RELEASE_SHA256" "$archive" | sha256sum --check --st
 
 python3 - "$here" "$archive" "$python_root" "$glibc_root" "$out" "$config" \
     "$SEMANTIC_RELEASE_VERSION" "$SEMANTIC_PLATFORM" "$SEMANTIC_ROBOT_BUNDLE" \
-    "$SEMANTIC_MIN_GLIBC" "$SEMANTIC_PYTHON_ABI" <<'PY'
+    "$SEMANTIC_MIN_GLIBC" "$SEMANTIC_PYTHON_ABI" \
+    "${EMBODIED_STUDIO_REPO:-$SEMANTIC_WEB_REPOSITORY}" "$SEMANTIC_WEB_REF" "$SEMANTIC_WEB_REVISION" <<'PY'
 import json
 import os
 import re
@@ -66,7 +68,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 
 here, archive, python_root, glibc_root, output, config = map(Path, sys.argv[1:7])
-version, platform, bundle_name, min_glibc, python_abi = sys.argv[7:]
+version, platform, bundle_name, min_glibc, python_abi, studio_repo, studio_ref, studio_revision = sys.argv[7:]
 output = output.absolute()
 if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
     raise SystemExit(f'Output must be a new or empty directory: {output}')
@@ -178,6 +180,26 @@ def stage_release(product, temporary):
             raise SystemExit(f'Missing required release entry: {path}')
 
 
+def stage_semantic_apps(product, temporary):
+    env = dict(os.environ, CGO_ENABLED='0', GOOS='linux', GOARCH='amd64')
+    subprocess.run(['go', 'build', '-trimpath', '-buildvcs=false', '-o',
+                    product / 'bin/semantic-server', './cmd/semantic-server'],
+                   cwd=here.parent / 'semantic', env=env, check=True)
+
+    studio = temporary / 'semantic-web'
+    subprocess.run(['git', '-c', 'advice.detachedHead=false', 'clone', '--quiet', '--depth', '1',
+                    '--branch', studio_ref, '--', studio_repo, studio], check=True)
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=studio, text=True).strip()
+    if revision != studio_revision:
+        raise SystemExit(f'Studio revision mismatch: expected {studio_revision}, got {revision}')
+    subprocess.run(['git', 'apply', here / 'studio-viewer.patch'], cwd=studio, check=True)
+    subprocess.run(['npm', 'ci', '--no-audit', '--no-fund'], cwd=studio, check=True)
+    studio_env = dict(os.environ, VITE_STUDIO_FIXTURES='false', VITE_DEVICE_FIXTURES='false')
+    subprocess.run(['npm', 'run', 'build'], cwd=studio, env=studio_env, check=True)
+    shutil.rmtree(product / 'web')
+    shutil.copytree(studio / 'dist', product / 'web')
+
+
 def stage_robot_python(product, temporary):
     python = product / 'python'
     bundle = product / 'robot-bundles' / bundle_name
@@ -232,6 +254,7 @@ with tempfile.TemporaryDirectory(prefix='.embodied-guest-', dir=output.parent) a
     product = root / 'opt/embodied-platform'
     product.mkdir(parents=True)
     stage_release(product, temporary)
+    stage_semantic_apps(product, temporary)
     stage_glibc(root, product)
     shutil.copytree(python_root, product / 'python', symlinks=True)
     if not (product / 'python' / python_path).resolve().is_relative_to(product / 'python'):

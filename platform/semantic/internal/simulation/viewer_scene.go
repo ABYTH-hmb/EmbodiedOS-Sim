@@ -54,7 +54,7 @@ func (c *HTTPRuntimeClient) ViewerSceneContent(
 	if err != nil {
 		return nil, "", fmt.Errorf("创建 Viewer Scene 请求失败: %w", err)
 	}
-	response, err := c.client.Do(request)
+	response, err := c.lifecycleClient.Do(request)
 	if err != nil {
 		return nil, "", fmt.Errorf("%w: %v", ErrRuntimeUnavailable, err)
 	}

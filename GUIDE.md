@@ -29,6 +29,8 @@ uv run --frozen plugin-mujoco
 
 prepare 在制镜像时离线安装机器人 Python 依赖，包含 Ability 启动脚本需要的 Bash，并检查 R1 Pro 的运动学与碰撞模型。StarryOS 启动后直接加载已准备的资源。升级前生成的镜像可重新执行一次 prepare。
 
+制镜像需要 Git、Go、Node.js 22.12 或更新版本以及 npm，用于构建 Semantic Server 和 Studio。Studio 源码按 bundle.lock 固定版本获取。可通过 EMBODIED_STUDIO_REPO 指定该版本的镜像或本地 Git 仓库。
+
 从 platform/guest/config.env.example 复制实际配置到 build/ 下。填写 SIM_BASE_URL 和宿主 MuJoCo 真实资产路径 SIM_ASSET_ROOT。后者用于让 Guest 中的 IK 读取原版实例描述所引用的模型。模型密钥经 Studio 管理。
 
 ~~~bash

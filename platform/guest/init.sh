@@ -13,6 +13,7 @@ config=${EMBODIED_PLATFORM_CONFIG:-/etc/embodied-platform/config.env}
 : "${SEMANTIC_HTTP_ADDR:=127.0.0.1:8034}"
 : "${SEMANTIC_WS_ADDR:=127.0.0.1:8035}"
 : "${SEMANTIC_WEB_ADDR:=0.0.0.0:3000}"
+: "${SEMANTIC_SERVER_WRITE_TIMEOUT:=120s}"
 : "${SEMANTIC_DATA_DIR:=/var/lib/embodied-platform}"
 if [ -z "${SEMANTIC_ADMIN_PASSWORD_FILE:-}" ]; then
     SEMANTIC_ADMIN_PASSWORD_FILE="$SEMANTIC_DATA_DIR/configs/admin-password"
@@ -31,6 +32,7 @@ cd "$SEMANTIC_DATA_DIR"
 export PATH="$product/bin:$product/python/bin:$PATH"
 export LD_LIBRARY_PATH="$product/glibc"
 export SSL_CERT_FILE="$product/ca-certificates.crt"
+export SEMANTIC_SERVER_WRITE_TIMEOUT
 export TMPDIR="$SEMANTIC_DATA_DIR/tmp"
 export UV_OFFLINE=1 UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never PYTHONNOUSERSITE=1
 unset PYTHONHOME PYTHONPATH

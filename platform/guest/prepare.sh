@@ -184,8 +184,25 @@ def stage_robot_python(product, temporary):
                    env=env, check=True)
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'copy',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
-    subprocess.run([venv / 'bin/python', '-I', '-c',
-                    'import ability_py, numpy, pinocchio, ruckig, websockets, yaml'], check=True)
+    models = product / 'assets/mujoco/robot'
+    subprocess.run([venv / 'bin/python', '-I', '-c', """
+import sys
+from pathlib import Path
+
+import ability_py
+import numpy
+import pinocchio
+import ruckig
+import websockets
+import yaml
+
+models = Path(sys.argv[1])
+urdf = models / 'r1_pro_tote_gripper/meshes/r1_pro_tote_gripper.urdf'
+model, collision, _ = pinocchio.buildModelsFromUrdf(str(urdf), package_dirs=[str(models)])
+if not model.nq or not collision.ngeoms:
+    raise SystemExit(f'Pinocchio could not load the R1 Pro geometry: {urdf}')
+print(f'Verified R1 Pro geometry: {model.nq} positions, {collision.ngeoms} collision objects')
+""", models], check=True)
 
     # The links must survive moving the overlay into the Guest filesystem.
     for path in (venv / 'bin').iterdir():

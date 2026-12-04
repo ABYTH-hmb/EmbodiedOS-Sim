@@ -27,7 +27,7 @@ uv run --frozen plugin-mujoco
 
 获取 [官方 Linux x86_64 发布包](https://github.com/insightos-community/quick-start/releases/tag/v0.1.4)，使用与其配套的 Linux glibc CPython 3.13 前缀。版本与归档完整性由 platform/guest 的安装脚本检查。
 
-prepare 在制镜像时离线安装机器人 Python 依赖，以便 StarryOS 启动后直接加载。升级前生成的镜像可重新执行一次 prepare。
+prepare 在制镜像时离线安装机器人 Python 依赖，并检查 R1 Pro 的运动学与碰撞模型。StarryOS 启动后直接加载已准备的资源。升级前生成的镜像可重新执行一次 prepare。
 
 从 platform/guest/config.env.example 复制实际配置到 build/ 下。填写 SIM_BASE_URL 和宿主 MuJoCo 真实资产路径 SIM_ASSET_ROOT。后者用于让 Guest 中的 IK 读取原版实例描述所引用的模型。模型密钥经 Studio 管理。
 

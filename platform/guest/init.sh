@@ -49,12 +49,6 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-# Check the robot's native Python dependencies before starting the platform.
-import ability_py
-import numpy
-import pinocchio
-import ruckig
-import websockets
 import yaml
 
 product, config_path, runtime_path = map(Path, sys.argv[1:])
@@ -75,14 +69,6 @@ if asset_alias != asset_tree and asset_alias.resolve() != asset_tree:
         raise SystemExit(f'Guest asset alias collides with an existing path: {asset_alias}')
     asset_alias.parent.mkdir(parents=True, exist_ok=True)
     asset_alias.symlink_to(asset_tree, target_is_directory=True)
-
-robot_packages = asset_alias / 'robot'
-urdf = robot_packages / 'r1_pro_tote_gripper/meshes/r1_pro_tote_gripper.urdf'
-model, collision, _ = pinocchio.buildModelsFromUrdf(str(urdf), package_dirs=[str(robot_packages)])
-if not model.nq or not collision.ngeoms:
-    raise SystemExit(f'Pinocchio did not load the R1 Pro joints and collision geometry: {urdf}')
-print(f'Guest Pinocchio loaded R1 Pro geometry: {model.nq} positions, {collision.ngeoms} collision objects')
-
 
 def write_json(path, value):
     temp = path.with_suffix('.tmp')
@@ -159,7 +145,8 @@ def request(url, *, body=None, token=None, content=None):
 
 
 for address in (server + '/system/healthz', simulator + '/healthz'):
-    deadline = time.monotonic() + 60
+    # A cold, software-emulated Guest can take over a minute to open its sockets.
+    deadline = time.monotonic() + 240
     while True:
         try:
             request(address)

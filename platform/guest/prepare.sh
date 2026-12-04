@@ -215,6 +215,7 @@ def stage_robot_python(product, temporary):
     python = product / 'python'
     bundle = product / 'robot-bundles' / bundle_name
     venv = bundle / 'python/venv'
+    site_packages = venv / f'lib/python{python_abi}/site-packages'
     uv = product / 'bin/uv'
     env = dict(os.environ, UV_OFFLINE='1', UV_NO_CONFIG='1', UV_PYTHON_DOWNLOADS='never',
                UV_NO_PROGRESS='1', UV_CACHE_DIR=str(temporary / 'uv-cache'))
@@ -226,7 +227,7 @@ def stage_robot_python(product, temporary):
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'copy',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
     subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', here / 'ability-bootstrap.patch'],
-                   cwd=venv / f'lib/python{python_abi}/site-packages', check=True)
+                   cwd=site_packages, check=True)
     if framework is not None:
         (bundle / 'bin/AbilityFramework').write_bytes(framework)
         manifest = bundle / 'bundle.yaml'
@@ -244,6 +245,13 @@ def stage_robot_python(product, temporary):
             raise SystemExit('Pinned AbilityFramework template must contain one one-second update_interval')
         template.write_text(text, encoding='utf-8')
         print(f'AbilityFramework override SHA-256 {hashlib.sha256(framework).hexdigest()}', flush=True)
+
+    # The FUSE overlay copy does not preserve mtimes. Compile the pinned, patched sources by hash.
+    subprocess.run([python / python_path, '-I', '-S', '-m', 'compileall', '-q', '-f',
+                    '--invalidation-mode', 'unchecked-hash', '-s', product,
+                    '-p', '/opt/embodied-platform', python / f'lib/python{python_abi}',
+                    site_packages], check=True)
+
     models = product / 'assets/mujoco/robot'
     subprocess.run([venv / 'bin/python', '-I', '-c', """
 import sys

@@ -27,7 +27,7 @@ uv run --frozen plugin-mujoco
 
 获取 [官方 Linux x86_64 发布包](https://github.com/insightos-community/quick-start/releases/tag/v0.1.4)，使用与其配套的 Linux glibc CPython 3.13 前缀。版本与归档完整性由 platform/guest 的安装脚本检查。
 
-prepare 在制镜像时离线安装机器人 Python 依赖，使用 `patch` 调整 R1 Pro worker 的加载顺序，安装 Ability 启动脚本需要的 Bash，并检查 R1 Pro 的运动学与碰撞模型。StarryOS 启动后直接加载已准备的资源。已经生成的镜像需要重新执行一次 prepare 才能应用这些变更。
+prepare 在制镜像时离线安装机器人 Python 依赖，使用 `patch` 调整 R1 Pro worker 的加载顺序，安装 Ability 启动脚本需要的 Bash，并检查 R1 Pro 的运动学与碰撞模型。补丁应用后，prepare 为标准库和机器人依赖生成基于内容哈希的字节码缓存。FUSE 复制镜像文件时可能改变源文件的时间戳，镜像中的固定源码仍可使用这些缓存。已经生成的镜像需要重新执行一次 prepare 才能应用这些变更。
 
 制镜像需要 Git、Go、Node.js 22.12 或更新版本以及 npm，用于构建 Semantic Server 和 Studio。Studio 源码按 bundle.lock 固定版本获取。可通过 EMBODIED_STUDIO_REPO 指定该版本的镜像或本地 Git 仓库。
 

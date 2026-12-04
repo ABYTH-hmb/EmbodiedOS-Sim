@@ -93,7 +93,8 @@ def stage_glibc(root, product):
         'librt.so.1', 'libutil.so.1', 'libgcc_s.so.1', 'libstdc++.so.6', 'libgomp.so.1', 'libz.so.1',
     )
     optional = ('libssl.so.3', 'libcrypto.so.3', 'libffi.so.8', 'libbz2.so.1.0',
-                'liblzma.so.5', 'libsqlite3.so.0', 'libnss_dns.so.2', 'libnss_files.so.2')
+                'liblzma.so.5', 'libsqlite3.so.0', 'libnss_dns.so.2', 'libnss_files.so.2',
+                'libtinfo.so.6')
     product_lib = product / 'glibc'
     product_lib.mkdir()
     for name in (loader, *libraries, *optional):
@@ -112,6 +113,13 @@ def stage_glibc(root, product):
     installed = re.findall(r'\b\d+\.\d+\b', result.splitlines()[0])[-1]
     if tuple(map(int, installed.split('.'))) < tuple(map(int, min_glibc.split('.'))):
         raise SystemExit(f'glibc {installed} is below the release minimum {min_glibc}')
+
+    # The original Ability packages launch their workers with /usr/bin/env bash.
+    bash = next((glibc_root / name for name in ('bin/bash', 'usr/bin/bash')
+                 if (glibc_root / name).is_file()), None)
+    if bash is None:
+        raise SystemExit(f'Missing Bash in the Linux runtime prefix: {glibc_root}')
+    shutil.copy2(bash, product / 'bin/bash')
 
 
 def stage_release(product, temporary):

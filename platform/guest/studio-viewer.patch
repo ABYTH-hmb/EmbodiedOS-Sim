@@ -1,0 +1,15 @@
+diff --git a/src/studio/sceneVisuals.js b/src/studio/sceneVisuals.js
+--- a/src/studio/sceneVisuals.js
++++ b/src/studio/sceneVisuals.js
+@@ -39,7 +39,10 @@
+         import('three/addons/utils/SkeletonUtils.js')
+       ])
+         .then(async ([{ GLTFLoader }, { clone }]) => {
+-          const buffer = await request.get(apiPath(contentUrl), { responseType: 'arraybuffer' })
++          const buffer = await request.get(apiPath(contentUrl), {
++            responseType: 'arraybuffer',
++            timeout: 270_000
++          })
+           const scene = await new Promise((resolve, reject) => {
+             new GLTFLoader().parse(buffer, '', (gltf) => resolve(gltf.scene), reject)
+           })

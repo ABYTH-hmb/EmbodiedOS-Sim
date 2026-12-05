@@ -1,0 +1,269 @@
+diff --git a/include/util/ability_startup_wait.hpp b/include/util/ability_startup_wait.hpp
+new file mode 100644
+index 0000000..4fb09cb
+--- /dev/null
++++ b/include/util/ability_startup_wait.hpp
+@@ -0,0 +1,28 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <charconv>
++#include <chrono>
++#include <cstdlib>
++#include <string_view>
++
++namespace embodied {
++
++// Keep the upstream wait when the integration does not request a valid extension.
++inline std::chrono::seconds ability_startup_wait(std::chrono::seconds upstream_wait) {
++    const char* setting = std::getenv("EMBODIED_AF_STARTUP_TIMEOUT_SECONDS");
++    if (setting == nullptr) {
++        return upstream_wait;
++    }
++    const std::string_view text(setting);
++    const char* end = text.data() + text.size();
++    int seconds = 0;
++    const auto parsed = std::from_chars(text.data(), end, seconds);
++    if (parsed.ec != std::errc{} || parsed.ptr != end || seconds < 1 || seconds > 600) {
++        return upstream_wait;
++    }
++    const std::chrono::seconds requested(seconds);
++    return requested > upstream_wait ? requested : upstream_wait;
++}
++
++} // namespace embodied
+diff --git a/src/lifecyclemgr/lifecycle_mgr.cpp b/src/lifecyclemgr/lifecycle_mgr.cpp
+index 74f1ac9..34a7aea 100644
+--- a/src/lifecyclemgr/lifecycle_mgr.cpp
++++ b/src/lifecyclemgr/lifecycle_mgr.cpp
+@@ -25,6 +25,7 @@
+ #include "subprocessmgr/process_exit_callback.hpp"
+ #include "taskmgr/common_tasks.hpp"
+ #include "util/global_vars.hpp"
++#include "util/ability_startup_wait.hpp"
+ #include <glog/logging.h>
+ #include <httplib.h>
+ #include <iomanip>
+@@ -139,7 +140,7 @@ TaskPtr LifecycleManager::task_wait_for_heartbeat(const uuids::uuid& instance_id
+     return tasks::wait_once(
+         "wait-task-state",
+         [instance_id, this]() -> bool { return heartbeats.contains(instance_id); },
+-        15s,
++        embodied::ability_startup_wait(15s),
+         make_wait_timeout_callback(instance_id)
+     );
+ }
+diff --git a/src/resourcemgr/resource_mgr.cpp b/src/resourcemgr/resource_mgr.cpp
+index 36d72eb..8f15f03 100644
+--- a/src/resourcemgr/resource_mgr.cpp
++++ b/src/resourcemgr/resource_mgr.cpp
+@@ -25,6 +25,7 @@
+ #include "util/cpptrace_debug.hpp"
+ #include "util/expected.hpp"
+ #include "util/global_vars.hpp"
++#include "util/ability_startup_wait.hpp"
+ #include "util/parse_addr.hpp"
+ #include "util/scope.hpp"
+ #include "util/yaml_to_json.hpp"
+@@ -2413,7 +2414,7 @@ void ResourceManager::auto_start_ability() {
+         auto task_2 = tasks::wait_once(
+             "wait-heartbeat",
+             [instance_id]() { return is_ability_running(instance_id); },
+-            std::chrono::seconds(15),
++            embodied::ability_startup_wait(std::chrono::seconds(15)),
+             [instance_id]() {
+                 std::ostringstream oss;
+                 oss << "wait instance heartbeat " << to_string(instance_id) << " timeout ";
+diff --git a/src/resourcemgr/resource_mgr_http_apis.cpp b/src/resourcemgr/resource_mgr_http_apis.cpp
+index b9d0c9f..38130fb 100644
+--- a/src/resourcemgr/resource_mgr_http_apis.cpp
++++ b/src/resourcemgr/resource_mgr_http_apis.cpp
+@@ -20,10 +20,12 @@
+ #include "messagebus/message_client.hpp"
+ #include "resourcemgr/ability_manifest.hpp"
+ #include "resourcemgr/resource_mgr.hpp"
++#include "util/ability_startup_wait.hpp"
+ #include "resourcemgr/service_cr.hpp"
+ #include "taskmgr/common_tasks.hpp"
+ #include "util/make_uuid.hpp"
+ #include "util/problem_detail.hpp"
++#include <chrono>
+ #include <glog/logging.h>
+ using httplib::Request, httplib::Response;
+ using namespace std::placeholders;
+@@ -126,18 +128,40 @@ std::vector<TaskPtr> prepare_task_start_ability(
+
+     if (!connect) { return tasks; }
+
+-    // 3. 等本实例进入 Standby (或更靠后). 只有 Standby 语义上才意味着 "IPC 端口已 bind,
+-    //    可以接收 connect 命令". 等 Unknown/Init 就发 connect 会撞上未绑定的端口 → refused →
+-    //    能力永远停在 Standby。每条任务链单独 poll 自己的 instance_id, 最长 30s。
+-    auto inst_id_ptr = id_entry; // capture by value
++    // 3. Wait for a heartbeat accepted for this fresh instance, then give the
++    // worker a separate warmup budget to bind its IPC socket and become Standby.
++    using Clock = std::chrono::steady_clock;
++    using namespace std::chrono_literals;
++    const auto inst_id_ptr = id_entry;
++    const auto poll_instance = [mgr, inst_id_ptr](auto ready) {
++        return [mgr, inst_id_ptr, ready, next_poll = Clock::time_point{}]() mutable {
++            const auto now = Clock::now();
++            if (now < next_poll) { return false; }
++            next_poll = now + 250ms;
++            const auto info = mgr->get_ability_instance(inst_id_ptr->raw);
++            return info && ready(*info);
++        };
++    };
++    tasks.push_back(tasks::wait_once(
++        "wait-first-heartbeat",
++        poll_instance([](const ResourceManager::AbilityInstanceInfo& info) {
++            // The instance starts with null detail. The heartbeat handler is
++            // what writes its IPC port into detail, even for state Unknown.
++            const auto port = info.detail.find("IPCPort");
++            return port != info.detail.end() && port->is_number_unsigned()
++                && port->get<unsigned>() > 0;
++        }),
++        embodied::ability_startup_wait(15s),
++        [inst_id_ptr]() {
++            return std::string{"wait instance "} + inst_id_ptr->str + " first heartbeat timeout";
++        }
++    ));
+     tasks.push_back(tasks::wait_once(
+         "wait-standby",
+-        [mgr, inst_id_ptr]() -> bool {
+-            auto info = mgr->get_ability_instance(inst_id_ptr->raw);
+-            if (!info) { return false; }
+-            return info->state == "Standby" || info->state == "Running";
+-        },
+-        std::chrono::seconds(30),
++        poll_instance([](const ResourceManager::AbilityInstanceInfo& info) {
++            return info.state == "Standby" || info.state == "Running";
++        }),
++        embodied::ability_startup_wait(30s),
+         [inst_id_ptr]() {
+             return std::string{"wait instance "} + inst_id_ptr->str + " reach Standby timeout";
+         }
+diff --git a/src/messagebus/messagebus.cpp b/src/messagebus/messagebus.cpp
+index 8c68a58..4872f59 100644
+--- a/src/messagebus/messagebus.cpp
++++ b/src/messagebus/messagebus.cpp
+@@ -34,6 +34,20 @@ std::vector<std::shared_ptr<Module>> ModuleStack;
+
+ // uv thread queue 有时候会遇到段错误,换用一个简单点的线程池
+ ThreadPool BusThreadPool(2);
++thread_local bool IsBusWorker = false;
++
++// Lifecycle startup performs these synchronous leaf queries while a bus worker
++// owns the LifecycleMgr handler lock. A queued ControllerMgr query can occupy
++// the other worker waiting for that lock.
++bool is_lifecycle_leaf(const Message& message) {
++    const auto& router = message.router;
++    if (router.source != "LifecycleMgr") { return false; }
++    if (router.destination == "ResourceMgr") {
++        return router.operation == "find_ability_instance/id"
++            || router.operation == "find_ability_storage_info/id";
++    }
++    return router.destination == "TaskMgr" && router.operation == "add_task/raw";
++}
+
+ } // namespace
+
+@@ -67,19 +81,24 @@ expected<Message, std::string> send_sync(Message message, Duration timeout) {
+         LOG(ERROR) << "message destination is empty";
+         return unexpected{"need destination"};
+     }
+-    std::shared_lock _lk(BusPrivateMtx);
+-    auto it = ModuleMap.find(destination);
+-    if (it == ModuleMap.end()) {
+-        LOG(ERROR) << "no such module: " << destination;
+-        return unexpected{"no such module: " + destination};
++    std::shared_ptr<Module> target_module;
++    {
++        std::shared_lock _lk(BusPrivateMtx);
++        auto it = ModuleMap.find(destination);
++        if (it == ModuleMap.end()) {
++            LOG(ERROR) << "no such module: " << destination;
++            return unexpected{"no such module: " + destination};
++        }
++        target_module = it->second;
+     }
+
++    const bool dispatch_inline = IsBusWorker && is_lifecycle_leaf(message);
+     using Result = expected<Message, std::string>;
+     std::promise<Result> prom;
+     auto fut = prom.get_future();
+-    BusThreadPool.enqueue([message = std::move(message),
+-                           target_module = it->second,
+-                           prom_inner = std::move(prom)]() mutable {
++    auto dispatch = [message = std::move(message),
++                     target_module = std::move(target_module),
++                     prom_inner = std::move(prom)]() mutable {
+         message.router.on_response
+             = [&prom_inner](Message msg) mutable { prom_inner.set_value(Result{std::move(msg)}); };
+         try {
+@@ -94,7 +113,16 @@ expected<Message, std::string> send_sync(Message message, Duration timeout) {
+         catch (std::exception& e) {
+             prom_inner.set_value(Result(unexpected{e.what()}));
+         }
+-    });
++    };
++    if (dispatch_inline) {
++        dispatch();
++    }
++    else {
++        BusThreadPool.enqueue([dispatch = std::move(dispatch)]() mutable {
++            IsBusWorker = true;
++            dispatch();
++        });
++    }
+     auto wait_state = fut.wait_for(timeout);
+     if (wait_state == std::future_status::ready) { return fut.get(); }
+     else { return unexpected{"timeout"}; }
+diff --git a/src/taskmgr/common_tasks.cpp b/src/taskmgr/common_tasks.cpp
+index ba0c9c4..001dff0 100644
+--- a/src/taskmgr/common_tasks.cpp
++++ b/src/taskmgr/common_tasks.cpp
+@@ -23,6 +23,7 @@
+ #include <glog/logging.h>
+ #include <uvw/work.h>
+
++#include <optional>
+ #include <utility>
+
+ std::ostream& operator<<(std::ostream& o, TaskState ts) {
+@@ -240,7 +241,8 @@ class WaitOnceTask : public TaskBase {
+     std::string name_;
+     std::function<bool()> pred;
+     std::function<std::string()> on_timeout;
+-    TimePoint begin_time, timeout_time;
++    Clock::duration max_timeout;
++    std::optional<TimePoint> timeout_time;
+
+ public:
+     WaitOnceTask(
+@@ -249,17 +251,18 @@ public:
+         std::function<std::string()> _on_timeout = {},
+         std::string_view _name = ""
+     )
+-        : pred(condition)
+-        , begin_time(Clock::now())
+-        , on_timeout(_on_timeout)
+-        , name_(_name) {
+-        timeout_time = begin_time + max_timeout;
+-    };
++        : name_(_name)
++        , pred(std::move(condition))
++        , on_timeout(std::move(_on_timeout))
++        , max_timeout(max_timeout) {}
+     std::string name() const override { return name_; }
+     TaskState resume() noexcept override try {
+         using TS = TaskState;
+         record_start_time_if_first_try;
+-        auto now = Clock::now();
+-        if (now > timeout_time) {
++        const auto now = Clock::now();
++        // A preceding task may still be preparing the operation when this wait
++        // is constructed. Start its independent budget when it actually runs.
++        if (!timeout_time) { timeout_time = now + max_timeout; }
++        if (now > *timeout_time) {
+             if (on_timeout) {
+                 auto timeout_info = on_timeout();

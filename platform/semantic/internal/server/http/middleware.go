@@ -16,6 +16,7 @@
 package http
 
 import (
+	"errors"
 	"net/http"
 	"time"
 
@@ -24,6 +25,9 @@ import (
 
 // requestIDHeader 是请求 ID 的 HTTP 头名，客户端可透传以实现全链路关联。
 const requestIDHeader = "X-Request-Id"
+
+// viewerSceneWriteTimeout covers fetching and sending a full GLB on a busy Guest.
+const viewerSceneWriteTimeout = 4 * time.Minute
 
 // RequestID 返回请求 ID 中间件：透传客户端携带的 X-Request-Id，
 // 缺失时生成新的 trace ID；ID 同时写入响应头与 request context
@@ -81,11 +85,32 @@ func Logging(logger *log.Logger) func(http.Handler) http.Handler {
 	}
 }
 
+func viewerSceneWriteDeadline(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		timeout := viewerSceneWriteTimeout
+		if server, ok := r.Context().Value(http.ServerContextKey).(*http.Server); ok {
+			timeout = max(timeout, server.WriteTimeout)
+		}
+		controller := http.NewResponseController(w)
+		if err := controller.SetWriteDeadline(time.Now().Add(timeout)); err != nil &&
+			!errors.Is(err, http.ErrNotSupported) {
+			WriteError(w, http.StatusInternalServerError, "INTERNAL_ERROR", "无法设置场景模型传输时限")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // statusWriter 包装 ResponseWriter 以捕获状态码（WriteHeader 只认首次调用，
 // 与 net/http 语义一致）。
 type statusWriter struct {
 	http.ResponseWriter
 	status int
+}
+
+// Unwrap lets ResponseController reach the server connection through access logging.
+func (w *statusWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }
 
 // WriteHeader 记录首个状态码后透传给底层 ResponseWriter。

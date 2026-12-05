@@ -1,0 +1,380 @@
+--- a/r1pro_abilities/__init__.py
++++ b/r1pro_abilities/__init__.py
+@@ -15,9 +15,25 @@
+
+ """R1 Pro 七类语义 Ability 的公共运行基础。"""
+
+-from .execution import ExecutionStatus
+-from .models import ModelProfileError, ModelProfileRegistry
+-from .service import TASKS, AbilityRole, R1ProAbilityService
++from importlib import import_module
++
++from .catalog import TASKS, AbilityRole
++
++_LAZY_EXPORTS = {
++    "ExecutionStatus": ".execution",
++    "ModelProfileError": ".models",
++    "ModelProfileRegistry": ".models",
++    "R1ProAbilityService": ".service",
++}
++
++
++def __getattr__(name):
++    module = _LAZY_EXPORTS.get(name)
++    if module is None:
++        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
++    value = getattr(import_module(module, __name__), name)
++    globals()[name] = value
++    return value
+
+ __all__ = [
+     "TASKS",
+--- a/r1pro_abilities/entrypoint.py
++++ b/r1pro_abilities/entrypoint.py
+@@ -22,15 +22,16 @@
+ import threading
+ from dataclasses import dataclass
+ from pathlib import Path
+-from typing import Any
++from typing import TYPE_CHECKING, Any
+
+ import yaml
+-from pydantic import ValidationError
+-from semantic_robot_sdk_core import load_robot_deployment
+-from semantic_robot_sdk_r1pro import R1ProSDK
+-
+-from .models import ModelProfileRegistry
+-from .service import TASKS, AbilityRole, R1ProAbilityService
++
++from .catalog import TASKS, AbilityRole
++
++if TYPE_CHECKING:
++    from semantic_robot_sdk_r1pro import R1ProSDK
++
++    from .service import R1ProAbilityService
+
+
+ @dataclass(frozen=True)
+@@ -139,6 +140,8 @@
+     """注册 Task 并交还给官方 AbilityService；不接管进程或任务调度。"""
+
+     import ability_py
++
++    runtime = ability_py.AbilityService()
+     from ability_py import TaskInterface, task_manager
+     from ability_py.task_server import app
+     from werkzeug.serving import make_server
+@@ -164,9 +167,17 @@
+             self.service: R1ProAbilityService | None = None
+
+         def on_start(self) -> None:
+-            return None
++            from .service import prepare_role
++
++            prepare_role(role)
+
+         def on_connect(self) -> None:
++            from semantic_robot_sdk_core import load_robot_deployment
++            from semantic_robot_sdk_r1pro import R1ProSDK
++
++            from .models import ModelProfileRegistry
++            from .service import R1ProAbilityService
++
+             config = RuntimeConfig.load(ability_name)
+             deployment = load_robot_deployment(config.robot_deployment_path)
+             self.sdk = R1ProSDK.from_deployment(deployment)
+@@ -211,6 +222,8 @@
+             self._task_name = task_name
+
+         def execute(self, input_data: dict[str, Any]) -> dict[str, Any]:
++            from pydantic import ValidationError
++
+             if self._lifecycle.service is None:
+                 raise RuntimeError("Ability 尚未连接 Robot SDK")
+             try:
+@@ -235,4 +248,4 @@
+             for task_type, task_name in enumerate(task_names)
+         }
+     )
+-    ability_py.AbilityService().run(lifecycle)
++    runtime.run(lifecycle)
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -21,39 +21,40 @@
+
+ from __future__ import annotations
+
++from importlib import import_module
+ from pathlib import Path
+ from threading import RLock
+-from typing import Any, Mapping
++from typing import TYPE_CHECKING, Any, Mapping
+
+-from pydantic import BaseModel
+-from semantic_robot_sdk_r1pro import R1ProSDK
++from .catalog import TASKS, AbilityRole
+
+-from .ability_utils import invocation_id as make_invocation_id
+-from .ability_utils import request_digest
+-from .catalog import TASKS, AbilityRole
+-from .execution import ExecutionRegistry
+-from .handlers import (
+-    EndEffectorHandler,
+-    GraspPlanningHandler,
+-    ManipulatorMotionHandler,
+-    NavigationHandler,
+-    ObjectPerceptionHandler,
+-    RobotStateHandler,
+-    SensorCaptureHandler,
+-)
+-from .models import ModelProfileRegistry
+-from .task_models import TASK_INPUTS
++if TYPE_CHECKING:
++    from pydantic import BaseModel
++    from semantic_robot_sdk_r1pro import R1ProSDK
++
++    from .models import ModelProfileRegistry
+
+
+ _HANDLERS = {
+-    AbilityRole.NAVIGATION: NavigationHandler,
+-    AbilityRole.MANIPULATOR_MOTION: ManipulatorMotionHandler,
+-    AbilityRole.END_EFFECTOR: EndEffectorHandler,
+-    AbilityRole.ROBOT_STATE: RobotStateHandler,
+-    AbilityRole.SENSOR_CAPTURE: SensorCaptureHandler,
+-    AbilityRole.OBJECT_PERCEPTION: ObjectPerceptionHandler,
+-    AbilityRole.GRASP_PLANNING: GraspPlanningHandler,
++    AbilityRole.NAVIGATION: "NavigationHandler",
++    AbilityRole.MANIPULATOR_MOTION: "ManipulatorMotionHandler",
++    AbilityRole.END_EFFECTOR: "EndEffectorHandler",
++    AbilityRole.ROBOT_STATE: "RobotStateHandler",
++    AbilityRole.SENSOR_CAPTURE: "SensorCaptureHandler",
++    AbilityRole.OBJECT_PERCEPTION: "ObjectPerceptionHandler",
++    AbilityRole.GRASP_PLANNING: "GraspPlanningHandler",
+ }
++
++
++def _handler_type(role):
++    return getattr(import_module(".handlers", __package__), _HANDLERS[role])
++
++
++def prepare_role(role):
++    # Called from on_start, after the official heartbeat manager is running.
++    for module in ("semantic_robot_sdk_r1pro", ".execution", ".task_models"):
++        import_module(module, __package__)
++    _handler_type(role)
+
+
+ class R1ProAbilityService:
+@@ -67,10 +68,12 @@
+         execution_store_path: str | Path = ":memory:",
+         artifact_exchange_root: str | Path | None = None,
+     ) -> None:
++        from .execution import ExecutionRegistry
++
+         self.role = role
+         self.sdk = sdk
+         self.executions = ExecutionRegistry(execution_store_path)
+-        self.handler = _HANDLERS[role](
++        self.handler = _handler_type(role)(
+             sdk,
+             self.executions,
+             models,
+@@ -82,6 +85,8 @@
+         self.executions.close()
+
+     def invoke(self, task_name: str, input_data: Mapping[str, Any]) -> dict[str, Any]:
++        from .task_models import TASK_INPUTS
++
+         model_type = TASK_INPUTS.get(task_name)
+         if model_type is None:
+             raise ValueError(f"未知 Task: {task_name}")
+@@ -111,6 +116,8 @@
+     def _invoke_business_task(
+         self, task_name: str, request: BaseModel
+     ) -> dict[str, Any]:
++        from .ability_utils import invocation_id as make_invocation_id, request_digest
++
+         data = request.model_dump(mode="json")
+         supplied_invocation = data.pop("invocation_id", None)
+         digest = request_digest({"task": task_name, "input": data})
+--- a/r1pro_abilities/handlers/__init__.py
++++ b/r1pro_abilities/handlers/__init__.py
+@@ -15,13 +15,27 @@
+
+ """七类 Ability 的独立业务处理器。"""
+
+-from .end_effector import EndEffectorHandler
+-from .grasp_planning import GraspPlanningHandler
+-from .manipulator_motion import ManipulatorMotionHandler
+-from .navigation import NavigationHandler
+-from .object_perception import ObjectPerceptionHandler
+-from .robot_state import RobotStateHandler
+-from .sensor_capture import SensorCaptureHandler
++from importlib import import_module
++
++_MODULES = {
++    "EndEffectorHandler": ".end_effector",
++    "GraspPlanningHandler": ".grasp_planning",
++    "ManipulatorMotionHandler": ".manipulator_motion",
++    "NavigationHandler": ".navigation",
++    "ObjectPerceptionHandler": ".object_perception",
++    "RobotStateHandler": ".robot_state",
++    "SensorCaptureHandler": ".sensor_capture",
++}
++
++
++def __getattr__(name):
++    module = _MODULES.get(name)
++    if module is None:
++        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
++    value = getattr(import_module(module, __name__), name)
++    globals()[name] = value
++    return value
++
+
+ __all__ = [
+     "EndEffectorHandler",
+--- a/ability_py/__init__.py
++++ b/ability_py/__init__.py
+@@ -16,11 +16,18 @@
+ __version__ = "0.4.0"
+
+ from ability_py.interface import AbilityInterface
+-from ability_py.service import AbilityService
+-from ability_py.api_server import get_free_port
++from ability_py.service import AbilityService, get_free_port
+ from ability_py.task_interface import TaskInterface
+ from ability_py.task_manager import TaskManager, task_manager
+-from ability_py.task_server import app as task_app
++
++
++def __getattr__(name):
++    if name != "task_app":
++        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
++    from ability_py.task_server import app
++
++    globals()[name] = app
++    return app
+
+ __all__ = [
+     "AbilityInterface",
+--- a/ability_py/api_server.py
++++ b/ability_py/api_server.py
+@@ -14,7 +14,7 @@
+ # limitations under the License.
+
+ from flask import Flask, current_app
+-import socket
++from ability_py.service import get_free_port as get_free_port
+ from ability_py.heartbeat import LifecycleState
+
+ app = Flask(__name__)
+@@ -63,8 +63,3 @@
+     app.heartbeat_mgr.update_lifecycle_state(LifecycleState.Terminated)
+     return "OK", 200
+
+-
+-def get_free_port():
+-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+-        s.bind(("", 0))  # 0 表示让 OS 分配
+-        return s.getsockname()[1]
+--- a/ability_py/service.py
++++ b/ability_py/service.py
+@@ -18,12 +18,16 @@
+ import sys
+ import ctypes
+ import signal
+-from ability_py.api_server import app, get_free_port
+-from ability_py.heartbeat import HeartbeatMgr, LifecycleState
+-from werkzeug.serving import make_server
++import socket
++from ability_py.heartbeat import HeartbeatMgr, LifecycleState, request_loopback
+ import json
+ import logging
+-import requests
++
++
++def get_free_port():
++    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
++        s.bind(("", 0))  # 0 表示让 OS 分配
++        return s.getsockname()[1]
+
+
+ def _set_parent_death_signal():
+@@ -90,14 +94,17 @@
+
+     def get_cr(self):
+         # 获取能力注册信息
+-        response = requests.get(f"http://localhost:{self.af_port}/api/cr/" + self.uuid)
+-        if response.status_code != 200:
+-            raise ConnectionError(
+-                f"Failed to get CR info, status code: {response.status_code}"
+-            )
+-        return response.json()
++        status, payload = request_loopback(
++            "localhost", self.af_port, "GET", "/api/cr/" + self.uuid, timeout=10,
++        )
++        if status != 200:
++            raise ConnectionError(f"Failed to get CR info, status code: {status}")
++        return json.loads(payload)
+
+     def run(self, ability: AbilityInterface):
++        from ability_py.api_server import app
++        from werkzeug.serving import make_server
++
+         # 设置全局ability实例
+         app.ability = ability
+         app.heartbeat_mgr = self.heartbeat_mgr  # 挂载心跳管理器到app
+--- a/ability_py/heartbeat.py
++++ b/ability_py/heartbeat.py
+@@ -13,12 +13,23 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+
++from http.client import HTTPConnection
++import json
+ import os
+ import signal
+ import threading
+ import time
+
+-import requests
++def request_loopback(host, port, method, path, *, timeout, data=None):
++    connection = HTTPConnection(host, port, timeout=timeout)
++    try:
++        body = None if data is None else json.dumps(data).encode("utf-8")
++        headers = {} if data is None else {"Content-Type": "application/json"}
++        connection.request(method, path, body, headers)
++        response = connection.getresponse()
++        return response.status, response.read()
++    finally:
++        connection.close()
+
+
+ class LifecycleState:
+@@ -46,7 +57,6 @@
+         self.heartbeat_interval = heartbeat_interval
+         self.running = False
+         self.heartbeat_data = None
+-        self._url = f"http://{host}:{port}/api/ability-heartbeat"
+         self._consecutive_gone = 0
+
+     def start(self):
+@@ -73,11 +83,14 @@
+
+     def _send(self):
+         try:
+-            resp = requests.post(self._url, json=self.heartbeat_data, timeout=3)
++            status, _ = request_loopback(
++                self.host, self.port, "POST", "/api/ability-heartbeat",
++                timeout=3, data=self.heartbeat_data,
++            )
+         except Exception:
+             # 框架不可达 (还没起 / 重启中) — 静默重试, 不计入 orphan 判定
+             return
+-        if resp.status_code == 410:
++        if status == 410:
+             self._consecutive_gone += 1
+             print(
+                 f"[heartbeat] framework returned 410 Gone "

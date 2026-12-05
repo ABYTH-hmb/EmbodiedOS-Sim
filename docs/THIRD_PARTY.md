@@ -2,26 +2,20 @@
 
 ## 一、基础项目
 
-| 组件 | 来源与版本 | 使用方式 |
+| 项目 | 来源 | 使用范围 |
 | --- | --- | --- |
-| TGOSKits / StarryOS | [上游 `dev@3686ff71`](https://github.com/rcore-os/tgoskits/commit/3686ff71f00072fdf13edc3785c06a790899d47b) | 源码快照入库，随附 Apache-2.0 许可。 |
-| Semantic Framework | [上游 `6ade97fb`](https://github.com/insightos-community/Semantic-Framework/commit/6ade97fbde4bc6f4e76b3af0d490ffb6653a91b7) | `lcr` 的 `platform/semantic` 保存快照。快照随附 Apache-2.0 许可与 NOTICE，项目补丁维护于 Host Bridge 目录。 |
-| mujoco-asset | [`9dab3726`](https://github.com/insightos-community/mujoco-asset/commit/9dab3726d7a44b72c68f15e4097331c871e3d8ae) | 仓库外拉取仿真场景、机器人模型与网格。 |
-| MuJoCo Runtime 与引擎 | [mujoco-runtime](https://github.com/insightos-community/mujoco-runtime) · [MuJoCo](https://github.com/google-deepmind/mujoco) | 提供仿真执行和相机，runtime 精确版本待在平台清单中登记。 |
-| QEMU | [QEMU](https://www.qemu.org/) | 运行 RISC-V StarryOS Guest 并驱动内核测试。 |
+| TGOSKits 与 StarryOS | [TGOSKits 冻结版本](https://github.com/rcore-os/tgoskits/tree/3686ff71f00072fdf13edc3785c06a790899d47b) | 在 `source/tgoskits` 纳入上游源码，保留上游版权和许可文件 |
+| Semantic Framework | [上游源码](https://github.com/insightos-community/Semantic-Framework) | 使用平台、Robot Agent、Pilot 和动作接口，项目仓库维护接入补丁 |
+| AbilityFramework 和 R1 Pro Ability | [固定框架源码](https://github.com/insightos-community/AbilityFramework/tree/d2dfd22410437f7fdbf72f247847e8fcab420ed9) · [语义平台发布包](https://github.com/insightos-community/quick-start/releases/tag/v0.1.4) | 镜像准备时调整官方 R1 Pro worker 的模块加载顺序。软件仿真可配入带启动等待补丁的静态 AbilityFramework。 |
+| MuJoCo | [官方仓库](https://github.com/google-deepmind/mujoco) | 仿真物理与反馈，经 Semantic 的运行时接入 |
+| QEMU | [QEMU](https://www.qemu.org/) | 在 Ubuntu 上启动 RISC-V StarryOS 客户机 |
 
-## 二、随应用构建或部署的运行组件
+## 二、运行环境与工具
 
-| 组件 | 部署位置 | 清单或许可来源 |
-| --- | --- | --- |
-| RISC-V C 用户程序与运行库 | 交叉编译时静态链接，Edge Agent 安装到 Guest 的 `/usr/bin` | CMake 保存链接方式，构建机登记实际工具链及其附带的运行库清单。 [CMake 配置](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/f88fe2c4540ed1b6b9a3f736eaa03c900d51668c/source/tgoskits/test-suit/starryos/embodied-bridge/c/CMakeLists.txt) |
-| QEMU 测试根文件系统 | 由测试配置准备，`prepare` 登记已验证的镜像及内核 | 镜像使用的发行物及许可跟随实际镜像来源。 [镜像清单生成](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/f88fe2c4540ed1b6b9a3f736eaa03c900d51668c/tools/bridge/prepared_guest.py) |
-| MuJoCo Runtime / robot bundle | Ubuntu 上的 Semantic 安装环境 | 以部署包所附许可为准，runtime 提交待在项目清单中固定。 [平台版本清单](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/f88fe2c4540ed1b6b9a3f736eaa03c900d51668c/platform/VERSIONS.md) |
+使用 Rust、C 交叉工具链、BusyBox 根文件系统以及 Python 桥接程序。复现时应登记实际环境和工具版本。发行组合包时以实际包含的文件、对应版本的上游许可和归属声明为准。
 
-## 三、模型与数据集
+## 三、模型与数据
 
-| 组件 | 用途与归属 |
-| --- | --- |
-| R1 Pro 与仿真物体资产 | 场景、网格和模型来自仓库外的 `mujoco-asset` 固定版本。使用范围参照该仓库的 `LICENSE`、`LICENSE_SCOPE.md` 与 `ASSET_PROVENANCE.md`。 |
-| 自然语言模型 | 由 Semantic 所配置的外部服务将指令转成结构化技能参数。历史部署报告记录了 DeepSeek 接入。 [部署记录](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/f88fe2c4540ed1b6b9a3f736eaa03c900d51668c/docs/semantic-integration.md) |
-| 绿色目标对准与性能数据 | 视觉判断使用项目编写的颜色阈值与质心计算。调度实验使用生成的控制、传感、感知及背景负载。 |
+演示使用随平台配置的 R1 Pro 仿真模型和场景。自然语言模型由 Semantic 的部署配置提供。Edge Agent 的绿色目标对准使用颜色阈值和像素质心，实验负载也由仓库内代码生成。第三方场景资源与模型须按实际分发来源登记。
+
+参考仓库仅用于核对文档结构和技术对照。 [参考仓库](https://github.com/rcore-os/tgoskits-aios-CSCC2026)

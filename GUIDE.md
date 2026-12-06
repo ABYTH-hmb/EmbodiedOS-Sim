@@ -66,6 +66,27 @@ bash scripts/democtl.sh logs
 
 固定参数和自然语言分别在专属场景复位后运行。确认四步均为 `completed`，同时核对 MuJoCo 的抬升、持物、落点和双夹爪释放。原生 AbilityFramework 验收和当前缺口见[第 6 项](docs/模块接入与验收.md#原生-abilityframework-复测2026-12-05)；此联调路径未启用 `starry-kernel/embodied`。
 
+#### Linux Ability 相机附件
+
+Linux AbilityFramework 和 Guest Pilot 使用不同磁盘时，在两边各启动附件传输程序。宿主传入 AbilityFramework 的实际工件交换目录。Guest 传入 Pilot 可读的本地目录，并把 Pilot 的 `SEMANTIC_ABILITY_ARTIFACT_ROOT` 设置为该目录。两边用各自受限的文件保存同一个随机令牌。
+
+```bash
+# Linux 宿主
+python3 platform/guest/ability_exchange.py serve \
+  --root "$LINUX_ABILITY_EXCHANGE" --token-file "$HOST_EXCHANGE_TOKEN"
+```
+
+```sh
+# StarryOS Guest
+export LD_LIBRARY_PATH=/opt/embodied-platform/glibc
+export SEMANTIC_ABILITY_ARTIFACT_ROOT=/var/lib/embodied-platform/capture-exchange
+/opt/embodied-platform/python/bin/python3.13 /opt/embodied-platform/ability_exchange.py proxy \
+  --root "$SEMANTIC_ABILITY_ARTIFACT_ROOT" --token-file "$GUEST_EXCHANGE_TOKEN" \
+  --ability-url http://10.0.2.2:18196 --exchange-url http://10.0.2.2:18198
+```
+
+把独立 Pilot 的 `abilityFramework.endpoint` 指向 `http://127.0.0.1:18199`，在同一环境中启动 Pilot。代理在转交已完成的状态回执前，把 `captures/` 下的相机文件写到本地交换目录。用同一次相机调用核对 Pilot 的附件引用和 Studio 读回结果。
+
 ### VM101 软件仿真下的 Ability 启动试验
 
 VM101 在无 KVM 的模式下运行 Guest。可从固定源码构建静态 AbilityFramework，应用启动等待和消息总线修复。旧的启动等待候选需要重新构建才能应用消息总线修复。在 Linux 环境获取源码并应用补丁，然后在 x86_64 Alpine 构建环境执行上游 `ci/build-musl.sh`。该脚本需要 xmake 3.0.8 或更新版本，以及 C++20 编译器、CMake、Ninja、pkg-config、Perl、Python 3 和静态系统库。

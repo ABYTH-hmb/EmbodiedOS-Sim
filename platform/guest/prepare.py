@@ -402,6 +402,7 @@ def main():
         (product / 'init.sh').write_text((HERE / 'init.sh').read_text(encoding='utf-8'), encoding='utf-8')
         (product / 'init.sh').chmod(0o755)
         shutil.copyfile(HERE / 'verify.py', product / 'verify.py')
+        shutil.copyfile(HERE / 'ability_exchange.py', product / 'ability_exchange.py')
         shutil.copyfile(HERE / 'bundle.lock', product / 'bundle.lock')
         if output.exists():
             output.rmdir()

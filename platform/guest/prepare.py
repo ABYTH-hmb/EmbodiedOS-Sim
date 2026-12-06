@@ -40,6 +40,7 @@ def parse_args():
     parser.add_argument('--robot-instance-bin', type=Path, metavar='FILE')
     parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker'), default=[])
     parser.add_argument('--deepseek-nginx-dir', type=Path, metavar='DIR')
+    parser.add_argument('--vision-gate', action='store_true', help='Enable the StarryOS camera gate')
     return parser.parse_args()
 
 
@@ -280,7 +281,7 @@ def build_compatible_studio(product, temporary):
     shutil.copytree(studio / 'dist', product / 'web')
 
 
-def stage_robot_python(product, temporary, compat, framework, instance_launcher):
+def stage_robot_python(product, temporary, compat, framework, instance_launcher, *, vision_gate):
     python = product / 'python'
     bundle = product / 'robot-bundles' / BUNDLE
     venv = bundle / 'python/venv'
@@ -301,6 +302,20 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher)
         for patch in ('ability-bootstrap.patch', 'collision-only-kinematics.patch'):
             subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
                             '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
+    if vision_gate:
+        package = site_packages / 'r1pro_abilities'
+        shutil.copyfile(HERE / 'vision_gate.py', package / 'vision_gate.py')
+        service = package / 'service.py'
+        source = service.read_text(encoding='utf-8')
+        dispatch = '            record = self.handler.execute(task_name, data, invocation, digest)'
+        if source.count(dispatch) != 1:
+            raise SystemExit('The pinned Ability service has no unique motion dispatch hook')
+        gate = (
+            '            from .vision_gate import check_motion_frame\n\n'
+            '            check_motion_frame(self.sdk, task_name)\n'
+        )
+        service.write_text(source.replace(dispatch, gate + dispatch), encoding='utf-8')
+
     if instance_launcher is not None:
         (bundle / 'bin/semantic-robot-instance').write_bytes(instance_launcher)
         print(f'Robot instance launcher override SHA-256 {hashlib.sha256(instance_launcher).hexdigest()}', flush=True)
@@ -409,7 +424,8 @@ def main():
         shutil.copytree(python_root, product / 'python', symlinks=True)
         if not (product / 'python' / PYTHON_PATH).resolve().is_relative_to(product / 'python'):
             raise SystemExit('The standalone Python executable links outside its staged prefix')
-        stage_robot_python(product, temporary, args.compat, framework, instance_launcher)
+        stage_robot_python(product, temporary, args.compat, framework, instance_launcher,
+                           vision_gate=args.vision_gate)
 
         for name in ('etc/ssl/certs/ca-certificates.crt', 'etc/pki/tls/certs/ca-bundle.crt'):
             if (args.glibc_root / name).is_file():

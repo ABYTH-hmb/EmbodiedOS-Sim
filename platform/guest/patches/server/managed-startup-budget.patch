@@ -1,0 +1,134 @@
+--- a/internal/robotruntime/catalog.go
++++ b/internal/robotruntime/catalog.go
+@@ -213,6 +213,17 @@
+ 	return nil
+ }
+ 
++// MaxReadinessTimeout reports the longest readiness deadline in the loaded bundles.
++func (c *Catalog) MaxReadinessTimeout() time.Duration {
++	c.mu.RLock()
++	defer c.mu.RUnlock()
++	var timeout time.Duration
++	for _, bundle := range c.bundles {
++		timeout = max(timeout, bundle.ReadinessTimeout)
++	}
++	return timeout
++}
++
+ func (c *Catalog) Resolve(match MatchKey) (Bundle, error) {
+ 	if err := validateMatch(match); err != nil {
+ 		return Bundle{}, err
+--- a/internal/bootstrap/managed_robot_runtime.go
++++ b/internal/bootstrap/managed_robot_runtime.go
+@@ -703,9 +703,14 @@
+ }
+ 
+ type managedSceneRobotLifecycle struct {
+-	orchestrator *robotruntime.Orchestrator
+-	store        *store.Store
+-	robots       *robotdomain.Service
++	orchestrator   *robotruntime.Orchestrator
++	store          *store.Store
++	robots         *robotdomain.Service
++	startupTimeout time.Duration
++}
++
++func (l *managedSceneRobotLifecycle) RobotStartupTimeout() time.Duration {
++	return l.startupTimeout
+ }
+ 
+ // Shutdown 只停止 Server 自己创建的 Robot 类型包实例，不停止外部共享的
+@@ -968,7 +973,14 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return &managedSceneRobotLifecycle{orchestrator: orchestrator, store: st, robots: robots}, nil
++	readiness := time.Duration(cfg.RobotRuntime.ReadinessTimeout)
++	if readiness <= 0 {
++		readiness = max(managedRobotReadinessTimeout, catalog.MaxReadinessTimeout())
++	}
++	return &managedSceneRobotLifecycle{
++		orchestrator: orchestrator, store: st, robots: robots,
++		startupTimeout: readiness + time.Minute,
++	}, nil
+ }
+ 
+ func safeRuntimeID(value string) string {
+--- a/internal/simulation/robot_lifecycle.go
++++ b/internal/simulation/robot_lifecycle.go
+@@ -59,11 +59,13 @@
+ 
+ func (s *Service) startSceneRobotsAsync(projectID string, instance SceneInstance) {
+ 	go func() {
+-		// Launcher 内部最多等待两分钟完成 AF、Ability、Pilot 与 Skill 对账。
+-		// 外层生命周期必须额外留出安全停止和失败持久化时间；两个 deadline
+-		// 完全相同时，readiness 超时会把 cleanup 一并取消，留下长期 starting
+-		// 的实例和孤儿进程。
+-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
++		// Give the managed launcher its configured readiness window plus time
++		// for stopping the instance and persisting a failed startup.
++		timeout := 3 * time.Minute
++		if coordinator, ok := s.robotLifecycle.(interface{ RobotStartupTimeout() time.Duration }); ok {
++			timeout = max(timeout, coordinator.RobotStartupTimeout())
++		}
++		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+ 		defer cancel()
+ 		_ = s.startSceneRobots(ctx, projectID, instance)
+ 	}()
+--- a/internal/simulation/robot_lifecycle_test.go
++++ b/internal/simulation/robot_lifecycle_test.go
+@@ -19,6 +19,7 @@
+ 	"context"
+ 	"errors"
+ 	"testing"
++	"time"
+ )
+ 
+ type recordingRobotLifecycle struct {
+@@ -68,6 +69,46 @@
+ 	}
+ 	r.stops = append(r.stops, reason)
+ 	return r.stopFailure
++}
++
++type budgetRecordingLifecycle struct {
++	recordingRobotLifecycle
++	deadlines chan time.Time
++}
++
++func (*budgetRecordingLifecycle) RobotStartupTimeout() time.Duration {
++	return 13 * time.Minute
++}
++
++func (r *budgetRecordingLifecycle) StartSceneRobots(ctx context.Context,
++	_ string, _ SceneInstance, _ []VirtualRobotDescriptor) error {
++	deadline, _ := ctx.Deadline()
++	r.deadlines <- deadline
++	return nil
++}
++
++func TestAsyncSceneRobotStartupKeepsManagedReadinessBudget(t *testing.T) {
++	client := &fakeRuntimeClient{healthy: true, info: RuntimeInfo{
++		State: "ready", Engine: "mujoco", Endpoint: "http://127.0.0.1:8090",
++	}}
++	service := NewService(client, nil, &memoryRuntimeStateStore{values: make(map[string]ProjectRuntimeState)})
++	lifecycle := &budgetRecordingLifecycle{deadlines: make(chan time.Time, 1)}
++	service.ConfigureRobotLifecycle(lifecycle)
++	instance, err := service.StartScene(context.Background(), "project-1", "depalletizing",
++		SceneStartRequest{RequestID: "request-1", Layout: "layout001"})
++	if err != nil {
++		t.Fatal(err)
++	}
++	before := time.Now()
++	service.startSceneRobotsAsync("project-1", instance)
++	select {
++	case deadline := <-lifecycle.deadlines:
++		if got := deadline.Sub(before); got < 13*time.Minute || got > 13*time.Minute+time.Second {
++			t.Fatalf("managed startup deadline = %v, want 13m", got)
++		}
++	case <-time.After(2 * time.Second):
++		t.Fatal("managed scene startup did not reach the launcher")
++	}
+ }
+ 
+ func TestSceneRobotLifecycleUsesRuntimeEndpointAndStopsBeforeRuntime(t *testing.T) {

@@ -143,6 +143,7 @@ prepare_guest() (
             --compat)
                 case "$2" in
                     server) need go x86_64-linux-musl-gcc patch ;;
+                    pilot) need go patch ;;
                     studio) need git node npm ;;
                     ability-worker) need patch ;;
                     *) die "Unknown compatibility component: $2" ;;

@@ -398,6 +398,7 @@ def verify_device(args):
     pilot = object_field(device, "pilot")
     if args.pilot_id:
         require(pilot.get("instance_id") == args.pilot_id, f"Robot {args.robot_id} is not paired with Pilot {args.pilot_id}")
+    runtime = None
     if device.get("runtime_instance") is not None or not args.pilot_id:
         runtime = object_field(device, "runtime_instance")
         require(runtime.get("scene_instance_id") == instance["instance_id"] and runtime.get("backend") == "mujoco",
@@ -424,6 +425,8 @@ def verify_device(args):
                and isinstance(ability.get("role"), str) and ability.get("healthy") is True
                and ability.get("selected") is True}
     issues = []
+    if runtime is not None and runtime.get("status") != "ready":
+        issues.append(f"managed Runtime {runtime.get('status', 'unknown')}")
     if pilot.get("status") != "online":
         issues.append(f"Pilot {pilot.get('status', 'unknown')}")
     age = heartbeat_age(pilot.get("last_heartbeat_at"), server_date)

@@ -220,7 +220,9 @@ def build_compatible_server(product, temporary):
                  'internal/simulation/client_lifecycle_timeout_test.go'):
         destination = patched / name
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / name, destination)
+        # The vendored files can have CRLF line endings in a clean checkout.
+        # Apply the LF patches to the normalized copy used by Go's overlay.
+        destination.write_bytes((source / name).read_bytes().replace(b'\r\n', b'\n'))
         replacements[str(source / name)] = str(destination.resolve())
     for patch in ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch'):
         subprocess.run(['patch', '--batch', '--fuzz=0', '-p1', '-i', PATCHES / 'server' / patch],

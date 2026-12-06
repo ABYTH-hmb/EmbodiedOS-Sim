@@ -58,6 +58,19 @@ pub const IOC_ACC_SUBMIT: u32 = 32;
 pub const IOC_ACC_CANCEL: u32 = 33;
 /// 查询 job 状态（软件后端惰性推进：查询时判定超时/完成）。arg = `*mut EmbAccStatus`。
 pub const IOC_ACC_QUERY: u32 = 34;
+/// Check the age of a camera observation before forwarding a motion command.
+pub const IOC_VISION_CHECK: u32 = 48;
+
+/// Camera observation lifetime for the visual control loop.
+pub const VISION_MAX_AGE_NS: u64 = 1_500_000_000;
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct EmbVisionCheck {
+    pub captured_ns: u64,
+    pub checked_ns: u64,
+    pub allowed: u64,
+}
 
 // ---- 消融开关位（IOC_SET_ABLATION 的入参）----
 /// 关闭调度模式对 buffer/accel 的降级联动（C-S 对照：只有模式，没有联动）。
@@ -334,6 +347,8 @@ pub enum IoctlCommand {
     AccQuery,
     /// 读入消融位图（hmb，P4 对照实验）。
     SetAblation,
+    /// Check a visual motion candidate against the kernel monotonic clock.
+    VisionCheck,
 }
 
 impl IoctlCommand {
@@ -345,6 +360,7 @@ impl IoctlCommand {
             Self::GetMode => core::mem::size_of::<u32>(),
             Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
             Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
+            Self::VisionCheck => core::mem::size_of::<EmbVisionCheck>(),
             _ => 0,
         }
     }
@@ -360,6 +376,7 @@ impl IoctlCommand {
             Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
             Self::AccSubmit => core::mem::size_of::<EmbAccSpec>(),
             Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
+            Self::VisionCheck => core::mem::size_of::<EmbVisionCheck>(),
             _ => 0,
         }
     }
@@ -385,6 +402,7 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
         IOC_ACC_SUBMIT => Some(IoctlCommand::AccSubmit),
         IOC_ACC_CANCEL => Some(IoctlCommand::AccCancel),
         IOC_ACC_QUERY => Some(IoctlCommand::AccQuery),
+        IOC_VISION_CHECK => Some(IoctlCommand::VisionCheck),
         IOC_SET_ABLATION => Some(IoctlCommand::SetAblation),
         _ => None,
     }

@@ -68,7 +68,7 @@ func NewHTTPRuntimeClient(endpoint string, client *http.Client) *HTTPRuntimeClie
 	lifecycleClient := client
 	if client == nil {
 		client = &http.Client{Timeout: 15 * time.Second}
-		// reset/stop 包含原生场景资源清理，预算独立于快速状态读取。
+		// reset/stop 的资源清理和完整 GLB 的传输使用比快速状态查询更长的预算。
 		// 创建仍返回 starting，长时间的就绪等待由 Profile 预算和状态轮询管理。
 		lifecycleClient = &http.Client{Timeout: 90 * time.Second}
 	}

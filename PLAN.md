@@ -1,96 +1,15 @@
-# EmbodiedOS-Sim 三阶段计划
+# StarryOS 原生平台实施计划
 
-更新日期：2026-11-18
+本轮由 hmb 负责。区域赛提交日期为 2026 年 12 月 20 日。
 
-截止日期：2026-12-20（12月19日内部冻结）
+| 阶段 | 工作 | 完成条件 |
+| --- | --- | --- |
+| 1. 清理并建结构 | 以 hmb 历史实现为对照，移除旧桥接、旧 Pilot 转发补丁和专用测试入口。准备官方平台发布包、Guest 初始化和 x86_64 QEMU。 | 一个启动入口，生产构建仅依赖 StarryOS、官方 Semantic 发布物和 Linux MuJoCo 接口。 |
+| 2. 原生应用兼容 | 分别验证 Guest、MuJoCo、Semantic Server、Studio、SDK、AbilityFramework 和 Pilot。 | 每一层独立通过后供下一层使用，使用浏览器、实际场景和心跳确认。 |
+| 3. 抓取闭环 | 先用固定输入完成导航、抓取、携物和放置，再接 DeepSeek 自然语言计划。检查动作终态、稳定持物和落点。 | 从干净环境启动全链路，复跑同一条真实抓放任务并冻结基线。 |
+| 4. 内核能力 | 在实际控制、图像和规划任务的工作线程接入 libembodied，按同一平台配置验证受管调度、缓冲、双核视觉。 | 按特性开关对照实际应用路径，有真实负载和内核事件相互印证。 |
+| 5. 提交 | 固定镜像、场景、组件版本和演示指令。复跑原平台、hmb 旧桥接和新 Guest。 | 独立记录全链路成功率、耗时和系统边界。部分完成时按已验证的范围提交。 |
 
-团队：hmb、lcr、xmj，每人每天约3小时
+首轮选择 x86_64，便于验证原版 CPython 与模型依赖。RV64 历史桥接版用于回归。内核效果比较使用同架构、同核数、同场景和同任务，并记录模型、审批等待、规划与仿真分段耗时。
 
-## 1. 项目目标
-
-先用最少代码跑通Semantic—StarryOS—MuJoCo基线，再完善已有内核创新，最后适配边缘设备。
-
-```text
-Semantic Server现有Robot API
- → Host Bridge
- → StarryOS Guest Agent
- → /dev/embodied与Guest控制计算
- → Host Bridge
- → Semantic Robot Command API
- → plugin-mujoco → MuJoCo
- → 新RobotState回到Guest
-```
-
-基线不修改Semantic、Pilot和MuJoCo核心，不自建Skill/Ability。Pilot任务编排只作为基线后的可选增强。
-
-## 2. 简化后的项目结构
-
-```text
-EmbodiedOS-Sim/
-├── source/
-│   ├── UPSTREAM_COMMIT.txt
-│   └── tgoskits/                         # 已有完整TGOSKits
-│       ├── os/StarryOS/kernel/src/embodied/
-│       ├── apps/starry/embodied-agent/   # 新增Guest Agent
-│       └── test-suit/.../embodied-*/     # 已有内核测试
-├── platform/
-│   ├── semantic/                         # 固定Semantic源码
-│   ├── mujoco/                           # 固定mujoco-runtime源码
-│   └── VERSIONS.md
-├── tools/
-│   ├── bridge/                           # 一个Host Bridge
-│   └── analyze/                          # 已有分析脚本
-├── scripts/                              # 构建、启动、演示、测试
-├── docs/                                 # 架构、实验和报告
-├── evidence/                             # 少量关键日志、CSV和图表
-├── PLAN.md
-├── GUIDE.md
-└── README.md
-```
-
-不再新增`integration/`、`workloads/`、`artifacts/`等多层目录。协议代码放`tools/bridge/protocol.py`，Guest对应结构放`embodied-agent/embodied_uapi.h`。
-
-## 3. 第一阶段：跑通基线
-
-时间：11月18日—11月30日。
-
-1. 固定并导入Semantic与mujoco-runtime源码和许可证。
-2. 独立启动Semantic、plugin-mujoco和StarryOS/QEMU。
-3. lcr实现Bridge：通过Semantic API读取RobotState、提交Robot Command、查询终态和hold。
-4. hmb实现Guest Agent：接收位姿，在Guest内调用`/dev/embodied`并计算限幅动作。
-5. xmj完成Semantic登录、Project、scene及ID配置自动化。
-6. 跑通RobotState→Guest→Action→Semantic→MuJoCo多步循环。
-7. 测试成功、超时、重复任务、Guest断线、Runtime断线和取消。
-
-验收：Semantic真实管理场景；StarryOS真实计算动作；MuJoCo状态真实变化；同一`task_id`贯穿链路；固定场景连续10次成功不少于9次；异常时机器人hold且只有一个终态。
-
-分工：hmb负责Guest、内核ABI和总集成；lcr负责MuJoCo及Bridge；xmj负责Semantic部署、配置和演示入口。
-
-## 4. 第二阶段：完善内核创新
-
-时间：12月1日—12月10日。
-
-当前画像、准入、LO/HI/RECOVERING、buffer配额和AI job软件后端已经存在。下一步只补关键缺口：
-
-1. hmb把已准入画像接入上游EDF/CBS，并阻止受管任务绕过准入。
-2. lcr让真实Guest控制/感知负载使用现有画像和buffer；小消息继续走socket，不强行上共享内存。
-3. xmj让模拟AI负载使用现有accel接口，并采集平台终态和数据。
-4. 运行A=fair、B=原生Deadline/CBS、C=完整联动、C-S=关闭联动的对照实验。
-
-指标：任务成功率、deadline miss、P50/P95/P99、模式切换与恢复时间、CPU利用率。每组至少30个独立run，保持场景、seed、目标和干扰一致。
-
-## 5. 第三阶段：边缘设备适配
-
-时间：12月11日—12月15日。
-
-只替换Guest运行位置和Bridge地址，Semantic、MuJoCo和协议不变。依次验证交叉编译、网络、Guest Agent、`/dev/embodied`和完整闭环；对比QEMU与设备的延迟、抖动和资源占用。12月13日前StarryOS不能原生启动，则使用“边缘设备Bridge＋QEMU StarryOS”保底，并在报告中如实说明。
-
-## 6. 提交冲刺
-
-- 12月16日：功能冻结，只修缺陷。
-- 12月17日：完成报告、贡献地图和干净环境复现。
-- 12月18日：录制正式演示和备用视频。
-- 12月19日：冻结并上传源码、数据、PPT和视频，下载回验。
-- 12月20日：仅处理提交平台异常。
-
-止损：11月24日Guest—MuJoCo未通则只做base trajectory；11月27日Semantic链路未通则全员联调；11月30日基线未验收则停止内核新功能；任何创新破坏闭环立即用feature关闭。
+具体操作和通过条件见 [模块接入与验收](docs/模块接入与验收.md)。

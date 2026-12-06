@@ -120,6 +120,17 @@ impl File {
         self.position.as_ref().map(|m| *m.lock())
     }
 
+    /// Serializes a read that commits only the bytes accepted by its consumer.
+    ///
+    /// `read` must use positioned I/O on this handle and update `position` by
+    /// the number of bytes consumed. It must not reenter cursor-based I/O on
+    /// this handle. Stream nodes have no cursor and do not invoke `read`.
+    pub fn with_read_position<T>(&self, read: impl FnOnce(&mut u64) -> T) -> Option<T> {
+        let mut position = self.position.as_ref()?.lock();
+        self.access_flags.fetch_or(1, Ordering::AcqRel);
+        Some(read(&mut position))
+    }
+
     /// Returns a reference to the underlying [`FileBackend`].
     pub fn backend(&self) -> VfsResult<&FileBackend> {
         self.access(FileFlags::empty())?;

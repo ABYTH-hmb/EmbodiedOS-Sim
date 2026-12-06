@@ -10,15 +10,6 @@ if(CMAKE_CROSSCOMPILING)
 endif()
 install(TARGETS wl-controller RUNTIME DESTINATION usr/bin)
 
-# Guest Edge Agent (P3 12/7): length-prefixed JSON frames, action whitelist,
-# parameter ranges, TTL, dedupe and a hold/reconnect state machine.
-add_executable(wl-agent edge-agent/wl-agent.c)
-target_compile_options(wl-agent PRIVATE -Wall -Wextra -Werror)
-if(CMAKE_CROSSCOMPILING)
-    target_link_options(wl-agent PRIVATE -static -no-pie)
-endif()
-install(TARGETS wl-agent RUNTIME DESTINATION usr/bin)
-
 # Same-build identity for all launcher/peer protocol inputs.
 set(RUNNER_INPUTS CMakeLists.txt workloads/shared.h workloads/shared.c workloads/ring.h workloads/ring.c workloads/sensor_stream.c
     workloads/wl-runner.c workloads/wl-sensor.c workloads/wl-perception.c

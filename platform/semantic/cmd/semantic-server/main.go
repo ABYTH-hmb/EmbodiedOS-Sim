@@ -21,7 +21,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"time"
 
 	"insightos.cn/semantic-framework/internal/bootstrap"
 	"insightos.cn/semantic-framework/pkg/config"
@@ -45,6 +47,18 @@ func main() {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "加载 .env 失败: %v\n", err)
 		os.Exit(1)
+	}
+
+	// Configure the shared outbound transport before any Server clients start.
+	if setting := os.Getenv("SEMANTIC_TLS_HANDSHAKE_TIMEOUT"); setting != "" {
+		timeout, err := time.ParseDuration(setting)
+		if err != nil || timeout <= 0 {
+			fmt.Fprintln(os.Stderr, "SEMANTIC_TLS_HANDSHAKE_TIMEOUT must be a positive duration")
+			os.Exit(1)
+		}
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.TLSHandshakeTimeout = timeout
+		http.DefaultTransport = transport
 	}
 
 	cfg, err := config.Load(configPath)

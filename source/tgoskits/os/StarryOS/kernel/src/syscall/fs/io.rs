@@ -20,7 +20,7 @@ use super::memfd::{
 use crate::{
     Errno, StarryError, StarryResult,
     file::{
-        Directory, File, FileLike, MountTableFile, Pipe, get_file_like,
+        Directory, File, FileLike, MountTableFile, Pipe, Socket, get_file_like,
         memfd::{F_SEAL_ANY_WRITE, F_SEAL_GROW, Memfd},
     },
     ipc::mqueue::MqDescriptor,
@@ -719,8 +719,9 @@ fn copy_user_iov_read_buf(source: IoVectorBuf<'_>) -> StarryResult<Vec<u8>> {
     Ok(data)
 }
 
-enum SendFile {
+enum SendFile<'a> {
     Direct(Arc<dyn FileLike>),
+    ReadPosition(&'a File, &'a mut u64),
     /// `*mut u64` is the user offset pointer; the `u64` is the kernel file position (not written
     /// back to userspace until a corresponding destination write succeeds).
     Offset(Arc<File>, *mut u64, u64),
@@ -737,7 +738,11 @@ enum SendFile {
 /// writes through the seal-aware [`crate::file::memfd::Memfd`] wrapper
 /// instead of unwrapping it to its inner `File` (which would bypass
 /// `F_SEAL_WRITE` and `F_SEAL_GROW`).
-fn send_offset_out(current: &UserTaskRef, fd: c_int, offset: *mut u64) -> StarryResult<SendFile> {
+fn send_offset_out(
+    current: &UserTaskRef,
+    fd: c_int,
+    offset: *mut u64,
+) -> StarryResult<SendFile<'static>> {
     let fl = get_file_like(fd)?;
     if let Ok(memfd) = fl.clone().downcast_arc::<crate::file::memfd::Memfd>() {
         return Ok(SendFile::OffsetMemfd(memfd, offset));
@@ -749,10 +754,11 @@ fn send_offset_out(current: &UserTaskRef, fd: c_int, offset: *mut u64) -> Starry
     ))
 }
 
-impl SendFile {
+impl SendFile<'_> {
     fn has_data(&self) -> bool {
         match self {
             SendFile::Direct(file) => file.poll(),
+            SendFile::ReadPosition(file, _) => file.poll(),
             SendFile::Offset(file, ..) => file.poll(),
             SendFile::OffsetMemfd(memfd, ..) => memfd.poll(),
         }
@@ -762,6 +768,7 @@ impl SendFile {
     fn read(&mut self, current: &UserTaskRef, mut buf: &mut [u8]) -> StarryResult<usize> {
         match self {
             SendFile::Direct(file) => file.read(&mut buf),
+            SendFile::ReadPosition(file, pos) => Ok(file.inner().read_at(&mut buf, **pos)?),
             SendFile::Offset(file, _, pos) => Ok(file.inner().read_at(&mut buf, *pos)?),
             SendFile::OffsetMemfd(memfd, offset) => {
                 let off = offset.vm_read(current)?;
@@ -778,6 +785,7 @@ impl SendFile {
                 super::memfd::memfd_checks_before_stream_write(file, buf.len() as u64)?;
                 file.write(&mut buf)
             }
+            SendFile::ReadPosition(..) => Err(StarryError::BadFileDescriptor),
             SendFile::Offset(file, user, pos) => {
                 let file_like: Arc<dyn FileLike> = file.clone();
                 super::memfd::memfd_checks_before_write_at(&file_like, *pos, buf.len() as u64)?;
@@ -798,8 +806,8 @@ impl SendFile {
 
 fn do_send(
     current: &UserTaskRef,
-    mut src: SendFile,
-    mut dst: SendFile,
+    mut src: SendFile<'_>,
+    mut dst: SendFile<'_>,
     len: usize,
     nonblock: bool,
 ) -> StarryResult<usize> {
@@ -841,9 +849,13 @@ fn do_send(
         };
         // Advance source offset by bytes actually transferred (partial dst.write
         // must not skip unread source data).
-        if let SendFile::Offset(_, user, pos) = &mut src {
-            *pos += bytes_written as u64;
-            user.vm_write(current, *pos)?;
+        match &mut src {
+            SendFile::ReadPosition(_, pos) => **pos += bytes_written as u64,
+            SendFile::Offset(_, user, pos) => {
+                *pos += bytes_written as u64;
+                user.vm_write(current, *pos)?;
+            }
+            _ => {}
         }
         total_written += bytes_written;
         remaining -= bytes_written;
@@ -875,7 +887,7 @@ pub fn sys_sendfile(
         return Err(StarryError::InvalidInput);
     }
 
-    let src: SendFile = if !offset.is_null() {
+    let src = if !offset.is_null() {
         let pos = offset.vm_read(current)?;
 
         if pos > u32::MAX as u64 {
@@ -884,12 +896,28 @@ pub fn sys_sendfile(
 
         SendFile::Offset(File::from_fd(in_fd)?, offset, pos)
     } else {
-        // 拒绝 pipe 输入：File::from_fd 对 pipe 会失败，但 get_file_like 会成功，后续 read 会返回 EPIPE。Linux sendfile 对 pipe 输入也是 EPIPE。
-        let _in_file = File::from_fd(in_fd)?;
+        let in_file = File::from_fd(in_fd)?;
+        // Pipes and sockets never take a VFS file cursor lock. Keep the input
+        // cursor locked while sending so shared descriptors see only committed bytes.
+        if len != 0
+            && (out_file.is::<Pipe>() || out_file.is::<Socket>())
+            && in_file.inner().location().node_type() == NodeType::RegularFile
+            && let Some(result) = in_file.inner().with_read_position(|pos| {
+                do_send(
+                    current,
+                    SendFile::ReadPosition(&in_file, pos),
+                    SendFile::Direct(out_file.clone()),
+                    len,
+                    false,
+                )
+            })
+        {
+            return result.map(|n| n as isize);
+        }
         SendFile::Direct(get_file_like(in_fd)?)
     };
 
-    let dst: SendFile = SendFile::Direct(out_file);
+    let dst = SendFile::Direct(out_file);
 
     do_send(current, src, dst, len, false).map(|n: usize| n as _)
 }
@@ -974,13 +1002,13 @@ pub fn sys_copy_file_range(
         }
     }
 
-    let src: SendFile = if !off_in.is_null() {
+    let src = if !off_in.is_null() {
         SendFile::Offset(file_in, off_in, pos_in)
     } else {
         SendFile::Direct(file_in)
     };
 
-    let dst: SendFile = if !off_out.is_null() {
+    let dst = if !off_out.is_null() {
         send_offset_out(current, fd_out, off_out)?
     } else {
         SendFile::Direct(get_file_like(fd_out)?)
@@ -1119,7 +1147,7 @@ pub fn sys_splice(
         SendFile::Direct(get_file_like(fd_in)?)
     };
     // 12. 构造输出端。
-    let dst: SendFile = if out_pos.is_some() {
+    let dst = if out_pos.is_some() {
         // Route memfd output through the seal-aware wrapper rather
         // than `File::from_fd`'s auto-unwrap.
         send_offset_out(current, fd_out, off_out.cast())?

@@ -1,15 +1,15 @@
 # Embodied Runtime
 
-运行在StarryOS Guest中的具身任务程序。这里不实现Semantic网页、LLM或MuJoCo物理仿真；它负责Guest侧协议、控制决策和可复现负载。
+用于验证 StarryOS 的具身任务内核接口，包含设备库与可复现负载。原版 Semantic 平台的 Guest 部署位于仓库根目录的 platform/guest。
 
 ## 目录
 
 ```text
 embodied-runtime/
-├── edge-agent/   # Bridge协议、Mission、视觉和动作决策
-├── workloads/    # Sensor、Perception、Controller、Background及传输
-├── telemetry/    # CSV、CPU校准和A/B结果检查
-└── tests/        # Host合同测试和Guest源码指纹入口
+├── libembodied/  # /dev/embodied 用户态调用和 UAPI
+├── workloads/    # 感知、缓冲、控制与后台压力测试负载
+├── telemetry/    # CSV、CPU 校准和 A/B 结果检查
+└── tests/        # Host 合同测试和 Guest 源码指纹入口
 ```
 
 ## 构建Host测试
@@ -38,7 +38,7 @@ FEATURES="starry-kernel/embodied" \
   --log ../../build/logs/embodied-runtime.log
 ```
 
-`run_guest.py`会写入当前源码指纹、调用`qemu/system/embodied-runtime`，并检查Guest输出的源码身份，防止把旧镜像当成新结果。
+`run_guest.py` 会写入当前源码指纹，调用 `qemu/system/embodied-contract`，并检查 Guest 输出的源码身份。
 
 ## 负载
 

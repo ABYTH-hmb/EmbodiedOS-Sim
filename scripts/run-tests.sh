@@ -5,6 +5,7 @@
 #   bash scripts/run-tests.sh list                # 只列用例（不启动 QEMU）
 #   bash scripts/run-tests.sh top                 # 跑 6 个顶层用例（每个约 5~10 分钟，TCG）
 #   bash scripts/run-tests.sh case qemu/pid1      # 跑单个用例
+#   bash scripts/run-tests.sh innovations         # 跑调度、缓冲和软件加速设备回归
 #   bash scripts/run-tests.sh system [N]          # 跑 system 大组；N 限制前 N 个（默认全跑，数小时）
 #
 # 产物：build/logs/tests-<时间戳>/{summary.txt, <case>.log}
@@ -15,6 +16,10 @@ ROOT=$PWD
 SRC=$ROOT/source/tgoskits
 source "$HOME/.cargo/env" 2>/dev/null || true
 export PATH="$HOME/local/bin:$HOME/toolchains/riscv64-linux-musl-cross/bin:/usr/bin:$PATH"
+# Keep verified base images and injected case assets between invocations.  The
+# xtask default is a disposable multi-GB directory, which makes every single
+# case spend several minutes extracting the same archive again.
+export AXBUILD_STARRY_ROOTFS_SCOPE_DIR="${AXBUILD_STARRY_ROOTFS_SCOPE_DIR:-$SRC/target/starry-test-rootfs-cache}"
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 OUT=$ROOT/build/logs/tests-$STAMP
@@ -40,6 +45,7 @@ run_case() {
   elif [ $rc -eq 124 ]; then verdict=TIMEOUT
   else verdict=FAIL; fi
   printf '%-8s %-40s rc=%-3s %ss\n' "$verdict" "$case" "$rc" "$dt" | tee -a "$OUT/summary.txt"
+  grep -E "_BENCH group=" "$OUT/$name.log" | tee -a "$OUT/summary.txt"
   grep -E "^(PASS|FAIL|SKIP)|result:|failed:" "$OUT/$name.log" | tail -3 | tee -a "$OUT/summary.txt"
 }
 
@@ -55,6 +61,11 @@ case "${1:-list}" in
   case)
     [ $# -ge 2 ] || { echo "用法: bash scripts/run-tests.sh case qemu/pid1" >&2; exit 2; }
     run_case "$2" ;;
+  innovations)
+    export FEATURES="${FEATURES:-starry-kernel/embodied}"
+    for c in embodied-sched embodied-buffer embodied-accel; do
+      run_case "qemu/system/$c"
+    done ;;
   system)
     N=${2:-0}
     mapfile -t CASES < <(ls -d "$SRC"/test-suit/starryos/qemu/system/*/ 2>/dev/null | xargs -n1 basename)

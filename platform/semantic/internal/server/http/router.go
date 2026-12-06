@@ -19,6 +19,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 
 	"insightos.cn/semantic-framework/internal/server/auth"
 	"insightos.cn/semantic-framework/internal/server/http/handlers"
@@ -189,7 +190,8 @@ func NewRouter(logger *log.Logger, authSvc *auth.Service, chatH *handlers.ChatHa
 					r.Get("/instances/{instance_id}", simulationH.HandleScene)
 					r.Get("/instances/{instance_id}/snapshot", simulationH.HandleSceneSnapshot)
 					r.Get("/instances/{instance_id}/viewer-scene", simulationH.HandleViewerScene)
-					r.Get("/instances/{instance_id}/viewer-scene/content", simulationH.HandleViewerSceneContent)
+					r.With(viewerSceneWriteDeadline, chimiddleware.Compress(1, "model/gltf-binary")).
+						Get("/instances/{instance_id}/viewer-scene/content", simulationH.HandleViewerSceneContent)
 					r.Post("/instances/{instance_id}/sync-map", simulationH.HandleSyncSceneMap)
 					r.Get("/instances/{instance_id}/source-links", simulationH.HandleSourceLink)
 					r.Get("/instances/{instance_id}/evaluation", simulationH.HandleSceneEvaluation)

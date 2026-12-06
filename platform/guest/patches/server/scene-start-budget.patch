@@ -1,0 +1,40 @@
+--- a/internal/simulation/registry.go
++++ b/internal/simulation/registry.go
+@@ -142,7 +142,10 @@
+ 		}
+ 		key = keys[0]
+ 	}
+-	if _, ok := r.bindings[key]; ok {
++	if binding, ok := r.bindings[key]; ok {
++		if timeout := binding.Profile.SceneStartTimeoutSeconds; timeout > 0 {
++			profile.SceneStartTimeoutSeconds = timeout
++		}
+ 		profile.AvailabilityKnown = true
+ 		r.observed[key] = profile
+ 	}
+--- a/internal/simulation/catalog_timeout_test.go
++++ b/internal/simulation/catalog_timeout_test.go
+@@ -13,3 +13,23 @@
+ 		t.Fatalf("未采用 Runtime 声明的场景加载预算: %v", got)
+ 	}
+ }
++
++func TestObservedRuntimeKeepsConfiguredSceneStartBudget(t *testing.T) {
++	const installation = "linux-mujoco"
++	registry, err := NewRuntimeRegistry(RuntimeBinding{
++		InstallationID: installation,
++		Profile: RuntimeProfile{RuntimeProfileID: "mujoco", SceneStartTimeoutSeconds: 600},
++		Client: &fakeRuntimeClient{},
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	registry.observe(installation, RuntimeProfile{RuntimeProfileID: "mujoco", Available: true})
++	profile := registry.Profiles()[0]
++	if got := catalogSceneStartTimeout(profile); got != 10*time.Minute {
++		t.Fatalf("got observed scene start budget %v, want 10m", got)
++	}
++	if !profile.Available || !profile.AvailabilityKnown {
++		t.Fatal("runtime availability must still come from the observed profile")
++	}
++}

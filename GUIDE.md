@@ -35,9 +35,10 @@ Studio 模式下，浏览器和 Pilot 的 WebSocket 共用 Guest 内的原版 Ga
 
 | 选项 | 影响范围 | 额外构建依赖 |
 | --- | --- | --- |
-| `--compat server` | 从仓库构建 Guest 用户态 Server，适配 GLB 下载与出站 TLS 时限。独立配对的 Pilot 可用已注册的 SDK 场景同步地图，断线或 Server 重启后可按原执行回执恢复工作流。 | Go、patch、x86_64 musl C 编译器 |
+| `--compat server` | 从仓库构建 Guest 用户态 Server，适配 GLB 下载与出站 TLS 时限。独立配对的 Pilot 可用已注册的 SDK 场景同步地图，断线或 Server 重启后可按原执行回执恢复工作流。MuJoCo 场景冷启动默认等待 10 分钟，可用 `EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS` 调整。场景就绪后，受管实例默认等待 8 分钟，带静态 AbilityFramework 候选时为 12 分钟。 | Go、patch、x86_64 musl C 编译器 |
 | `--compat studio` | 按 `bundle.lock` 的固定提交构建前端，登录请求最多等待 300 秒。VM101 实测登录耗时 190 秒，Windows Chrome 成功进入项目页。可用 `EMBODIED_STUDIO_REPO` 指定本地源码镜像。 | Git、Node.js 22.12 或更新版本、npm |
-| `--compat ability-worker` | 对安装后的 Python worker 应用延迟导入补丁。 | patch |
+| `--compat pilot` | 复测 Guest 原生搬运时使用。已有 Ability Task 的状态查询遇到连接超时可有限重试，并沿用原任务号。独立配对入口和受管 Bundle 使用同一构建产物。 | Go、patch |
+| `--compat ability-worker` | 延迟导入 Ability 依赖，SDK 运动学初始化只加载规划使用的碰撞网格，保留碰撞检查。 | patch |
 
 从 platform/guest/config.env.example 复制实际配置到 build/ 下。填写 SIM_BASE_URL 和宿主 MuJoCo 真实资产路径 SIM_ASSET_ROOT。后者用于让 Guest 中的 IK 读取原版实例描述所引用的模型。模型密钥经 Studio 管理。
 
@@ -65,6 +66,27 @@ bash scripts/democtl.sh logs
 在 Studio 设备中心给独立 Pilot 配对，保存同一 Pilot ID 和数据目录。使用 [第 7 项](docs/模块接入与验收.md#7-guest-内的-semantic-pilot) 的 Server HTTP 地址、Gateway WebSocket 地址和 `pilot-registration` 探针，并按[第 8 项](docs/模块接入与验收.md#8-固定参数的导航抓取和放置-skill)检查三个 Skill 的安装版本。真实 DeepSeek 端点和密钥在 Studio 内配置。Guest 到模型的 TLS 握手超时时，按第 3 节加入可选 Nginx 转发。
 
 固定参数和自然语言分别在专属场景复位后运行。确认四步均为 `completed`，同时核对 MuJoCo 的抬升、持物、落点和双夹爪释放。原生 AbilityFramework 验收和当前缺口见[第 6 项](docs/模块接入与验收.md#原生-abilityframework-复测2026-12-05)；此联调路径未启用 `starry-kernel/embodied`。
+
+#### Linux Ability 相机附件
+
+Linux AbilityFramework 和 Guest Pilot 使用不同磁盘时，在两边各启动附件传输程序。宿主传入 AbilityFramework 的实际工件交换目录。Guest 传入 Pilot 可读的本地目录，并把 Pilot 的 `SEMANTIC_ABILITY_ARTIFACT_ROOT` 设置为该目录。两边用各自受限的文件保存同一个随机令牌。
+
+```bash
+# Linux 宿主
+python3 platform/guest/ability_exchange.py serve \
+  --root "$LINUX_ABILITY_EXCHANGE" --token-file "$HOST_EXCHANGE_TOKEN"
+```
+
+```sh
+# StarryOS Guest
+export LD_LIBRARY_PATH=/opt/embodied-platform/glibc
+export SEMANTIC_ABILITY_ARTIFACT_ROOT=/var/lib/embodied-platform/capture-exchange
+/opt/embodied-platform/python/bin/python3.13 /opt/embodied-platform/ability_exchange.py proxy \
+  --root "$SEMANTIC_ABILITY_ARTIFACT_ROOT" --token-file "$GUEST_EXCHANGE_TOKEN" \
+  --ability-url http://10.0.2.2:18196 --exchange-url http://10.0.2.2:18198
+```
+
+把独立 Pilot 的 `abilityFramework.endpoint` 指向 `http://127.0.0.1:18199`，在同一环境中启动 Pilot。代理在转交已完成的状态回执前，把 `captures/` 下的相机文件写到本地交换目录。用同一次相机调用核对 Pilot 的附件引用和 Studio 读回结果。
 
 ### VM101 软件仿真下的 Ability 启动试验
 

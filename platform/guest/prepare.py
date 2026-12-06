@@ -38,7 +38,7 @@ def parse_args():
     parser.add_argument('--config', default=HERE / 'config.env.example', type=Path, metavar='FILE')
     parser.add_argument('--ability-framework-bin', type=Path, metavar='FILE')
     parser.add_argument('--robot-instance-bin', type=Path, metavar='FILE')
-    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'ability-worker'), default=[])
+    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker'), default=[])
     parser.add_argument('--deepseek-nginx-dir', type=Path, metavar='DIR')
     return parser.parse_args()
 
@@ -210,30 +210,56 @@ def deduplicate_libraries(directory):
     print(f'Shared native library aliases: {counts} copies, {bytes_saved} bytes', flush=True)
 
 
-def build_compatible_server(product, temporary):
+def patch_semantic_sources(temporary, component, paths, patches):
     source = (HERE.parent / 'semantic').resolve()
-    patched = temporary / 'semantic-server-src'
+    patched = temporary / f'semantic-{component}-src'
     replacements = {}
-    for name in ('internal/bootstrap/robot_map_checkpoint.go', 'internal/robot/service.go',
-                 'internal/store/robot.go', 'internal/workflow/scheduler.go',
-                 'internal/simulation/client.go', 'internal/simulation/viewer_scene.go',
-                 'internal/simulation/client_lifecycle_timeout_test.go'):
+    for name in paths:
         destination = patched / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         # The vendored files can have CRLF line endings in a clean checkout.
         # Apply the LF patches to the normalized copy used by Go's overlay.
         destination.write_bytes((source / name).read_bytes().replace(b'\r\n', b'\n'))
         replacements[str(source / name)] = str(destination.resolve())
-    for patch in ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch'):
-        subprocess.run(['patch', '--batch', '--fuzz=0', '-p1', '-i', PATCHES / 'server' / patch],
+    for patch in patches:
+        subprocess.run(['patch', '--batch', '--fuzz=0', '-p1', '-i', PATCHES / component / patch],
                        cwd=patched, check=True)
     overlay = patched / 'overlay.json'
     overlay.write_text(json.dumps({'Replace': replacements}), encoding='utf-8')
+    return source, overlay.resolve()
+
+
+def build_compatible_server(product, temporary):
+    source, overlay = patch_semantic_sources(temporary, 'server', (
+        'internal/bootstrap/robot_map_checkpoint.go', 'internal/robot/service.go',
+        'internal/store/robot.go', 'internal/workflow/scheduler.go',
+        'internal/simulation/client.go', 'internal/simulation/viewer_scene.go',
+        'internal/simulation/client_lifecycle_timeout_test.go',
+        'internal/bootstrap/managed_robot_runtime.go', 'internal/robotruntime/catalog.go',
+        'internal/simulation/robot_lifecycle.go', 'internal/simulation/robot_lifecycle_test.go',
+        'internal/simulation/registry.go', 'internal/simulation/catalog_timeout_test.go',
+    ), ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch',
+        'managed-startup-budget.patch', 'scene-start-budget.patch'))
     env = dict(os.environ, CGO_ENABLED='1', CC='x86_64-linux-musl-gcc', GOOS='linux', GOARCH='amd64')
-    subprocess.run(['go', 'build', '-overlay', str(overlay.resolve()), '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
+    subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
                     '-ldflags=-linkmode=external -extldflags=-static', '-o',
                     product / 'bin/semantic-server', './cmd/semantic-server'],
                    cwd=source, env=env, check=True)
+
+
+def build_compatible_pilot(product, temporary):
+    source, overlay = patch_semantic_sources(temporary, 'pilot', (
+        'internal/pilot/abilityframework.go', 'internal/pilot/abilityframework_test.go',
+    ), ('task-status-retry.patch',))
+    binary = temporary / 'semantic-pilot'
+    env = dict(os.environ, CGO_ENABLED='0', GOOS='linux', GOARCH='amd64')
+    subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=netgo,osusergo',
+                    '-o', binary, './cmd/semantic-pilot'], cwd=source, env=env, check=True)
+    installed = product / 'bin/semantic-pilot'
+    bundle_binary = product / 'robot-bundles' / BUNDLE / 'bin/semantic-pilot'
+    binary.replace(installed)
+    bundle_binary.unlink()
+    os.link(installed, bundle_binary)
 
 
 def build_compatible_studio(product, temporary):
@@ -272,8 +298,9 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher)
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'hardlink',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
     if 'ability-worker' in compat:
-        subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', PATCHES / 'ability' / 'ability-bootstrap.patch'],
-                       cwd=site_packages, check=True)
+        for patch in ('ability-bootstrap.patch', 'collision-only-kinematics.patch'):
+            subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
+                            '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
     if instance_launcher is not None:
         (bundle / 'bin/semantic-robot-instance').write_bytes(instance_launcher)
         print(f'Robot instance launcher override SHA-256 {hashlib.sha256(instance_launcher).hexdigest()}', flush=True)
@@ -366,9 +393,12 @@ def main():
         product = root / 'opt/embodied-platform'
         product.mkdir(parents=True)
         stage_release(args.archive, product, temporary)
-        count, saved = share_identical_files((product / 'robot-bundles' / BUNDLE / 'bin/semantic-pilot',
-                                              product / 'bin/semantic-pilot'))
-        print(f'Shared Pilot binaries: {count} copies, {saved} bytes', flush=True)
+        if 'pilot' in args.compat:
+            build_compatible_pilot(product, temporary)
+        else:
+            count, saved = share_identical_files((product / 'robot-bundles' / BUNDLE / 'bin/semantic-pilot',
+                                                   product / 'bin/semantic-pilot'))
+            print(f'Shared Pilot binaries: {count} copies, {saved} bytes', flush=True)
         if 'server' in args.compat:
             build_compatible_server(product, temporary)
         if 'studio' in args.compat:
@@ -393,6 +423,11 @@ def main():
         config_text = args.config.read_text(encoding='utf-8-sig')
         if re.search(r'^\s*(?:export\s+)?SEMANTIC_ADMIN_PASSWORD\s*=', config_text, re.MULTILINE):
             raise SystemExit('Configure an admin password file path in config.env instead of a password value')
+        if 'server' in args.compat:
+            # The compatible Server also leaves this budget available to the scene lifecycle.
+            readiness = '12m' if framework is not None else '8m'
+            config_text = (f': "${{SEMANTIC_ROBOT_RUNTIME_READINESS_TIMEOUT:={readiness}}}"\n'
+                           ': "${EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS:=600}"\n' + config_text)
         if framework is not None:
             config_text = ('EMBODIED_AF_STARTUP_TIMEOUT_SECONDS=540\nGLOG_minloglevel=1\n'
                            'PYTHONDONTWRITEBYTECODE=1\n' + config_text)
@@ -402,6 +437,7 @@ def main():
         (product / 'init.sh').write_text((HERE / 'init.sh').read_text(encoding='utf-8'), encoding='utf-8')
         (product / 'init.sh').chmod(0o755)
         shutil.copyfile(HERE / 'verify.py', product / 'verify.py')
+        shutil.copyfile(HERE / 'ability_exchange.py', product / 'ability_exchange.py')
         shutil.copyfile(HERE / 'bundle.lock', product / 'bundle.lock')
         if output.exists():
             output.rmdir()

@@ -153,12 +153,17 @@ def verify_host(args):
           f"scene={scene.get('scene_key')} layout={scene.get('layout')} {counts}", flush=True)
 
 
-def guest_project(args):
+def guest_login(args):
     studio = Origin(args.studio_url, args.timeout)
     require(studio.json("/api/v1/system/healthz").get("status") == "ok", "Guest Semantic healthz is not healthy")
     auth = studio.json("/api/v1/auth/login", data={"username": args.username, "password": read_password(args.password_file)})
     token = auth.get("token")
     require(isinstance(token, str) and token and "\r" not in token and "\n" not in token, "Guest login did not return a valid token")
+    return studio, token
+
+
+def guest_project(args):
+    studio, token = guest_login(args)
     projects = list_field(studio.json("/api/v1/projects", token=token), "projects")
     active = [project for project in projects if isinstance(project, dict) and project.get("is_active") is True]
     require(len(active) == 1, "Guest Semantic did not return exactly one active project")
@@ -355,9 +360,33 @@ def heartbeat_age(timestamp, server_date=None):
     return (now - heartbeat).total_seconds()
 
 
+def verify_pilot_registration(args):
+    studio, token = guest_login(args)
+    devices = list_field(studio.json("/api/v1/devices", token=token), "devices")
+    device = next((d for d in devices if isinstance(d, dict) and d.get("robot_id") == args.robot_id), None)
+    require(device is not None, f"Robot {args.robot_id} is missing from Guest devices")
+    pilot = object_field(device, "pilot")
+    require(pilot.get("instance_id") == args.pilot_id, f"Robot {args.robot_id} is not paired with Pilot {args.pilot_id}")
+    require(pilot.get("status") == "online", f"Guest Server reports Pilot {args.pilot_id} as {pilot.get('status')}")
+    if args.instance_id:
+        sdk = object_field(object_field(device, "configuration"), "sdk")
+        require(sdk.get("scene_instance_id") == args.instance_id, "Pilot SDK scene differs from --instance-id")
+    stamp = pilot.get("last_heartbeat_at")
+    require(heartbeat_age(stamp) is not None, "registered Pilot has no valid heartbeat timestamp")
+    if args.require_installed:
+        installed = {f"{item['name']}@{item['version']}" for item in list_field(device, "installed_skills")
+                     if isinstance(item, dict) and item.get("name") and item.get("version")
+                     and item.get("status") == "installed" and item.get("enabled") is True}
+        missing = sorted(set(args.require_installed) - installed)
+        require(not missing, "Pilot has not installed and enabled " + ", ".join(missing))
+        print("Pilot installed and enabled | " + ", ".join(sorted(set(args.require_installed))), flush=True)
+    print(f"Pilot registration PASS | Robot {args.robot_id} | Pilot {args.pilot_id} | Server reports online "
+          f"| last heartbeat {stamp}", flush=True)
+
+
 def verify_device(args):
     studio, token, _, project = guest_project(args)
-    _, instance, _ = guest_scene(studio, token, project, args)
+    state, instance, instance_path = guest_scene(studio, token, project, args)
     with studio.request("/api/v1/devices/snapshot", token=token) as response:
         result = json.load(response)
         server_date = response.headers.get("Date")
@@ -366,10 +395,25 @@ def verify_device(args):
     robots = list_field(snapshot, "robots")
     device = next((robot for robot in robots if isinstance(robot, dict) and robot.get("robot_id") == args.robot_id), None)
     require(device is not None, f"scene Robot {args.robot_id} is missing from the Guest device snapshot")
-    runtime = object_field(device, "runtime_instance")
-    require(runtime.get("scene_instance_id") == instance["instance_id"] and runtime.get("backend") == "mujoco",
-            f"Robot {args.robot_id} device runtime does not belong to the active MuJoCo scene")
     pilot = object_field(device, "pilot")
+    if args.pilot_id:
+        require(pilot.get("instance_id") == args.pilot_id, f"Robot {args.robot_id} is not paired with Pilot {args.pilot_id}")
+    if device.get("runtime_instance") is not None or not args.pilot_id:
+        runtime = object_field(device, "runtime_instance")
+        require(runtime.get("scene_instance_id") == instance["instance_id"] and runtime.get("backend") == "mujoco",
+                f"Robot {args.robot_id} device runtime does not belong to the active MuJoCo scene")
+        deployment = "managed"
+    else:
+        sdk = object_field(object_field(device, "configuration"), "sdk")
+        require(sdk.get("scene_instance_id") == instance["instance_id"], "paired Pilot SDK is bound to another scene")
+        installation = object_field(state, "runtime_installation")
+        require(installation.get("installation_id") == args.runtime_installation and installation.get("engine") == "mujoco"
+                and installation.get("status") == "ready", "active MuJoCo installation is not ready")
+        live = object_field(studio.json(instance_path + "/snapshot", token=token), "snapshot")
+        check_snapshot(live, instance["instance_id"], instance["generation"])
+        require(any(isinstance(r, dict) and r.get("robot_id") == args.robot_id for r in list_field(live, "robots")),
+                "paired Robot is absent from the live MuJoCo scene")
+        deployment = "independently paired"
     framework = object_field(device, "ability_framework")
     abilities = list_field(device, "abilities")
     required = set(args.require_role or (
@@ -392,14 +436,15 @@ def verify_device(args):
     if missing := sorted(required - healthy):
         issues.append(f"{len(required & healthy)}/{len(required)} required Ability roles healthy and selected; missing {','.join(missing)}")
     require(not issues, f"Robot {args.robot_id}: " + " | ".join(issues))
-    print(f"Stage 7 PASS | Robot {args.robot_id} in scene {instance['instance_id']} | Pilot online heartbeat={max(age, 0):.1f}s "
+    print(f"Stage 7 PASS | {deployment} Robot {args.robot_id} in scene {instance['instance_id']} | Pilot online heartbeat={max(age, 0):.1f}s "
           f"| selected healthy Ability roles={','.join(sorted(required))}", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("2", "3", "4", "7", "all"), required=True,
-                        help="2: host MuJoCo, 3: Guest Semantic, 4: Studio GLB/pose, 7: device readiness; all: 2-4 only")
+    parser.add_argument("--stage", choices=("2", "3", "4", "7", "pilot-registration", "all"), required=True,
+                        help="2: host MuJoCo, 3: Guest Semantic, 4: Studio GLB/pose, 7: device readiness, "
+                             "pilot-registration: paired Pilot identity from the Guest Server; all: 2-4 only")
     parser.add_argument("--runtime-url", default="http://127.0.0.1:18036", help="host MuJoCo HTTP origin")
     parser.add_argument("--studio-url", default=f"http://127.0.0.1:{os.environ.get('EMBODIED_STUDIO_PORT', '13000')}",
                         help="forwarded Guest Studio HTTP origin")
@@ -412,14 +457,23 @@ def main():
     parser.add_argument("--require-skill", action="append", help="stage 3 exact registry skill name, repeatable; defaults to the two depalletizing skills")
     parser.add_argument("--timeout", type=float, default=35, help="HTTP and pose socket timeout in seconds")
     parser.add_argument("--glb-timeout", type=float, default=270, help="GLB socket timeout in seconds")
-    parser.add_argument("--robot-id", default="r1_pro_tote_gripper-1", help="stage 7 scene Robot ID")
+    parser.add_argument("--robot-id", default="r1_pro_tote_gripper-1", help="Robot ID for device readiness or Pilot registration")
+    parser.add_argument("--pilot-id", help="verify this enrolled Pilot for pilot-registration or stage 7; required for independently paired Robots")
+    parser.add_argument("--require-installed", action="append", metavar="NAME@VERSION",
+                        help="require the paired Pilot to report this exact Skill installed and enabled, repeatable")
     parser.add_argument("--require-role", action="append", help="stage 7 required selected Ability role, repeatable; defaults to the seven R1 Pro roles")
     parser.add_argument("--heartbeat-max-age", type=float, default=15, help="stage 7 maximum acceptable Pilot heartbeat age in seconds")
     args = parser.parse_args()
+    if args.stage == "pilot-registration" and not args.pilot_id:
+        parser.error("--stage pilot-registration requires --pilot-id")
+    if args.require_installed and (args.stage != "pilot-registration" or any(
+            not re.fullmatch(r"[^@\s]+@[^@\s]+", value) for value in args.require_installed)):
+        parser.error("--require-installed needs --stage pilot-registration and an exact NAME@VERSION")
     if not all(math.isfinite(value) and value > 0 for value in (args.timeout, args.glb_timeout, args.heartbeat_max_age)):
         parser.error("timeouts and heartbeat age must be finite and greater than zero")
-    for number, check in (("2", verify_host), ("3", verify_guest), ("4", verify_studio), ("7", verify_device)):
-        if args.stage != number and not (args.stage == "all" and number != "7"):
+    for number, check in (("2", verify_host), ("3", verify_guest), ("4", verify_studio), ("7", verify_device),
+                          ("pilot-registration", verify_pilot_registration)):
+        if args.stage != number and not (args.stage == "all" and number in ("2", "3", "4")):
             continue
         try:
             check(args)

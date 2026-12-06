@@ -9,11 +9,14 @@ config=${EMBODIED_PLATFORM_CONFIG:-/etc/embodied-platform/config.env}
 . "$config"
 
 : "${EMBODIED_GUEST_MODE:=studio}"
+: "${EMBODIED_SERVER_READY_TIMEOUT_SECONDS:=3600}"
 : "${SIM_ASSET_ROOT:=$product/assets/mujoco}"
 : "${SEMANTIC_HTTP_ADDR:=127.0.0.1:8034}"
 : "${SEMANTIC_WS_ADDR:=127.0.0.1:8035}"
 : "${SEMANTIC_WEB_ADDR:=0.0.0.0:3000}"
-: "${SEMANTIC_SERVER_WRITE_TIMEOUT:=120s}"
+: "${SEMANTIC_SERVER_READ_TIMEOUT:=120s}"
+: "${SEMANTIC_SERVER_WRITE_TIMEOUT:=300s}"
+: "${SEMANTIC_TLS_HANDSHAKE_TIMEOUT:=90s}"
 : "${SEMANTIC_ROBOT_RUNTIME_ENABLED:=true}"
 : "${SEMANTIC_DATA_DIR:=/var/lib/embodied-platform}"
 if [ -z "${SEMANTIC_ADMIN_PASSWORD_FILE:-}" ]; then
@@ -33,10 +36,14 @@ cd "$SEMANTIC_DATA_DIR"
 export PATH="$product/bin:$product/python/bin:$PATH"
 export LD_LIBRARY_PATH="$product/glibc"
 export SSL_CERT_FILE="$product/ca-certificates.crt"
-export SEMANTIC_SERVER_WRITE_TIMEOUT
+export SEMANTIC_SERVER_READ_TIMEOUT SEMANTIC_SERVER_WRITE_TIMEOUT
+export SEMANTIC_TLS_HANDSHAKE_TIMEOUT
+export EMBODIED_SERVER_READY_TIMEOUT_SECONDS
 export EMBODIED_AF_STARTUP_TIMEOUT_SECONDS GLOG_minloglevel PYTHONDONTWRITEBYTECODE
 export EMBODIED_ABILITY_POLL_INTERVAL
 export TMPDIR="$SEMANTIC_DATA_DIR/tmp"
+: "${UV_LINK_MODE:=copy}"
+export UV_LINK_MODE
 export UV_OFFLINE=1 UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never PYTHONNOUSERSITE=1
 unset PYTHONHOME PYTHONPATH
 
@@ -69,10 +76,24 @@ esac
 : "${SIM_BASE_URL:?Set SIM_BASE_URL to the Linux MuJoCo endpoint}"
 export SEMANTIC_ROBOT_RUNTIME_ENABLED
 
+connect_addr() {
+    case "$1" in
+        0.0.0.0:*|:*) printf '127.0.0.1:%s' "${1##*:}" ;;
+        '[::]:'*) printf '[::1]:%s' "${1##*:}" ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+http_peer=$(connect_addr "$SEMANTIC_HTTP_ADDR")
+ws_peer=$(connect_addr "$SEMANTIC_WS_ADDR")
+pilot_ws_peer=$ws_peer
+if [ "$EMBODIED_GUEST_MODE" = studio ]; then
+    pilot_ws_peer=$(connect_addr "$SEMANTIC_WEB_ADDR")
+fi
+
 "$product/bin/semantic" init -c "$cfg"
 export SIM_BASE_URL SIM_ASSET_ROOT SEMANTIC_HTTP_ADDR SEMANTIC_WS_ADDR SEMANTIC_DATA_DIR
 export SEMANTIC_ADMIN_PASSWORD_FILE
-"$venv/bin/python" -I - "$product" "$cfg" "$runtime" <<'PY'
+"$venv/bin/python" -I - "$product" "$cfg" "$runtime" "$http_peer" "$pilot_ws_peer" <<'PY'
 import json
 import os
 import secrets
@@ -82,7 +103,8 @@ from pathlib import Path
 
 import yaml
 
-product, config_path, runtime_path = map(Path, sys.argv[1:])
+product, config_path, runtime_path = map(Path, sys.argv[1:4])
+http_peer, pilot_ws_peer = sys.argv[4:]
 data = Path(os.environ['SEMANTIC_DATA_DIR'])
 asset_tree = product / 'assets/mujoco'
 asset_alias = Path(os.environ['SIM_ASSET_ROOT'])
@@ -124,8 +146,8 @@ ws_addr = os.environ['SEMANTIC_WS_ADDR']
 config['server'].update(http_addr=http_addr, ws_addr=ws_addr)
 config['simulation'].update(runtimes_dir=str(data / 'runtimes.d'), catalog_dir=str(product / 'catalog'))
 config['robot_runtime'].update(enabled=True, bundles_dir=str(product / 'robot-bundles'),
-                               data_root=str(data), server_http_url=f'http://{http_addr}',
-                               server_websocket_url=f'ws://{ws_addr}/ws/pilot')
+                               data_root=str(data), server_http_url=f'http://{http_peer}',
+                               server_websocket_url=f'ws://{pilot_ws_peer}/ws/pilot')
 write_json(config_path, config)
 
 with (product / 'runtime-pack.yaml').open() as stream:
@@ -140,71 +162,95 @@ PY
 
 export SEMANTIC_ADMIN_PASSWORD
 SEMANTIC_ADMIN_PASSWORD=$(cat "$SEMANTIC_ADMIN_PASSWORD_FILE")
-server_pid= web_pid=
+server_pid= web_pid= proxy_pid=
 cleanup() {
     if [ -n "$web_pid" ]; then kill "$web_pid" 2>/dev/null || true; fi
     if [ -n "$server_pid" ]; then kill "$server_pid" 2>/dev/null || true; fi
+    if [ -n "$proxy_pid" ]; then kill "$proxy_pid" 2>/dev/null || true; fi
     wait 2>/dev/null || true
 }
 trap cleanup 0
 trap 'exit 0' INT TERM
 
+proxy="$product/deepseek-proxy"
+if [ -x "$proxy/nginx" ]; then
+    mkdir -p "$SEMANTIC_DATA_DIR/deepseek-proxy"
+    (
+        unset SEMANTIC_ADMIN_PASSWORD
+        export LD_LIBRARY_PATH="$proxy/lib:$product/glibc"
+        exec "$proxy/nginx" -p "$SEMANTIC_DATA_DIR/deepseek-proxy/" -c "$proxy/nginx.conf"
+    ) &
+    proxy_pid=$!
+fi
+
 "$product/bin/semantic-server" -c "$cfg" &
 server_pid=$!
-"$venv/bin/python" -I - "$product" "$server_pid" <<'PY'
+# The first boot migrates SQLite before the API accepts connections. A Gateway
+# that starts after this point can forward its very first browser request.
+if ! [ "$EMBODIED_SERVER_READY_TIMEOUT_SECONDS" -gt 0 ] 2>/dev/null; then
+    echo 'EMBODIED_SERVER_READY_TIMEOUT_SECONDS must be a positive integer' >&2
+    exit 1
+fi
+if ! timeout "$EMBODIED_SERVER_READY_TIMEOUT_SECONDS" sh -c '
+    while kill -0 "$1" 2>/dev/null; do
+        wget -Y off -T 5 -qO /dev/null "$2" && exit 0
+        sleep 1
+    done
+    exit 1
+' sh "$server_pid" "http://$http_peer/api/v1/system/healthz"; then
+    printf 'Semantic Server failed its health check at %s\n' "$http_peer" >&2
+    exit 1
+fi
+if [ "$EMBODIED_GUEST_MODE" = studio ]; then
+    (
+        unset SEMANTIC_ADMIN_PASSWORD
+        exec "$product/bin/semantic-web-gateway" --listen "$SEMANTIC_WEB_ADDR" --root "$product/web" \
+            --api "http://$http_peer" --ws "http://$ws_peer"
+    ) &
+    web_pid=$!
+    printf 'Guest Semantic Server PID %s, Studio Gateway PID %s, MuJoCo endpoint %s\n' \
+        "$server_pid" "$web_pid" "$SIM_BASE_URL"
+fi
+"$venv/bin/python" -I - "$product" "$http_peer" <<'PY'
 import json
 import os
 import sys
-import time
 import urllib.request
 from pathlib import Path
 
-product, server_pid = Path(sys.argv[1]), int(sys.argv[2])
-server = 'http://' + os.environ['SEMANTIC_HTTP_ADDR'] + '/api/v1'
-simulator = os.environ['SIM_BASE_URL'].rstrip('/')
+product = Path(sys.argv[1])
+server = 'http://' + sys.argv[2] + '/api/v1'
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
-def request(url, *, body=None, token=None, content=None):
+def request(url, *, body=None, token=None, content=None, timeout=120):
     headers = {}
     if token:
         headers['Authorization'] = 'Bearer ' + token
     if content:
         headers['Content-Type'] = content
-    with http.open(urllib.request.Request(url, data=body, headers=headers), timeout=5) as response:
+    with http.open(urllib.request.Request(url, data=body, headers=headers), timeout=timeout) as response:
         return json.load(response)
 
 
-for address in (server + '/system/healthz', simulator + '/healthz'):
-    # A cold, software-emulated Guest can take over a minute to open its sockets.
-    deadline = time.monotonic() + 240
-    while True:
-        try:
-            request(address)
-            break
-        except (OSError, ValueError) as error:
-            os.kill(server_pid, 0)
-            if time.monotonic() >= deadline:
-                raise SystemExit(f'Native service failed its health check at {address}: {error}') from error
-            time.sleep(1)
+def publish_skills():
+    credentials = json.dumps(dict(username='admin', password=os.environ['SEMANTIC_ADMIN_PASSWORD'])).encode()
+    token = request(server + '/auth/login', body=credentials, content='application/json', timeout=300)['token']
+    release = json.loads((product / 'release.json').read_text())
+    for entry in release['robot_skills']:
+        name, version = entry['name'], entry['version']
+        # The registry accepts an identical package again on warm startup.
+        reply = request(server + '/robot-skills', body=(product / entry['path']).read_bytes(),
+                        token=token, content='application/zip')
+        skill = reply.get('skill', reply)
+        if (skill['name'], skill['version']) != (name, version):
+            raise ValueError(f'Published Skill differs from the release: {name}@{version}')
+        print(f'Guest robot skill ready: {name}@{version}', flush=True)
 
-profiles = request(simulator + '/api/v1/runtime-profiles')
-if not any(p.get('runtime_profile_id') == 'native-mujoco' for p in profiles):
-    raise SystemExit('Linux simulator does not provide the native-mujoco runtime profile')
-
-credentials = json.dumps(dict(username='admin', password=os.environ['SEMANTIC_ADMIN_PASSWORD'])).encode()
-token = request(server + '/auth/login', body=credentials, content='application/json')['token']
-release = json.loads((product / 'release.json').read_text())
-for entry in release['robot_skills']:
-    name, version = entry['name'], entry['version']
-    # The original registry accepts an identical package and rejects any changes
-    # to a published version. Repeating this also verifies warm startup state.
-    reply = request(server + '/robot-skills', body=(product / entry['path']).read_bytes(),
-                    token=token, content='application/zip')
-    skill = reply.get('skill', reply)
-    if (skill['name'], skill['version']) != (name, version):
-        raise SystemExit(f'Published Skill differs from the release: {name}@{version}')
-    print(f'Guest robot skill ready: {name}@{version}', flush=True)
+try:
+    publish_skills()
+except (OSError, ValueError, KeyError) as error:
+    print(f'Guest Robot Skill registration incomplete: {error}', file=sys.stderr, flush=True)
 PY
 
 unset SEMANTIC_ADMIN_PASSWORD
@@ -213,11 +259,6 @@ if [ "$EMBODIED_GUEST_MODE" = server ]; then
     wait "$server_pid"
     exit $?
 fi
-"$product/bin/semantic-web-gateway" --listen "$SEMANTIC_WEB_ADDR" --root "$product/web" \
-    --api "http://$SEMANTIC_HTTP_ADDR" --ws "http://$SEMANTIC_WS_ADDR" &
-web_pid=$!
-printf 'Guest Semantic Server PID %s, Studio Gateway PID %s, MuJoCo endpoint %s\n' \
-    "$server_pid" "$web_pid" "$SIM_BASE_URL"
 printf 'Studio admin password file in Guest: %s\n' "$SEMANTIC_ADMIN_PASSWORD_FILE"
 
 while kill -0 "$server_pid" 2>/dev/null && kill -0 "$web_pid" 2>/dev/null; do

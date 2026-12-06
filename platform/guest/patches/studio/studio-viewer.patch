@@ -1,0 +1,189 @@
+diff --git a/src/api/auth.js b/src/api/auth.js
+index b121f62..a7a0adf 100644
+--- a/src/api/auth.js
++++ b/src/api/auth.js
+@@ -22,7 +22,7 @@
+ import request from './request'
+
+ export function login(username, password) {
+-  return request.post('/auth/login', { username, password })
++  return request.post('/auth/login', { username, password }, { timeout: 300_000 })
+ }
+
+ export function refresh() {
+diff --git a/src/api/projects.js b/src/api/projects.js
+index 0a7cb5f..b0fa02a 100644
+--- a/src/api/projects.js
++++ b/src/api/projects.js
+@@ -102,7 +102,7 @@ export function archiveProjectConversation(projectId, conversationId) {
+ export async function getStudioSnapshot(projectId) {
+   const response = fixtureEnabled()
+     ? await studioFixture.getSnapshot(projectId)
+-    : await request.get(`/projects/${encodeURIComponent(projectId)}/studio/snapshot`)
++    : await request.get(`/projects/${encodeURIComponent(projectId)}/studio/snapshot`, { timeout: 240_000 })
+   // Framework 使用 { snapshot: {...} } 包装响应。适配器在 API 边界统一
+   // 解包，避免页面和各 Store 同时兼容两种形态。
+   return response?.snapshot || response
+diff --git a/src/api/simulation.js b/src/api/simulation.js
+index 6f8f0d3..c206d7f 100644
+--- a/src/api/simulation.js
++++ b/src/api/simulation.js
+@@ -18,7 +18,8 @@ import request from './request'
+
+ const root = (projectId) => `/projects/${encodeURIComponent(projectId)}/simulation`
+
+-export const listRuntimeInstallations = () => request.get('/simulation/runtime-installations')
++export const listRuntimeInstallations = (options) =>
++  request.get('/simulation/runtime-installations', options)
+
+ export const probeRuntimeInstallation = (installationId) =>
+   request.post(`/simulation/runtime-installations/${encodeURIComponent(installationId)}/probe`)
+@@ -34,13 +35,14 @@ export const setRuntimeInstallationEnabled = (installationId, enabled) =>
+     enabled: Boolean(enabled)
+   })
+
+-export const listSceneCatalog = (projectId = '', params = {}) =>
++export const listSceneCatalog = (projectId = '', params = {}, options) =>
+   request.get('/simulation/scene-catalog', {
++    ...options,
+     params: { ...params, ...(projectId ? { project_id: projectId } : {}) }
+   })
+
+-export const getProjectRuntimePreference = (projectId) =>
+-  request.get(`${root(projectId)}/runtime-preference`)
++export const getProjectRuntimePreference = (projectId, options) =>
++  request.get(`${root(projectId)}/runtime-preference`, options)
+
+ export const setProjectRuntimePreference = (projectId, runtimeProfileId, installationId = '') =>
+   request.put(`${root(projectId)}/runtime-preference`, {
+@@ -58,7 +60,8 @@ export const recoverInterruptedRuntime = (projectId, instanceId) =>
+ export const releaseProjectRuntime = (projectId) =>
+   request.post(`${root(projectId)}/runtime/release`)
+
+-export const listProjectScenes = (projectId) => request.get(`${root(projectId)}/project-scenes`)
++export const listProjectScenes = (projectId, options) =>
++  request.get(`${root(projectId)}/project-scenes`, options)
+
+ export const addProjectScene = (projectId, payload) =>
+   request.post(`${root(projectId)}/project-scenes`, payload)
+@@ -85,15 +88,17 @@ export const switchProjectSceneVariant = (projectId, instanceId, payload) =>
+   )
+
+ export const getProjectStudioSnapshot = (projectId) =>
+-  request.get(`/projects/${encodeURIComponent(projectId)}/studio/snapshot`)
++  request.get(`/projects/${encodeURIComponent(projectId)}/studio/snapshot`, { timeout: 240_000 })
+
+-export const listRuntimeProfiles = (projectId) => request.get(`${root(projectId)}/runtime-profiles`)
++export const listRuntimeProfiles = (projectId, options) =>
++  request.get(`${root(projectId)}/runtime-profiles`, options)
+
+ export const ensureRuntime = (projectId, profileId) =>
+   request.post(
+     `${root(projectId)}/runtime/ensure?runtime_profile_id=${encodeURIComponent(profileId)}`
+   )
+-export const getSimulationSnapshot = (projectId) => request.get(`${root(projectId)}/snapshot`)
++export const getSimulationSnapshot = (projectId) =>
++  request.get(`${root(projectId)}/snapshot`, { timeout: 240_000 })
+ export const listScenes = (projectId) => request.get(`${root(projectId)}/scenes`)
+
+ export const startScene = (projectId, sceneKey, payload) =>
+@@ -155,9 +160,10 @@ export const holdRobot = (projectId, instanceId, robotId, sceneGeneration) =>
+     scene_generation: sceneGeneration
+   })
+
+-export const listSceneAssets = (projectId) => request.get(`${root(projectId)}/scene-assets`)
++export const listSceneAssets = (projectId, options) => request.get(`${root(projectId)}/scene-assets`, options)
+
+-export const listSceneDocuments = (projectId) => request.get(`${root(projectId)}/scene-documents`)
++export const listSceneDocuments = (projectId, options) =>
++  request.get(`${root(projectId)}/scene-documents`, options)
+
+ export const createSceneDocument = (projectId, name) =>
+   request.post(`${root(projectId)}/scene-documents`, { name })
+diff --git a/src/stores/simulation.js b/src/stores/simulation.js
+index 590e4d9..9689b30 100644
+--- a/src/stores/simulation.js
++++ b/src/stores/simulation.js
+@@ -247,6 +247,9 @@ export const useSimulationStore = defineStore('simulation', {
+       this.loading = true
+       this.error = ''
+       try {
++        // The Guest handles these concurrent reads through one gateway. Allow queued reads
++        // to finish the initial scene load without changing the timeout of later actions.
++        const loadOptions = { timeout: 240_000 }
+         const [
+           snapshotResponse,
+           documentResponse,
+@@ -259,14 +262,14 @@ export const useSimulationStore = defineStore('simulation', {
+           projectScenesResponse
+         ] = await Promise.all([
+           simulationApi.getSimulationSnapshot(projectId),
+-          simulationApi.listSceneDocuments(projectId),
++          simulationApi.listSceneDocuments(projectId, loadOptions),
+           simulationApi.getProjectStudioSnapshot(projectId),
+-          simulationApi.listSceneAssets(projectId),
+-          simulationApi.listRuntimeProfiles(projectId),
+-          simulationApi.listRuntimeInstallations(),
+-          simulationApi.getProjectRuntimePreference(projectId),
+-          simulationApi.listSceneCatalog(projectId),
+-          simulationApi.listProjectScenes(projectId)
++          simulationApi.listSceneAssets(projectId, loadOptions),
++          simulationApi.listRuntimeProfiles(projectId, loadOptions),
++          simulationApi.listRuntimeInstallations(loadOptions),
++          simulationApi.getProjectRuntimePreference(projectId, loadOptions),
++          simulationApi.listSceneCatalog(projectId, {}, loadOptions),
++          simulationApi.listProjectScenes(projectId, loadOptions)
+         ])
+         if (!current()) return
+         const sequence = Number(studioResponse.snapshot?.event_sequence || 0)
+diff --git a/src/studio/sceneVisuals.js b/src/studio/sceneVisuals.js
+index fb56868..e0bc508 100644
+--- a/src/studio/sceneVisuals.js
++++ b/src/studio/sceneVisuals.js
+@@ -39,7 +39,10 @@ export async function loadVisualContent(contentUrl, sceneRevision) {
+         import('three/addons/utils/SkeletonUtils.js')
+       ])
+         .then(async ([{ GLTFLoader }, { clone }]) => {
+-          const buffer = await request.get(apiPath(contentUrl), { responseType: 'arraybuffer' })
++          const buffer = await request.get(apiPath(contentUrl), {
++            responseType: 'arraybuffer',
++            timeout: 600_000
++          })
+           const scene = await new Promise((resolve, reject) => {
+             new GLTFLoader().parse(buffer, '', (gltf) => resolve(gltf.scene), reject)
+           })
+diff --git a/src/views/LoginView.vue b/src/views/LoginView.vue
+index c91616d..6b10a7d 100644
+--- a/src/views/LoginView.vue
++++ b/src/views/LoginView.vue
+@@ -46,7 +46,6 @@ limitations under the License.
+             placeholder="请输入密码"
+             show-password
+             :prefix-icon="Lock"
+-            @keyup.enter="onSubmit"
+           />
+         </el-form-item>
+         <el-button
+@@ -54,7 +53,6 @@ limitations under the License.
+           type="primary"
+           native-type="submit"
+           :loading="submitting"
+-          @click="onSubmit"
+         >
+           登录
+         </el-button>
+@@ -95,12 +93,13 @@ function redirectTarget() {
+
+ async function onSubmit() {
+   if (submitting.value) return
++  submitting.value = true
+   try {
+     await formRef.value.validate()
+   } catch {
++    submitting.value = false
+     return // 校验失败：el-form 已在表单项就地提示
+   }
+-  submitting.value = true
+   try {
+     await session.login(form.username.trim(), form.password)
+     ui.notify({ type: 'success', message: '登录成功' })

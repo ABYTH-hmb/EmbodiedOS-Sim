@@ -270,6 +270,11 @@ impl ThreadWaitState {
         self.generation.load(AtomicOrdering::Acquire) == generation
     }
 
+    /// Reports whether this thread is still linked to a futex wait queue.
+    pub(super) fn is_queued(&self) -> bool {
+        self.phase.load(AtomicOrdering::Acquire) == WAIT_QUEUED
+    }
+
     fn is_woken(&self, generation: u64) -> bool {
         self.is_generation(generation) && self.phase.load(AtomicOrdering::Acquire) == WAIT_WOKEN
     }

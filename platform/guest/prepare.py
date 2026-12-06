@@ -237,7 +237,9 @@ def build_compatible_server(product, temporary):
         'internal/simulation/client_lifecycle_timeout_test.go',
         'internal/bootstrap/managed_robot_runtime.go', 'internal/robotruntime/catalog.go',
         'internal/simulation/robot_lifecycle.go', 'internal/simulation/robot_lifecycle_test.go',
-    ), ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch', 'managed-startup-budget.patch'))
+        'internal/simulation/registry.go', 'internal/simulation/catalog_timeout_test.go',
+    ), ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch',
+        'managed-startup-budget.patch', 'scene-start-budget.patch'))
     env = dict(os.environ, CGO_ENABLED='1', CC='x86_64-linux-musl-gcc', GOOS='linux', GOARCH='amd64')
     subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
                     '-ldflags=-linkmode=external -extldflags=-static', '-o',
@@ -423,7 +425,8 @@ def main():
         if 'server' in args.compat:
             # The compatible Server also leaves this budget available to the scene lifecycle.
             readiness = '12m' if framework is not None else '8m'
-            config_text = f': "${{SEMANTIC_ROBOT_RUNTIME_READINESS_TIMEOUT:={readiness}}}"\n' + config_text
+            config_text = (f': "${{SEMANTIC_ROBOT_RUNTIME_READINESS_TIMEOUT:={readiness}}}"\n'
+                           ': "${EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS:=600}"\n' + config_text)
         if framework is not None:
             config_text = ('EMBODIED_AF_STARTUP_TIMEOUT_SECONDS=540\nGLOG_minloglevel=1\n'
                            'PYTHONDONTWRITEBYTECODE=1\n' + config_text)

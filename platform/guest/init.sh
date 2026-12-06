@@ -96,6 +96,7 @@ fi
 "$product/bin/semantic" init -c "$cfg"
 export SIM_BASE_URL SIM_ASSET_ROOT SEMANTIC_HTTP_ADDR SEMANTIC_WS_ADDR SEMANTIC_DATA_DIR
 export SEMANTIC_ADMIN_PASSWORD_FILE
+export EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS
 "$venv/bin/python" -I - "$product" "$cfg" "$runtime" "$http_peer" "$pilot_ws_peer" <<'PY'
 import json
 import os
@@ -155,8 +156,18 @@ write_json(config_path, config)
 
 with (product / 'runtime-pack.yaml').open() as stream:
     pack = yaml.safe_load(stream)
+profile = pack['profile']
+scene_timeout = os.environ.get('EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS')
+if scene_timeout:
+    try:
+        seconds = int(scene_timeout)
+    except ValueError:
+        raise SystemExit('EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS must be a positive integer') from None
+    if seconds <= 0:
+        raise SystemExit('EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS must be a positive integer')
+    profile['scene_start_timeout_seconds'] = seconds
 write_json(runtime_path, dict(
-    schema_version=1, installation_id='linux-native-mujoco', profile=pack['profile'],
+    schema_version=1, installation_id='linux-native-mujoco', profile=profile,
     launch_mode='remote', endpoint=simulation_url, enabled=True, installed_version=pack['pack_version'],
 ))
 PY

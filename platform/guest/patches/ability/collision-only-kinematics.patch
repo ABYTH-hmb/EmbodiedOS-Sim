@@ -1,0 +1,16 @@
+--- a/semantic_robot_sdk_r1pro/providers/local_kinematics.py
++++ b/semantic_robot_sdk_r1pro/providers/local_kinematics.py
+@@ -54,8 +54,11 @@
+         import pinocchio as pin  # type: ignore
+ 
+         self.pin = pin
+-        self.model, self.geometry_model, _visual = pin.buildModelsFromUrdf(
+-            str(urdf_path), package_dirs=mesh_directories or []
++        # The planner uses collision geometry. Loading visual meshes duplicates
++        # mesh parsing and increases the first action's peak memory in the Guest.
++        self.model, self.geometry_model = pin.buildModelsFromUrdf(
++            str(urdf_path), package_dirs=mesh_directories or [],
++            geometry_types=[pin.GeometryType.COLLISION],
+         )
+         self.data = self.model.createData()
+         # URDF 只负责声明各 link 的碰撞几何，不会自动建立需要检查的几何对。

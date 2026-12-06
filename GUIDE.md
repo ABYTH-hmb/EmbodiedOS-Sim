@@ -38,7 +38,7 @@ Studio 模式下，浏览器和 Pilot 的 WebSocket 共用 Guest 内的原版 Ga
 | `--compat server` | 从仓库构建 Guest 用户态 Server，适配 GLB 下载与出站 TLS 时限。独立配对的 Pilot 可用已注册的 SDK 场景同步地图，断线或 Server 重启后可按原执行回执恢复工作流。MuJoCo 场景冷启动默认等待 10 分钟，可用 `EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS` 调整。场景就绪后，受管实例默认等待 8 分钟，带静态 AbilityFramework 候选时为 12 分钟。 | Go、patch、x86_64 musl C 编译器 |
 | `--compat studio` | 按 `bundle.lock` 的固定提交构建前端，登录请求最多等待 300 秒。VM101 实测登录耗时 190 秒，Windows Chrome 成功进入项目页。可用 `EMBODIED_STUDIO_REPO` 指定本地源码镜像。 | Git、Node.js 22.12 或更新版本、npm |
 | `--compat pilot` | 复测 Guest 原生搬运时使用。已有 Ability Task 的状态查询遇到连接超时可有限重试，并沿用原任务号。独立配对入口和受管 Bundle 使用同一构建产物。 | Go、patch |
-| `--compat ability-worker` | 对安装后的 Python worker 应用延迟导入补丁。 | patch |
+| `--compat ability-worker` | 延迟导入 Ability 依赖，SDK 运动学初始化只加载规划使用的碰撞网格，保留碰撞检查。 | patch |
 
 从 platform/guest/config.env.example 复制实际配置到 build/ 下。填写 SIM_BASE_URL 和宿主 MuJoCo 真实资产路径 SIM_ASSET_ROOT。后者用于让 Guest 中的 IK 读取原版实例描述所引用的模型。模型密钥经 Studio 管理。
 

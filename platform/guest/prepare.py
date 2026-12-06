@@ -298,8 +298,9 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher)
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'hardlink',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
     if 'ability-worker' in compat:
-        subprocess.run(['patch', '--batch', '--forward', '-p1', '-i', PATCHES / 'ability' / 'ability-bootstrap.patch'],
-                       cwd=site_packages, check=True)
+        for patch in ('ability-bootstrap.patch', 'collision-only-kinematics.patch'):
+            subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
+                            '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
     if instance_launcher is not None:
         (bundle / 'bin/semantic-robot-instance').write_bytes(instance_launcher)
         print(f'Robot instance launcher override SHA-256 {hashlib.sha256(instance_launcher).hexdigest()}', flush=True)

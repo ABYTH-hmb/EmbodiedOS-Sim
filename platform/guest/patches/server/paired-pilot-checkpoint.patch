@@ -1,0 +1,130 @@
+--- a/internal/bootstrap/robot_map_checkpoint.go
++++ b/internal/bootstrap/robot_map_checkpoint.go
+@@ -17,9 +17,11 @@
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
+ 
+ 	robotdomain "insightos.cn/semantic-framework/internal/robot"
++	"insightos.cn/semantic-framework/internal/robotruntime"
+ 	"insightos.cn/semantic-framework/internal/simulation"
+ 	"insightos.cn/semantic-framework/internal/store"
+ )
+@@ -81,13 +83,29 @@
+ 		return nil
+ 	}
+ 	instance, err := o.store.GetLatestRuntimeByRobot(ctx, execution.RobotID)
+-	if err != nil {
++	sceneID := instance.SceneInstanceID
++	if errors.Is(err, robotruntime.ErrInstanceNotFound) {
++		// Independently paired Pilots publish their SDK scene in the registered deployment.
++		// RobotState checks both the project/scene binding and the live robot descriptor.
++		sdk, _ := pilot.Configuration["sdk"].(map[string]any)
++		sceneID, _ = sdk["scene_instance_id"].(string)
++		if sceneID == "" || pilot.PilotInstanceID != execution.PilotInstanceID {
++			return fmt.Errorf("独立配对的执行缺少对应 Pilot 的 SDK 场景")
++		}
++		state, probeErr := o.simulation.RobotState(ctx, execution.ProjectID, sceneID, execution.RobotID)
++		if probeErr != nil {
++			return fmt.Errorf("核对独立 Pilot 的场景和机器人: %w", probeErr)
++		}
++		if state.RobotID != execution.RobotID || state.Generation <= 0 {
++			return fmt.Errorf("独立 Pilot 与当前场景机器人不匹配")
++		}
++	} else if err != nil {
+ 		return fmt.Errorf("查找 Robot 对应场景实例: %w", err)
+ 	}
+ 	if instance.ProjectID != "" && instance.ProjectID != execution.ProjectID {
+ 		return fmt.Errorf("Robot Runtime 与 Execution Project 不一致")
+ 	}
+-	if instance.SceneInstanceID == "" {
++	if sceneID == "" {
+ 		return fmt.Errorf("Robot Runtime 缺少 scene_instance_id")
+ 	}
+ 	// grasp-object/place-object 进入 completed 的前提是 Skill 已经完成 stable
+@@ -98,7 +116,7 @@
+ 		reason = "robot_place_completed"
+ 	}
+ 	return o.simulation.SyncSceneMapCheckpoint(
+-		ctx, execution.ProjectID, instance.SceneInstanceID, reason,
++		ctx, execution.ProjectID, sceneID, reason,
+ 	)
+ }
+ 
+--- a/internal/store/robot.go
++++ b/internal/store/robot.go
+@@ -430,6 +430,19 @@
+ 	return err
+ }
+ 
++// LatestRobotTerminal reads the original lifecycle receipt even after long feedback streams.
++func (s *Store) LatestRobotTerminal(executionID string) (RobotExecutionEvent, error) {
++	var body []byte
++	err := s.db.QueryRow("SELECT body FROM robot_execution_events WHERE execution_id=? AND json_extract(body,'$.type')=? ORDER BY sequence DESC LIMIT 1",
++		executionID, "execution.terminal").Scan(&body)
++	if err != nil {
++		return RobotExecutionEvent{}, err
++	}
++	var event RobotExecutionEvent
++	err = json.Unmarshal(body, &event)
++	return event, err
++}
++
+ func (s *Store) ListRobotExecutionEvents(executionID string, after int64, limit int) ([]RobotExecutionEvent, error) {
+ 	if limit <= 0 || limit > 1000 {
+ 		limit = 500
+--- a/internal/robot/service.go
++++ b/internal/robot/service.go
+@@ -1416,6 +1416,27 @@
+ 	recoverable := make([]store.RobotExecution, 0, len(remoteByID))
+ 	terminalCurrentExecutionID := ""
+ 	for index := range local {
++		if execution := local[index]; execution.Status == "completed" && execution.PilotInstanceID == pilotID &&
++			execution.SubtaskID != "" && s.observer != nil {
++			// A checkpoint can fail after the terminal receipt was committed. Dispatch that
++			// same receipt to its still-open subtask; no new Skill or Ability is started.
++			sub, subErr := s.st.GetSubTask(execution.SubtaskID)
++			if subErr != nil {
++				return nil, subErr
++			}
++			if sub.ExecutionRef == execution.ID && (sub.Status == store.TaskStatusRunning ||
++				(sub.Status == store.TaskStatusPaused && sub.WaitingReason == "robot_checkpoint_pending")) {
++				terminal, readErr := s.st.LatestRobotTerminal(execution.ID)
++				if readErr != nil {
++					return nil, readErr
++				}
++				if terminal.Payload["status"] == "completed" || terminal.Payload["skill_status"] == "completed" {
++					if err := s.observer.OnRobotExecutionChanged(context.Background(), execution, terminal.Type, terminal.Payload); err != nil {
++						return nil, err
++					}
++				}
++			}
++		}
+ 		if local[index].Status != "completed" {
+ 			recovered, payload, restored, recoverErr := s.recoverPersistedExecutionTerminal(local[index])
+ 			if recoverErr != nil {
+--- a/internal/workflow/scheduler.go
++++ b/internal/workflow/scheduler.go
+@@ -1461,7 +1461,19 @@
+ 							// Robot 上运行。保留 execution_ref 和 Robot 分配，等待 Pilot
+ 							// 按同一 execution ID 对账，绝不能用 Resume 自动重放。
+ 							reason = "execution_state_unknown"
+-							unknownRobotTasks[current.TaskID] = true
++							// A completed Skill may still be waiting for the map checkpoint.
++							// Keep its execution reference and defer completion to Pilot reconciliation.
++							execution, executionErr := s.st.GetRobotExecution(current.ExecutionRef)
++							if executionErr == nil && execution.Status == "completed" && execution.SubtaskID == current.ID &&
++								execution.TaskID == current.TaskID && execution.WorkflowID == workflow.ID {
++								event, eventErr := s.st.LatestRobotTerminal(execution.ID)
++								if eventErr == nil && event.Payload["status"] == "completed" {
++									reason = "robot_checkpoint_pending"
++								}
++							}
++							if reason == "execution_state_unknown" {
++								unknownRobotTasks[current.TaskID] = true
++							}
+ 						}
+ 						subTask = current
+ 					}

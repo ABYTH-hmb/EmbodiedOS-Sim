@@ -1,0 +1,62 @@
+--- a/internal/simulation/client.go
++++ b/internal/simulation/client.go
+@@ -62,17 +62,24 @@
+ 	endpoint        string
+ 	client          *http.Client
+ 	lifecycleClient *http.Client
++	viewerClient    *http.Client
+ }
+ 
+ func NewHTTPRuntimeClient(endpoint string, client *http.Client) *HTTPRuntimeClient {
+ 	lifecycleClient := client
++	viewerClient := client
+ 	if client == nil {
+ 		client = &http.Client{Timeout: 15 * time.Second}
+-		// reset/stop 的资源清理和完整 GLB 的传输使用比快速状态查询更长的预算。
++		// reset/stop 的资源清理使用比快速状态查询更长的预算。
+ 		// 创建仍返回 starting，长时间的就绪等待由 Profile 预算和状态轮询管理。
+ 		lifecycleClient = &http.Client{Timeout: 90 * time.Second}
+-	}
+-	return &HTTPRuntimeClient{endpoint: strings.TrimRight(endpoint, "/"), client: client, lifecycleClient: lifecycleClient}
++		// A software-emulated Guest may spend over 90 seconds receiving a full scene.
++		viewerClient = &http.Client{Timeout: 240 * time.Second}
++	}
++	return &HTTPRuntimeClient{
++		endpoint: strings.TrimRight(endpoint, "/"), client: client,
++		lifecycleClient: lifecycleClient, viewerClient: viewerClient,
++	}
+ }
+ 
+ func (c *HTTPRuntimeClient) Health(ctx context.Context) error {
+--- a/internal/simulation/viewer_scene.go
++++ b/internal/simulation/viewer_scene.go
+@@ -54,7 +54,7 @@
+ 	if err != nil {
+ 		return nil, "", fmt.Errorf("创建 Viewer Scene 请求失败: %w", err)
+ 	}
+-	response, err := c.lifecycleClient.Do(request)
++	response, err := c.viewerClient.Do(request)
+ 	if err != nil {
+ 		return nil, "", fmt.Errorf("%w: %v", ErrRuntimeUnavailable, err)
+ 	}
+--- a/internal/simulation/client_lifecycle_timeout_test.go
++++ b/internal/simulation/client_lifecycle_timeout_test.go
+@@ -41,10 +41,17 @@
+ 	}
+ }
+ 
++func TestViewerDownloadTimeout(t *testing.T) {
++	client := NewHTTPRuntimeClient("http://runtime", nil)
++	if client.viewerClient.Timeout != 240*time.Second {
++		t.Fatalf("unexpected scene download deadline: %v", client.viewerClient.Timeout)
++	}
++}
++
+ func TestExplicitRuntimeHTTPClientPreservesItsTimeout(t *testing.T) {
+ 	custom := &http.Client{Timeout: 2 * time.Second}
+ 	client := NewHTTPRuntimeClient("http://runtime", custom)
+-	if client.client != custom || client.lifecycleClient != custom {
++	if client.client != custom || client.lifecycleClient != custom || client.viewerClient != custom {
+ 		t.Fatal("显式注入的客户端应保留调用方预算")
+ 	}
+ }

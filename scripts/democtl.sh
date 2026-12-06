@@ -13,8 +13,10 @@ Usage: bash scripts/democtl.sh COMMAND
 
   prepare --archive FILE --python-root DIR --config FILE [--glibc-root DIR]
           [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE]
-          [--ability-framework-bin FILE] [--robot-instance-bin FILE]
+          [--ability-framework-bin FILE] [--robot-instance-bin FILE] [--compat COMPONENT]...
+          [--deepseek-nginx-dir DIR]
       Stage the original Semantic platform and build the x86_64 StarryOS kernel.
+      Optional compatibility components are server, studio and ability-worker.
   start       Boot the prepared guest with its persistent data disk.
   start-test  Boot a clean, disposable snapshot of the prepared guest.
   status      Show the active guest and check the Studio health endpoint.
@@ -55,6 +57,7 @@ control_guest() {
 import json
 import socket
 import sys
+import time
 from pathlib import Path
 
 run = Path(sys.argv[1])
@@ -64,8 +67,24 @@ try:
         conn.settimeout(1)
         if action == "console-stop":
             conn.connect(str(run / "console.sock"))
-            conn.sendall(b"\nsync; poweroff\n")
-            sys.exit(0)
+            # Clear any unfinished console input and submit one shell line.
+            # A leading newline can leave only an empty command in the Guest.
+            conn.sendall(b"\x15sync; poweroff\n")
+            # Keep QEMU's chardev connected until the Guest consumes the line.
+            # Closing it immediately can drop bytes that have not been read.
+            deadline = time.monotonic() + 20
+            recent = b""
+            while time.monotonic() < deadline:
+                try:
+                    chunk = conn.recv(2048)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    sys.exit(0)
+                recent = (recent + chunk)[-4096:]
+                if b"poweroff" in recent:
+                    sys.exit(0)
+            sys.exit(1)
         conn.connect(str(run / "qmp.sock"))
         commands = {"probe": "query-status", "powerdown": "system_powerdown", "quit": "quit"}
         with conn.makefile("rwb") as stream:
@@ -104,10 +123,10 @@ remembered_instance_alive() {
 }
 
 prepare_guest() (
-    local config_file='' archive='' python_root='' glibc_root='' base_rootfs=''
+    local config_file='' archive='' python_root='' glibc_root='' base_rootfs='' deepseek_nginx_dir=''
     local cpus=2 disk_size=8G ability_framework= robot_instance= stage mount_backend=loop kernel_path rootfs_log fsck_exit
     local overlay_metadata_exclusions=ownership
-    local -a as_root=() prepare_args
+    local -a as_root=() prepare_args compat_args=()
     while (($#)); do
         [[ $# -ge 2 ]] || die "Missing value for $1"
         case "$1" in
@@ -120,6 +139,15 @@ prepare_guest() (
             --disk-size) disk_size=$2 ;;
             --ability-framework-bin) ability_framework=$2 ;;
             --robot-instance-bin) robot_instance=$2 ;;
+            --deepseek-nginx-dir) deepseek_nginx_dir=$2 ;;
+            --compat)
+                case "$2" in
+                    server) need go x86_64-linux-musl-gcc patch ;;
+                    studio) need git node npm ;;
+                    ability-worker) need patch ;;
+                    *) die "Unknown compatibility component: $2" ;;
+                esac
+                compat_args+=(--compat "$2") ;;
             *) die "Unknown prepare option: $1" ;;
         esac
         shift 2
@@ -129,7 +157,7 @@ prepare_guest() (
     [[ $cpus =~ ^[1-9][0-9]*$ ]] || die '--smp must be a positive integer.'
     [[ $disk_size =~ ^[1-9][0-9]*[MG]$ ]] || die '--disk-size must look like 8G or 4096M.'
     [[ -x "$guest/prepare.sh" || -f "$guest/prepare.sh" ]] || die 'Guest staging script is missing.'
-    need cargo go git node npm patch python3 resize2fs e2fsck mountpoint x86_64-linux-musl-gcc
+    need cargo python3 resize2fs e2fsck mountpoint
     lock_guest
     if control_guest probe || remembered_instance_alive; then
         die 'Stop the current guest before preparing a new image.'
@@ -176,9 +204,12 @@ prepare_guest() (
     }
     trap cleanup_staging EXIT
     prepare_args=(--archive "$archive" --python-root "$python_root" --config "$config_file"
-                  --out "$stage/rootfs")
+                  --out "$stage/rootfs" "${compat_args[@]}")
     if [[ -n "$glibc_root" ]]; then
         prepare_args+=(--glibc-root "$glibc_root")
+    fi
+    if [[ -n "$deepseek_nginx_dir" ]]; then
+        prepare_args+=(--deepseek-nginx-dir "$deepseek_nginx_dir")
     fi
     if [[ -n "$ability_framework" ]]; then
         prepare_args+=(--ability-framework-bin "$ability_framework")
@@ -248,7 +279,10 @@ EOF
 
 prepare_efi() {
     local efi=$1 sysroot rust_host objcopy
-    if [[ -s "$efi" && ! "$work/starryos.elf" -nt "$efi" ]]; then
+    local receipt="$work/run/efi.sha256"
+    # Copying an old ESP alongside a newer kernel can give the EFI the later mtime.
+    if [[ -s "$efi" && -s "$receipt" ]] &&
+        (cd "$work" && sha256sum --check --status run/efi.sha256); then
         return
     fi
     need rustc
@@ -259,6 +293,8 @@ prepare_efi() {
     mkdir -p -- "$(dirname -- "$efi")"
     "$objcopy" --strip-all -O binary "$work/starryos.elf" "$efi.new"
     mv -- "$efi.new" "$efi"
+    (cd "$work" && sha256sum -- starryos.elf run/esp/EFI/BOOT/BOOTX64.EFI) >"$receipt.new"
+    mv -- "$receipt.new" "$receipt"
 }
 
 start_guest() {
@@ -349,9 +385,10 @@ status_guest() {
 }
 
 stop_guest() {
-    local force=false attempt pid
+    local force=false attempt pid shutdown_checks=300
     if [[ ${1:-} == --force ]]; then
         force=true
+        shutdown_checks=20
         shift
     fi
     (($# == 0)) || die 'Usage: democtl.sh stop [--force]'
@@ -370,7 +407,9 @@ stop_guest() {
     else
         control_guest powerdown || true
     fi
-    for ((attempt = 0; attempt < 20; attempt++)); do
+    # OpenRC still has services to stop after the shell accepts poweroff.
+    # A TCG guest under load can spend several minutes in that phase.
+    for ((attempt = 0; attempt < shutdown_checks; attempt++)); do
         if ! control_guest probe && ! remembered_instance_alive; then
             printf 'Guest stopped.\n'
             return

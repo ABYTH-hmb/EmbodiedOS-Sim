@@ -1,0 +1,145 @@
+{
+  "record_type": "summary from the December 5 isolated acceptance receipts",
+  "date": "2026-12-05",
+  "deployment": {
+    "guest": [
+      "Studio Gateway",
+      "Semantic Server",
+      "Semantic Pilot",
+      "Robot Skill workers"
+    ],
+    "host_for_pick_and_place": [
+      "Linux AbilityFramework",
+      "MuJoCo Runtime"
+    ]
+  },
+  "studio": {
+    "passed": true,
+    "received_pose_frames": [
+      [
+        1628,
+        4.6229999999998785,
+        35
+      ],
+      [
+        1693,
+        4.773999999999929,
+        35
+      ]
+    ]
+  },
+  "native_ability_framework": {
+    "running_roles": [
+      "end_effector",
+      "grasp_planning",
+      "manipulator_motion",
+      "navigation",
+      "object_perception",
+      "robot_state",
+      "sensor_capture"
+    ],
+    "successful_tasks": [
+      "CaptureRGBD",
+      "GetRobotState",
+      "LocateObject",
+      "PlanRoute",
+      "SetOpening"
+    ],
+    "pilot_route": {
+      "debug_id": "debug-7798411b-3c92-47d3-bd83-c93b88899499",
+      "framework_task_id": "task-7931b1ad",
+      "route_ref": "route-g2-7e18e87a02d8ceb8",
+      "passed": true
+    },
+    "task_terminal_not_confirmed": [
+      "GenerateCandidates",
+      "MoveToPosture"
+    ]
+  },
+  "independent_pilot_reconnect": {
+    "id": "debug-55fb6b51-1650-41fd-b2ea-919633fe7a98",
+    "status": "succeeded",
+    "route_ref": "route-g1-7e18e87a02d8ceb8",
+    "framework_task": "task-d98f0c8d",
+    "rows": 1,
+    "passed": true,
+    "reconnected_online": "online",
+    "healthy_roles": [
+      "end_effector",
+      "grasp_planning",
+      "manipulator_motion",
+      "navigation",
+      "object_perception",
+      "robot_state",
+      "sensor_capture"
+    ]
+  },
+  "fixed_parameter_pick_and_place": {
+    "passed": true,
+    "generation": 2,
+    "execution_ids": {
+      "source-navigation": "rex-36cfbe62-fe23-4ae5-ad78-aec9cc5ba7c2",
+      "grasp": "rex-a2d7e68b-5d1f-4b18-9a82-c5bd05315447",
+      "carry-navigation": "rex-ce2a1b7c-ec31-4a10-a1cd-5ec8adc273ba",
+      "place": "rex-e7f08cc4-bc61-44af-9302-3e9370ab0b02"
+    },
+    "grasp_lift_m": 0.30963038351445027,
+    "carry_samples": 283,
+    "carry_all_samples_two_hands": true,
+    "slot_center_error_m": 0.0034835600234311825,
+    "released_both_tools": true,
+    "step_statuses": {
+      "source-navigation": "completed",
+      "grasp": "completed",
+      "carry-navigation": "completed",
+      "place": "completed"
+    }
+  },
+  "deepseek_pick_and_place": {
+    "workflow": "wf-5617f1a0-2559-463a-9c80-74605287eeeb",
+    "generation": 1,
+    "workflow_status": "completed",
+    "passed": true,
+    "steps": [
+      {
+        "order": 0,
+        "id": "rex-bf637d3a-7530-48e6-8efc-546b7289c4e9",
+        "skill": "semantic-navigation",
+        "version": "0.4.7",
+        "status": "completed",
+        "passed": true
+      },
+      {
+        "order": 1,
+        "id": "rex-c25d7e77-b400-4faa-99e2-9eb63f028169",
+        "skill": "grasp-object",
+        "version": "0.4.23",
+        "status": "completed",
+        "passed": true
+      },
+      {
+        "order": 2,
+        "id": "rex-89d9f9d4-49a4-43a6-b4b2-0d039dea80ca",
+        "skill": "semantic-navigation",
+        "version": "0.4.7",
+        "status": "completed",
+        "passed": true
+      },
+      {
+        "order": 3,
+        "id": "rex-9a987596-3d22-44e0-a6df-18a82ccd03bc",
+        "skill": "place-object",
+        "version": "0.4.42",
+        "status": "completed",
+        "passed": true
+      }
+    ],
+    "settled_seconds": 10.469240427017212
+  },
+  "separate_demo_interruption": {
+    "stage": "prepare_transport",
+    "execution_status": "interrupted",
+    "healthy_abilities": 7,
+    "simulator_command_status": "succeeded"
+  }
+}

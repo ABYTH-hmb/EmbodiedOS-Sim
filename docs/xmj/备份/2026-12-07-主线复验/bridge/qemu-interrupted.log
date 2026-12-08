@@ -1,0 +1,51 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.18s
+     Running `target/debug/tg-xtask starry test qemu --arch riscv64 -c embodied-bridge`
+[2026-12-07T02:52:03Z INFO  axbuild::context] Workspace root: /home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits
+[2026-12-07T02:52:03Z INFO  axbuild::context] Cargo target directory: /home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/target
+running starry qemu tests for package starryos on arch: riscv64 (target: riscv64gc-unknown-none-elf)
+AXBUILD_TIMING: scope=starry-qemu phase=prepare-build-groups arch=riscv64 target=riscv64gc-unknown-none-elf elapsed_s=0.038
+[axbuild] starry build package=starryos target=riscv64gc-unknown-none-elf arch=riscv64 ...
+[axbuild] cargo build package=starryos target=scripts/targets/bare/riscv64gc-unknown-none-elf.json config=/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/test-suit/starryos/embodied-bridge/build-riscv64gc-unknown-none-elf.toml ...
+AX_ARCH=riscv64
+AX_LOG=warn
+AX_SCHEDULER_TICK_MS=10
+AX_TARGET=riscv64gc-unknown-none-elf
+AX_TASK_STACK_SIZE=262144
+CARGO_UNSTABLE_JSON_TARGET_SPEC=true
+SMP=2
+cargo build -p starryos --target scripts/targets/bare/riscv64gc-unknown-none-elf.json -Z unstable-options --target-dir /home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/target --features ax-driver/nvme,ax-driver/serial,ax-driver/virtio-gpu,ax-driver/virtio-input,ax-driver/virtio-net,ax-driver/virtio-socket,ax-driver/xhci-pci,ax-runtime/display,ax-runtime/rtc,ax-runtime/tls,embodied -Z json-target-spec -Z build-std=core,alloc --config target.riscv64gc-unknown-none-elf.rustflags=["-Zstack-protector=strong", "-Crelocation-model=pic", "-Clink-args=-pie", "-Clink-args=--no-relax", "-Clink-args=--gc-sections", "-Clink-args=-znorelro", "-Clink-args=-znostart-stop-gc", "-Clink-args=-Tlinker.x", "-Clink-args=-u _head", "-Cdebuginfo=2", "-Cstrip=none", "-Cforce-frame-pointers=yes", "-D", "warnings"] --bin starryos --release --message-format json-render-diagnostics
+   Compiling compiler_builtins v0.1.160 (/home/xmj18/.rustup/toolchains/nightly-2026-09-04-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+   Compiling core v0.0.0 (/home/xmj18/.rustup/toolchains/nightly-2026-09-04-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+   Compiling thiserror v2.0.21
+   Compiling heapless v0.9.3
+   Compiling pastey v0.2.3
+   Compiling ax-cpu v0.10.3 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/components/axcpu)
+   Compiling crossbeam-utils v0.8.23
+   Compiling cpu-local v0.4.3 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/components/cpu-local)
+   Compiling num-traits v0.2.19
+   Compiling zerocopy v0.8.62
+   Compiling ax-percpu v0.4.24 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/components/percpu/percpu)
+   Compiling anyhow v1.0.104
+   Compiling crossbeam-epoch v0.9.21
+   Compiling rust_decimal v1.43.0
+   Compiling ax-alloc v0.9.2 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/memory/ax-alloc)
+   Compiling someboot v0.7.2 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/platforms/someboot)
+   Compiling crab-usb v0.12.1 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/drivers/usb/usb-host)
+   Compiling rockchip-soc v0.4.8 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/drivers/soc/rockchip/rockchip-soc)
+   Compiling somehal v0.11.3 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/platforms/somehal)
+   Compiling ax-driver v0.18.1 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/drivers/ax-driver)
+   Compiling axplat-dyn v0.10.4 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/platforms/axplat-dyn)
+   Compiling ax-hal v0.8.4 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/os/arceos/modules/axhal)
+   Compiling scope-local v0.6.5 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/components/scope-local)
+   Compiling smoltcp v0.13.1
+   Compiling syscalls v0.8.1
+   Compiling ax-runtime v0.13.5 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/os/arceos/modules/axruntime)
+   Compiling axerrno v0.2.2
+   Compiling ax-errno v0.6.3
+   Compiling ax-posix-api v0.6.8 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/os/arceos/api/arceos_posix_api)
+   Compiling libc v0.2.190
+   Compiling ax-tracepoint v0.6.1 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/components/ax-tracepoint)
+   Compiling starry-signal v0.10.5 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/os/StarryOS/signal)
+   Compiling lwprintf-rs v0.3.3
+   Compiling starry-kernel v0.12.1 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/os/StarryOS/kernel)
+   Compiling starryos v0.5.39 (/home/xmj18/EmbodiedOS/d2-matched-20261206/main/source/tgoskits/os/StarryOS/starryos)

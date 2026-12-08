@@ -4,6 +4,8 @@
 
 区域赛目标日期：2026-12-20。完整排期见[PLAN.md](PLAN.md)，逐步操作见[GUIDE.md](GUIDE.md)。
 
+华东赛材料见 [设计方案报告 1.1](docs/xmj/06-报告/EmbodiedOS-Sim_华东赛设计方案_报告1.1.md) 和 [项目资料与实验日志索引](docs/xmj/README.md)。
+
 ## 项目目标
 
 最终答辩链路：

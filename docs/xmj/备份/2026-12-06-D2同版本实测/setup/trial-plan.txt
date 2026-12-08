@@ -1,0 +1,15 @@
+D2 script snapshot: dcfaa87f487632692ea12355f2817ca35cc7dd67
+Starry main snapshot: c303dec3ace7629a8919c64d9875c33275d5ac3e
+Runtime input: official 0.1.4 packed native-mujoco-0.4.0-dev.0 sharing host asset directory and Runtime port 18037.
+Linux: native WSL x86_64 userspace on Linux, clean 0.1.4 application files checked against files.json.
+Starry: x86_64 QEMU 2 vCPU under the main demo script; Guest compatibility Server and Ability worker flags.
+Bench config: depalletizing-r1pro v1.0.0 layout_smoke seed 7; Exp-A 5/2 idle+s4; B 1 idle+s4; C 5 + 2 per gate (none/user) threshold 1.5s and stall 2.2s; D 5x3 via Pilot idle+s4; E 1 idle+s4; F default.
+S4 config: four CPU workers, 256 MiB memory bursts, two Studio pollers. Exp-A does not use DeepSeek.
+Warm-up: three Pilot GetRobotState calls after seven healthy workers. Each arm gets its own project and scene instance.
+D2 scripts kept byte-for-byte unchanged. Outer runner selects equivalent modes and adds a per-case watchdog and log capture.
+
+Pinned main after user update: 5a306d977dba076bee17e56b3ffc0b1612bd3a16
+Verified unchanged source/tgoskits tree: 32a1a32b92b9a826c63af12c0b8647d691c2871f and unchanged release bundle.lock.
+Starry Arm build flags: --compat server --compat pilot --compat ability-worker, Guest native managed robot, KVM q35 host CPU, 2 vCPU.
+
+Recovery stages increase only D2 readiness guard from 120 to 600 seconds after a readiness failure. Motion, sample, load and application timeouts remain unchanged.

@@ -1,0 +1,36 @@
+Traceback (most recent call last):
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/bench/scripts/bench/common.py", line 355, in req_json
+    with self._opener.open(req, timeout=timeout or self.timeout) as resp:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 500: Internal Server Error
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/run/warmup.py", line 25, in <module>
+    device=client.ensure_ready(variant='layout_smoke',seed=7,wait_sec=180)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/bench/scripts/bench/common.py", line 447, in ensure_ready
+    started = self.api(
+              ^^^^^^^^^
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/bench/scripts/bench/common.py", line 370, in api
+    _, payload = self.req_json(self.studio_url, method, path, data, **kwargs)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/bench/scripts/bench/common.py", line 365, in req_json
+    raise SemanticError(f"{method} {path} -> HTTP {exc.code}: {err_body[:500]}") from exc
+common.SemanticError: POST /api/v1/projects/proj-fee0ca33-11f3-46bf-937a-a7a09bb2e786/simulation/scenes/palletizing_depalletizing_tote_v1/instances -> HTTP 500: {"error":{"code":"INTERNAL_ERROR","message":"服务内部错误"}}
+

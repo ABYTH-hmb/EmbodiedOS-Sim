@@ -1,0 +1,38 @@
+echo D2_SUP_BEGIN; for d in /var/lib/embodied-platform/robots/*/*
+; do tail -30 "$d/run/supervisor.log"; tail -12 "$d/ability-framework/log/proces
+s.log"; done; echo D2_SUP_END
+D2_SUP_BEGIN
+semantic-robot-instance: 启动 Ability navigation: 等待 Ability r1pro-navigation 进入 Running 超时，最近状态: Standby {
+      "IPCPort": 49177,
+      "abilityPort": 0
+    }
+I20261206 14:21:47.816801 369112768 main.cpp:337] From: 127.0.0.1 Send: GET /api/ability-heartbeat -> 200 Content-Type: (none) Body: (empty)
+I20261206 14:21:47.882856 1073773312 store_mgr.cpp:211] mirror cr "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.robot-state/0.4.0/crs/r1pro-robot-state.yaml" -> "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/crs/_packages/semantic.r1pro.robot-state/0.4.0/r1pro-robot-state.yaml"
+I20261206 14:21:47.889098 1073773312 resource_mgr.cpp:339] read package from "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.sensor-capture/0.4.0"
+I20261206 14:21:47.897002 1073773312 store_mgr.cpp:211] mirror cr "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.sensor-capture/0.4.0/crs/r1pro-sensor-capture.yaml" -> "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/crs/_packages/semantic.r1pro.sensor-capture/0.4.0/r1pro-sensor-capture.yaml"
+I20261206 14:21:47.898542 1073773312 resource_mgr.cpp:339] read package from "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.object-perception/0.4.0"
+I20261206 14:21:47.913882 1073773312 store_mgr.cpp:211] mirror cr "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.object-perception/0.4.0/crs/r1pro-object-perception.yaml" -> "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/crs/_packages/semantic.r1pro.object-perception/0.4.0/r1pro-object-perception.yaml"
+I20261206 14:21:47.915417 1073773312 resource_mgr.cpp:339] read package from "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.grasp-planning/0.4.0"
+I20261206 14:21:47.930564 369112768 main.cpp:337] From: 127.0.0.1 Send: GET /api/instance -> 200 Content-Type: (none) Body: (empty)
+I20261206 14:21:47.960818 369112768 main.cpp:337] From: 127.0.0.1 Send: GET /api/ability-heartbeat -> 200 Content-Type: (none) Body: (empty)
+I20261206 14:21:47.961511 1073773312 store_mgr.cpp:211] mirror cr "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/packages/semantic.r1pro.grasp-planning/0.4.0/crs/r1pro-grasp-planning.yaml" -> "/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/ability-framework/crs/_packages/semantic.r1pro.grasp-planning/0.4.0/r1pro-grasp-planning.yaml"
+I20261206 14:21:48.104393 369112768 main.cpp:337] From: 127.0.0.1 Send: GET /api/instance -> 200 Content-Type: (none) Body: (empty)
+I20261206 14:21:48.124151 369112768 main.cpp:337] From: 127.0.0.1 Send: GET /api/ability-heartbeat -> 200 Content-Type: (none) Body: (empty)
+tail: can't open '/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1.tmp/run/supervisor.log': No such file or directory
+tail: no files
+tail: can't open '/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1.tmp/ability-framework/log/process.log': No such file or directory
+tail: no files
+D2_SUP_END
+root@starry:~# [6n{"time":"2026-12-06T14:22:44.547139292Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"0ff2095b6e1c744032014b1186cc0587","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.342093ms"}
+{"time":"2026-12-06T14:22:45.588494589Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"63e2fa6dc5ce06e2753fa26cdfdc88da","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"857.456µs"}
+{"time":"2026-12-06T14:22:46.632657537Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"187b9f481607c58ad1d36bd6294c93e1","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.517249ms"}
+{"time":"2026-12-06T14:22:47.674190947Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"6d45c6f21cd18b8f953b6af3eeaeeaf8","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"985.071µs"}
+{"time":"2026-12-06T14:22:48.717201021Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"0b1dcda9a542b2ff02a060cbdd153435","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.209956ms"}
+{"time":"2026-12-06T14:22:49.767796119Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"25ca6bfb8e57880cd5ebe48737213c0c","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"8.79904ms"}
+{"time":"2026-12-06T14:22:50.807704699Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"5016be290d00d5ff29d383dad16422fd","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"21.914474ms"}
+{"time":"2026-12-06T14:22:51.817126817Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"fc47724e7993f7056c89d07437a7b291","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"948.99µs"}
+{"time":"2026-12-06T14:22:52.815882216Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"8f46ef0651221ee703043d4eceb54db2","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.050282ms"}
+{"time":"2026-12-06T14:22:53.82064616Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"0a58e291b63ebfa6ce176847bf767174","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"947.423µs"}
+{"time":"2026-12-06T14:22:54.830641066Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"b81f78167decc43edc7c2c4a78f50df8","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"5.021725ms"}
+{"time":"2026-12-06T14:22:55.874869008Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"6851bcd13997da353c753b6fa309bbb6","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"22.692043ms"}
+{

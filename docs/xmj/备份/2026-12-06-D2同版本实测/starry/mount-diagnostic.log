@@ -1,0 +1,16 @@
++ d=/home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN
++ ls -ld /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/rootfs/opt/embodied-platform /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/rootfs/opt/embodied-platform/init.sh
+drwx------ 11 xmj18 xmj18  4096 Dec  6 21:56 /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/rootfs/opt/embodied-platform
+-rwxr-xr-x  1 xmj18 xmj18 10656 Dec  6 21:56 /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/rootfs/opt/embodied-platform/init.sh
++ mount -o loop /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/seed-prepared.img /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount
++ trap 'umount "$d/mount"' EXIT
++ findmnt --mountpoint /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount
+TARGET                                                               SOURCE     FSTYPE OPTIONS
+/home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount /dev/loop0 ext4   rw,relatime
++ ls -l /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount/etc/init.d/starry-autorun
+-rwxr-xr-x 1 root root 555 Dec  6 22:00 /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount/etc/init.d/starry-autorun
++ cp -a --no-preserve=ownership /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/rootfs/. /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount/
++ ls -l /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount/opt/embodied-platform/init.sh
+-rwxr-xr-x 1 root root 10656 Dec  6 21:56 /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount/opt/embodied-platform/init.sh
++ sync -f /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount
++ umount /home/xmj18/EmbodiedOS/d2-matched-20261206/g/.prepare.JF9Xp8WN/mount

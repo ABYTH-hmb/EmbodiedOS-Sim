@@ -1,0 +1,147 @@
+{
+  "execution_id": "rex-07c11241-9617-4d41-a4d0-22aba6593593",
+  "semantic_run_id": null,
+  "decision_backend": "starry",
+  "timings_ns": {
+    "bridge_received": 1796177810616983176,
+    "scene_validated": 1796177810624025209,
+    "decision_backend_ready": 1796177810624027713,
+    "control_started": 1796177810624032062,
+    "initial_state_ready": 1796177810629808119,
+    "final_state_ready": 1796177811987337657,
+    "control_finished": 1796177811987343507,
+    "bridge_finished": 1796177811987360084
+  },
+  "model_selected_input": {
+    "action": "move_base",
+    "backend": "starry",
+    "value": -50
+  },
+  "project_id": "proj-076cb770-15e5-45a9-befe-64c016f48c8f",
+  "scene_id": "970fd26a-e388-469d-b37c-c0183ff54a37",
+  "scene_generation": 1,
+  "connections": [],
+  "exchanges": [
+    {
+      "request": {
+        "version": 1,
+        "task_id": "starry-3980634075ef7d50a07c",
+        "sequence": 3,
+        "action": "move_target",
+        "arguments": [
+          50,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ttl_ms": 2500,
+        "tolerance": 12
+      },
+      "response": {
+        "type": "result",
+        "version": 1,
+        "task_id": "starry-3980634075ef7d50a07c",
+        "sequence": 3,
+        "status": "step",
+        "next": [
+          0,
+          0
+        ],
+        "decisions": 3,
+        "mode": 0
+      },
+      "round_trip_ms": 5.353
+    },
+    {
+      "request": {
+        "version": 1,
+        "task_id": "starry-3980634075ef7d50a07c",
+        "sequence": 4,
+        "action": "move_target",
+        "arguments": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "ttl_ms": 2500,
+        "tolerance": 12
+      },
+      "response": {
+        "type": "result",
+        "version": 1,
+        "task_id": "starry-3980634075ef7d50a07c",
+        "sequence": 4,
+        "status": "reached",
+        "next": [
+          0,
+          0
+        ],
+        "decisions": 4,
+        "mode": 0
+      },
+      "round_trip_ms": 9.131
+    }
+  ],
+  "decision_intervals_ns": [
+    {
+      "action": "move_target",
+      "started": 1796177810642432525,
+      "finished": 1796177810647840527
+    },
+    {
+      "action": "move_target",
+      "started": 1796177811959854057,
+      "finished": 1796177811969041060
+    }
+  ],
+  "physical_intervals_ns": [
+    {
+      "started": 1796177810647853521,
+      "finished": 1796177811947249972,
+      "waypoint": [
+        0,
+        0
+      ]
+    }
+  ],
+  "feedback": [
+    {
+      "before": [
+        50,
+        0
+      ],
+      "target": [
+        0,
+        0
+      ],
+      "after": [
+        0,
+        0
+      ]
+    }
+  ],
+  "successful_hold_skipped": true,
+  "confirmed_hold": false,
+  "result": {
+    "guest_task_id": "starry-3980634075ef7d50a07c",
+    "guest_sequence": 4,
+    "action": "move_base",
+    "value": -50,
+    "observed": {
+      "base_xy_mm": [
+        0,
+        0
+      ],
+      "base_yaw_mrad": 0,
+      "left_joint_mrad": 0,
+      "left_gripper_mm": 0
+    },
+    "command_ids": [
+      "starry-3980634075ef7d50a07c-3"
+    ],
+    "decision_backend": "starry"
+  }
+}

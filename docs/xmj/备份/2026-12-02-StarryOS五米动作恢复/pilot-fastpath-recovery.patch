@@ -1,0 +1,139 @@
+--- a/internal/pilot/starry.go
++++ b/internal/pilot/starry.go
+@@ -22,7 +22,9 @@
+ 	"encoding/json"
+ 	"errors"
+ 	"fmt"
++	"net"
+ 	"net/http"
++	"syscall"
+ 	"time"
+ )
+ 
+@@ -68,11 +70,12 @@
+ func (r *SkillRuntime) EnableStarryControl() {
+ 	transport := &http.Transport{}
+ 	r.starry = &starryGate{
+-		url:          "http://127.0.0.1:18464/control/skill-step",
+-		controlURL:   "http://127.0.0.1:18464/control",
+-		client:       &http.Client{Transport: transport, Timeout: 10 * time.Second},
+-		motionClient: &http.Client{Transport: transport, Timeout: starryMotionTimeout},
+-		stopClient:   &http.Client{Transport: transport, Timeout: 9 * time.Second},
++		url:        "http://127.0.0.1:18464/control/skill-step",
++		controlURL: "http://127.0.0.1:18464/control",
++		client:     &http.Client{Transport: transport, Timeout: 10 * time.Second},
++		motionClient: &http.Client{Transport: transport, Timeout: starryMotionTimeout,
++			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
++		stopClient: &http.Client{Transport: transport, Timeout: 9 * time.Second},
+ 	}
+ }
+ 
+@@ -209,6 +212,12 @@
+ 	return reply, nil
+ }
+ 
++// A refused TCP dial proves the bridge could not receive this request.
++func starryControlNotDispatched(err error) bool {
++	var dial *net.OpError
++	return errors.As(err, &dial) && dial.Op == "dial" && errors.Is(dial, syscall.ECONNREFUSED)
++}
++
+ func (g *starryGate) stop(ctx context.Context, executionID string) (bool, error) {
+ 	var reply map[string]any
+ 	client := g.stopClient
+--- a/internal/pilot/runtime.go
++++ b/internal/pilot/runtime.go
+@@ -330,6 +330,20 @@
+ 
+ func (r *SkillRuntime) Stop(ctx context.Context, executionID, source, reason, mode string) (SkillExecution, error) {
+ 	execution, err := r.store.GetSkillExecution(executionID)
++	if errors.Is(err, ErrExecutionNotFound) && r.starry != nil {
++		// The bridge authenticates the server's stopping execution and accepts
++		// recovery only when the bound simulator actually confirms hold.
++		held, stopErr := r.starry.stop(ctx, executionID)
++		if stopErr == nil && held {
++			execution = SkillExecution{ID: executionID, Status: SkillStopped}
++			execution.Result = map[string]any{"safe": true, "hold_confirmed": true,
++				"physical_state": "holding", "confirmation_source": "starry_bridge"}
++			r.events.Report(execution, "execution.terminal", map[string]any{
++				"status": execution.Status, "result": cloneMap(execution.Result),
++			})
++			return execution, nil
++		}
++	}
+ 	if err != nil {
+ 		return SkillExecution{}, err
+ 	}
+@@ -522,6 +536,10 @@
+ 	if err != nil || execution.Status == SkillStopping || skillTerminal(execution.Status) {
+ 		return
+ 	}
++	if starryControlNotDispatched(runErr) {
++		r.failBeforePhysicalAction(executionID, "STARRY_BRIDGE_UNAVAILABLE", runErr.Error())
++		return
++	}
+ 	if runErr != nil {
+ 		execution.Status = SkillInterrupted
+ 		execution.Error = map[string]any{"code": "STARRY_FAST_PATH_FAILED", "message": runErr.Error()}
+--- a/internal/pilot/starry_test.go
++++ b/internal/pilot/starry_test.go
+@@ -21,6 +21,7 @@
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"reflect"
++	"sync/atomic"
+ 	"testing"
+ )
+ 
+@@ -190,3 +191,51 @@
+ 		t.Fatalf("unexpected stop feedback: %+v", got)
+ 	}
+ }
++
++func TestStarryFastPathRefusedBeforeDispatchReleasesRobot(t *testing.T) {
++	server := httptest.NewServer(http.NotFoundHandler())
++	client := server.Client()
++	server.Close()
++
++	store := NewMemorySkillExecutionStore()
++	r := NewSkillRuntime(nil, nil, nil, store, WorkerSupervisor{}, nil, nil, nil)
++	r.starry = &starryGate{controlURL: server.URL, client: client}
++	execution := SkillExecution{ID: "no-bridge", RobotID: "r1", Status: SkillRunning}
++	if err := store.SaveSkillExecution(execution); err != nil {
++		t.Fatal(err)
++	}
++	_, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	active := &activeSkill{cancel: cancel}
++	r.active[execution.ID] = active
++	r.activeRobots[execution.RobotID] = execution.ID
++
++	r.runStarryFastPath(context.Background(), execution.ID, active)
++	got, err := store.GetSkillExecution(execution.ID)
++	if err != nil || got.Status != SkillFailed || got.Error["code"] != "STARRY_BRIDGE_UNAVAILABLE" ||
++		r.activeRobots[execution.RobotID] != "" {
++		t.Fatalf("execution=%+v error=%v", got, err)
++	}
++}
++
++func TestMissingStarryExecutionRequiresConfirmedHold(t *testing.T) {
++	var held atomic.Bool
++	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
++		if req.URL.Path != "/control/stop" {
++			t.Errorf("unexpected path %q", req.URL.Path)
++		}
++		_ = json.NewEncoder(w).Encode(map[string]bool{"held": held.Load()})
++	}))
++	defer server.Close()
++
++	r := NewSkillRuntime(nil, nil, nil, NewMemorySkillExecutionStore(), WorkerSupervisor{}, nil, nil, nil)
++	r.starry = &starryGate{controlURL: server.URL + "/control", client: server.Client()}
++	if _, err := r.Stop(context.Background(), "missing", "runtime", "", "safe"); err == nil {
++		t.Fatal("missing execution was released without confirmed hold")
++	}
++	held.Store(true)
++	got, err := r.Stop(context.Background(), "missing", "runtime", "", "safe")
++	if err != nil || got.Status != SkillStopped || got.Result["hold_confirmed"] != true {
++		t.Fatalf("execution=%+v error=%v", got, err)
++	}
++}

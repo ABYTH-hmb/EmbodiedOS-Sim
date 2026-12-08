@@ -1,0 +1,26 @@
+echo D2_DIAG_BEGIN; ps; find /var/lib/embodied-platform/robots -n
+ame supervisor.log; echo D2_DIAG_END
+D2_DIAG_BEGIN
+PID   USER     TIME  COMMAND
+    1 root      0:00 {busybox} /sbin/init
+  159 root      0:00 /opt/embodied-platform/init.sh
+  165 root      0:00 {busybox} /bin/sh -l -i
+  184 root      0:01 /opt/embodied-platform/bin/semantic-server -c /var/lib/emb
+  210 root      0:00 /opt/embodied-platform/bin/semantic-web-gateway --listen 0
+  338 root      0:00 {busybox} sleep 1
+  339 root      0:00 {busybox} ps
+/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1/run/supervisor.log
+D2_DIAG_END
+root@starry:~# [6n{"time":"2026-12-06T14:22:17.107393465Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"a58a92f224ff35f85fca975515803d24","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"717.132µs"}
+{"time":"2026-12-06T14:22:18.140618847Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"ab044847fe43845f841c81e6c70be913","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.134211ms"}
+{"time":"2026-12-06T14:22:19.137733932Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"7a39f28ae8f8f65c441878cba8cf17e0","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.120629ms"}
+{"time":"2026-12-06T14:22:20.138013992Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"fe54944077f069e7e744ff4e58df2150","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.745235ms"}
+{"time":"2026-12-06T14:22:21.137957573Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"994e89df0e5e0ce13af8da11ecbfb4f2","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.116245ms"}
+{"time":"2026-12-06T14:22:22.141122896Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"ccc88af5d2f1326f3c3957f7926bf0d1","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.542391ms"}
+{"time":"2026-12-06T14:22:23.153727207Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"0b5ef67180d9c33bc3e1685bd221664b","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.29316ms"}
+{"time":"2026-12-06T14:22:24.158851303Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"9e0cfcd947e39865005978d6e137dcd2","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.841268ms"}
+{"time":"2026-12-06T14:22:25.172223002Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"0a98a8ac132dff6c01d1a16bb32d7396","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"3.893079ms"}
+{"time":"2026-12-06T14:22:26.177736948Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"7d4cab3cb008792f6245d16e33014c1a","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.703068ms"}
+{"time":"2026-12-06T14:22:27.187654376Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"5c73c9cda3541e7bc359f820e02cf135","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"3.864421ms"}
+{"time":"2026-12-06T14:22:28.196431694Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"cbc63cd10df07b2d0c5361c21dac6b9b","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.17177ms"}
+{"t

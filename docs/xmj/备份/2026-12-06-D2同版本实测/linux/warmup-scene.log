@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/run/warmup.py", line 29, in <module>
+    device=client.ensure_ready(variant='layout_smoke',seed=7,wait_sec=180)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/xmj18/EmbodiedOS/d2-matched-20261206/bench/scripts/bench/common.py", line 479, in ensure_ready
+    raise SemanticError(f"Robot {self.robot_id} did not become ready in {wait_sec}s: {last_robot.get('pilot')} / {last_robot.get('ability_framework')}")
+common.SemanticError: Robot r1_pro_tote_gripper-1 did not become ready in 180s: {'instance_id': 'pilot-r1_pro_tote_gripper-1', 'status': 'offline'} / {'healthy_instances': 0, 'status': 'interrupted', 'total_instances': 0}

@@ -1,0 +1,43 @@
+echo D2_AF_BEGIN; for d in /var/lib/embodied-platform/robots/*/*;
+ do grep -i -E "traceback|exception|error|sdk|refused|timeout|memory" "$d/abilit
+y-framework/log/process.log" | tail -24; done; echo D2_AF_END
+D2_AF_BEGIN
+{"time":"2026-12-06T14:23:12.853542224Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"342adb17532c4b078a756493b3743753","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.137026ms"}
+urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
+The above exception was the direct cause of the following exception:
+Traceback (most recent call last):
+    rv = self.handle_user_exception(e)
+    self.sdk = R1ProSDK.from_deployment(deployment)
+  File "/opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-dev/python/venv/lib/python3.13/site-packages/semantic_robot_sdk_r1pro/sdk.py", line 154, in from_deployment
+        robot.sdk.endpoint,
+  File "/opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-dev/python/venv/lib/python3.13/site-packages/semantic_robot_sdk_r1pro/backends/mujoco.py", line 113, in __init__
+  File "/opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-dev/python/venv/lib/python3.13/site-packages/semantic_robot_sdk_r1pro/backends/mujoco.py", line 470, in _verify_profile
+  File "/opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-dev/python/venv/lib/python3.13/site-packages/semantic_robot_sdk_r1pro/backends/mujoco.py", line 559, in _json
+  File "/opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-dev/python/venv/lib/python3.13/site-packages/semantic_robot_sdk_r1pro/backends/mujoco.py", line 596, in _request
+    raise BackendUnavailable(f"Runtime 不可连接: {error}") from error
+semantic_robot_sdk_core.errors.BackendUnavailable: Runtime 不可连接: <urlopen error [Errno 111] Connection refused>
+<title>500 Internal Server Error</title>
+<h1>Internal Server Error</h1>
+<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>
+E20261206 14:21:21.406690 956307136 common_tasks.cpp:341] inner_task error:error reading from ability http server: client: <!doctype html>
+<title>500 Internal Server Error</title>
+<h1>Internal Server Error</h1>
+<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>
+E20261206 14:21:21.476743 1073773312 task_entry.cpp:90] task name=lifecycle-adjust, id=408fbb7b-d048-477f-a1df-9fe564dc575d errored: error reading from ability http server: client: <!doctype html>
+<title>500 Internal Server Error</title>
+<h1>Internal Server Error</h1>
+<p>The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.</p>
+grep: /var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-5b9643fc-f01b-4762-a53f-30360e05e818-r1_pro_tote_gripper-1.tmp/ability-framework/log/process.log: No such file or directory
+D2_AF_END
+root@starry:~# [6n{"time":"2026-12-06T14:23:13.872217491Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"bb27b66fef1c666ef16beabf5ee1b0b4","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"21.446454ms"}
+{"time":"2026-12-06T14:23:14.874077536Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"3015cae94a0ea25d28c7c3c5bf6bc090","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.907086ms"}
+{"time":"2026-12-06T14:23:15.869980839Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"9b2212b63f35c58ca5403c547d66245c","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.092604ms"}
+{"time":"2026-12-06T14:23:16.923696615Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"d8123ef5e33adbe440336a2d088601b2","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.406978ms"}
+{"time":"2026-12-06T14:23:17.990928096Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"a9b3d998a8e602efbfe686bd904866c6","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"5.148062ms"}
+{"time":"2026-12-06T14:23:19.061484561Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"6af87d46559a5d8dde80dee2efc422fd","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"4.150176ms"}
+{"time":"2026-12-06T14:23:20.160489818Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"9bd65f336c3094db9ed8fcfc66584889","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"32.217943ms"}
+{"time":"2026-12-06T14:23:21.209569574Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"97ae21162e5bd5f97d3e7bcc19e09c7f","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.784777ms"}
+{"time":"2026-12-06T14:23:22.209831478Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"4261de61f1159fb1f88c8b40ec0ba123","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.29562ms"}
+{"time":"2026-12-06T14:23:23.219178243Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"4687f5bd8d7a7af057ffffa7e5813a47","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.590844ms"}
+{"time":"2026-12-06T14:23:24.22569503Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"9e3c35db7a533355e2f13226f768f03f","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.712946ms"}
+{

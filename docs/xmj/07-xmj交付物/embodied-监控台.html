@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>EmbodiedOS 平台监控台</title>
+<style>
+  body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background:#101418; color:#e8eaed; margin:0; padding:24px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:#9aa0a6; font-size:13px; margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns: 640px 360px; gap:20px; align-items:start; }
+  .card { background:#1a1f24; border:1px solid #2a3138; border-radius:10px; padding:16px; }
+  .card h2 { font-size:14px; margin:0 0 10px; color:#8ab4f8; font-weight:600; }
+  img.cam { width:640px; height:480px; background:#000; border-radius:6px; display:block; }
+  .health { width:100%; height:120px; background:#0d1114; border:none; border-radius:6px; color:#81c995; font-family:Consolas,monospace; }
+  table { border-collapse:collapse; font-size:13px; width:100%; }
+  td { padding:4px 6px; border-bottom:1px solid #2a3138; word-break:break-all; }
+  td.k { color:#9aa0a6; white-space:nowrap; width:110px; }
+  .hint { color:#fdd663; font-size:12px; margin-top:10px; line-height:1.6; }
+  .ok { color:#81c995; } .warn { color:#fdd663; }
+  #ts { color:#9aa0a6; font-size:12px; margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>EmbodiedOS 平台监控台</h1>
+<div class="sub">Semantic Server :8080 · plugin-mujoco :8090 · 场景：R1 Pro 拆码垛（palletizing_depalletizing_tote_v1 / layout_smoke）</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>机器人相机实时画面（camera.rgb 640×480，每 2 秒自动刷新）</h2>
+    <img id="cam" class="cam" alt="相机画面加载中…">
+    <div id="ts">等待第一帧…</div>
+    <div class="hint">画面黑屏或裂图 = 场景实例未运行。恢复命令（PowerShell）：<br>
+      <code>wsl -d Ubuntu -- bash ~/EmbodiedOS/start-all.sh start</code> 然后
+      <code>wsl -d Ubuntu -- bash -c "cd ~/EmbodiedOS/tgoskits &amp;&amp; bash tools/semantic/semantic-setup.sh connect"</code>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>服务健康检查</h2>
+    <iframe class="health" id="hz8080" src="http://127.0.0.1:8080/api/v1/system/healthz"></iframe>
+    <iframe class="health" id="hz8090" src="http://127.0.0.1:8090/healthz" style="margin-top:8px"></iframe>
+    <h2 style="margin-top:16px">当前会话标识（connect 后更新 config.yaml）</h2>
+    <table>
+      <tr><td class="k">robot_id</td><td>r1_pro_tote_gripper-1</td></tr>
+      <tr><td class="k">generation</td><td id="gen">1</td></tr>
+      <tr><td class="k">instance_id</td><td id="inst">见 WSL: tools/bridge/config.yaml</td></tr>
+    </table>
+    <div class="hint">带鉴权的业务接口（projects / robots / commands）需 Bearer token，浏览器直接访问返回 401 属正常。</div>
+  </div>
+</div>
+
+<script>
+  const cam = document.getElementById('cam');
+  const ts = document.getElementById('ts');
+  function refresh() {
+    cam.src = "http://127.0.0.1:8090/api/v1/robots/r1_pro_tote_gripper-1/sensors/camera.rgb/frames/latest/content?_=" + Date.now();
+    ts.textContent = "刷新时间：" + new Date().toLocaleTimeString();
+  }
+  cam.onload = () => { ts.textContent = "刷新时间：" + new Date().toLocaleTimeString() + " ✓"; };
+  cam.onerror = () => { ts.textContent = "取帧失败（实例可能未运行）：" + new Date().toLocaleTimeString(); };
+  refresh();
+  setInterval(refresh, 2000);
+  setInterval(() => {
+    document.getElementById('hz8080').src = "http://127.0.0.1:8080/api/v1/system/healthz?_=" + Date.now();
+    document.getElementById('hz8090').src = "http://127.0.0.1:8090/healthz?_=" + Date.now();
+  }, 10000);
+</script>
+</body>
+</html>

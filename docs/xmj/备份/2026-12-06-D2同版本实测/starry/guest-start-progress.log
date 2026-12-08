@@ -1,0 +1,34 @@
+echo D2_STATUS_BEGIN; ps; for d in /var/lib/embodied-platform/rob
+ots/*/*; do tail -8 "$d/run/supervisor.log"; done; echo D2_STATUS_END
+D2_STATUS_BEGIN
+PID   USER     TIME  COMMAND
+    1 root      0:00 {busybox} /sbin/init
+  159 root      0:00 /opt/embodied-platform/init.sh
+  166 root      0:00 {busybox} /bin/sh -l -i
+  184 root      0:01 /opt/embodied-platform/bin/semantic-server -c /var/lib/emb
+  205 root      0:00 /opt/embodied-platform/bin/semantic-web-gateway --listen 0
+  230 root      0:00 /opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-de
+  237 root      0:12 /opt/embodied-platform/robot-bundles/r1pro-mujoco-0.5.0-de
+  256 root      0:04 {python3.13} /opt/embodied-platform/robot-bundles/r1pro-mu
+  292 root      0:03 {python3.13} /opt/embodied-platform/robot-bundles/r1pro-mu
+  322 root      0:03 {python3.13} /opt/embodied-platform/robot-bundles/r1pro-mu
+  356 root      0:03 {python3.13} /opt/embodied-platform/robot-bundles/r1pro-mu
+  386 root      0:03 {python3.13} /opt/embodied-platform/robot-bundles/r1pro-mu
+  415 root      0:03 {python3.13} /opt/embodied-platform/robot-bundles/r1pro-mu
+  436 root      0:00 {busybox} sleep 1
+  437 root      0:00 {busybox} ps
+tail: can't open '/var/lib/embodied-platform/robots/r1_pro_tote_gripper-1/robot-624ee76c-a85d-4bde-b257-18acc5369e0e-r1_pro_tote_gripper-1.tmp/run/supervisor.log': No such file or directory
+tail: no files
+D2_STATUS_END
+root@starry:~# [6n{"time":"2026-12-06T14:27:57.107349508Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"04651af616fb3318cfa42ae87aca4091","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"1.694907ms"}
+{"time":"2026-12-06T14:27:58.049282516Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"fc2c7088f0a345854dcc0500b0af7265","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"4.777489ms"}
+{"time":"2026-12-06T14:27:58.998438012Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"52c2fb99d2ec338e9170513c8ce705a0","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"11.990375ms"}
+{"time":"2026-12-06T14:27:59.949401725Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"884d5ae5b63c0d71c3fcef9279b43c6a","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"970.517µs"}
+{"time":"2026-12-06T14:28:00.903635485Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"0bdbe4f2ebce6718620f7bcb8c5f2b1f","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"675.234µs"}
+{"time":"2026-12-06T14:28:01.857823757Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"9fe16deb9e954ef39c619bac96ca2db2","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"782.875µs"}
+{"time":"2026-12-06T14:28:02.815272486Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"d127963fb2bc0f3096d8f92bee0b471c","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"543.555µs"}
+{"time":"2026-12-06T14:28:03.766118371Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"35c4688885c88710b1a509fd282c191a","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"793.18µs"}
+{"time":"2026-12-06T14:28:04.727337808Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"4d6b1ab23036b39d4f17da06fd31d9b4","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"7.225859ms"}
+{"time":"2026-12-06T14:28:05.68495003Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"fc7790c92458cf25b29cadd3e199820f","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"5.77238ms"}
+{"time":"2026-12-06T14:28:06.624327478Z","level":"INFO","msg":"HTTP 请求完成","trace_id":"c8a69aa7fea3e88838620827b3718161","method":"GET","path":"/api/v1/devices/snapshot","status":200,"duration":"2.813367ms"}
+{

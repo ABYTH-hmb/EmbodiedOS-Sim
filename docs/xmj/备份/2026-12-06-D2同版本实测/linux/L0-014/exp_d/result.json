@@ -1,0 +1,375 @@
+{
+  "experiment": "Exp-D",
+  "target": "linux",
+  "stage_tag": "L0-014",
+  "timestamp": "2026-12-06T14:17:33Z",
+  "config": {
+    "mode": "platform",
+    "kernel_source": "existing",
+    "via": "pilot",
+    "concurrency": 3,
+    "iters": 5,
+    "load": "both"
+  },
+  "platform": {
+    "idle": {
+      "load": "idle",
+      "via": "pilot",
+      "concurrency": 3,
+      "iters": 5,
+      "total_calls": 15,
+      "ok_calls": 5,
+      "deadline_misses": 10,
+      "ai_dhr": 0.6666666666666666,
+      "t_ability_ms": {
+        "count": 5,
+        "min": 154.2408259997501,
+        "p50": 245.1318009998431,
+        "p95": 297.2091185998579,
+        "p99": 303.30587571981596,
+        "max": 304.8300649998055,
+        "mean": 241.68963619986243,
+        "std": 55.430197844623265,
+        "p50_ci95": [
+          154.2408259997501,
+          304.8300649998055
+        ]
+      },
+      "samples": [
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 30111.406248000094,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "Ability debug navigation.PlanRoute (debug-b9785b69-d514-4893-82de-1f39ba158c5c) timed out",
+          "round": 1,
+          "load": "idle"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 245.1318009998431,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 1,
+          "load": "idle"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 110.9327479998683,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 1,
+          "load": "idle"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 154.2408259997501,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 2,
+          "load": "idle"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 118.50791400001981,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 2,
+          "load": "idle"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 117.19030399990515,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 2,
+          "load": "idle"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 266.7253330000676,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 3,
+          "load": "idle"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 30147.880332000113,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "Ability debug object_perception.LocateObject (debug-069494f6-54fd-40a3-87a9-e1ead1b8ee01) timed out",
+          "round": 3,
+          "load": "idle"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 167.51328100008323,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 3,
+          "load": "idle"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 30110.140424000292,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "Ability debug navigation.PlanRoute (debug-2eacfcd2-b45f-4eca-a5e4-1fde72981a75) timed out",
+          "round": 4,
+          "load": "idle"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 237.52015599984588,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 4,
+          "load": "idle"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 30117.045867999877,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "Ability debug robot_state.GetRobotState (debug-d1302f24-a701-41d5-aea7-65c5b0d0246a) timed out",
+          "round": 4,
+          "load": "idle"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 304.8300649998055,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 5,
+          "load": "idle"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 137.35497600009694,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 5,
+          "load": "idle"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 30126.730654999847,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "Ability debug robot_state.GetRobotState (debug-7723db9c-e1e0-4fce-b083-e31391603283) timed out",
+          "round": 5,
+          "load": "idle"
+        }
+      ]
+    },
+    "s4": {
+      "load": "s4",
+      "via": "pilot",
+      "concurrency": 3,
+      "iters": 5,
+      "total_calls": 15,
+      "ok_calls": 5,
+      "deadline_misses": 10,
+      "ai_dhr": 0.6666666666666666,
+      "t_ability_ms": {
+        "count": 5,
+        "min": 249.41423400014173,
+        "p50": 262.23698700005116,
+        "p95": 303.0787906000114,
+        "p99": 308.22166132002167,
+        "max": 309.50737900002423,
+        "mean": 270.17151560003185,
+        "std": 24.551106971439594,
+        "p50_ci95": [
+          249.41423400014173,
+          309.50737900002423
+        ]
+      },
+      "samples": [
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 181.56411800009664,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 1,
+          "load": "s4"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 181.9237559998328,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 1,
+          "load": "s4"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 262.23698700005116,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 1,
+          "load": "s4"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 146.10130799974286,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 2,
+          "load": "s4"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 277.36443699996016,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 2,
+          "load": "s4"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 136.48140000032072,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 2,
+          "load": "s4"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 309.50737900002423,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 3,
+          "load": "s4"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 133.7411899999097,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 3,
+          "load": "s4"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 131.29493999986153,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 3,
+          "load": "s4"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 140.67513199961468,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 4,
+          "load": "s4"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 138.48460700000942,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 4,
+          "load": "s4"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 249.41423400014173,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 4,
+          "load": "s4"
+        },
+        {
+          "label": "navigation.PlanRoute",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 252.33454099998198,
+          "ok": true,
+          "deadline_miss": false,
+          "error": "",
+          "round": 5,
+          "load": "s4"
+        },
+        {
+          "label": "object_perception.LocateObject",
+          "budget_ms": 1000.0,
+          "elapsed_ms": 129.66500200036535,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 5,
+          "load": "s4"
+        },
+        {
+          "label": "robot_state.GetRobotState",
+          "budget_ms": 500.0,
+          "elapsed_ms": 131.9408500003192,
+          "ok": false,
+          "deadline_miss": true,
+          "error": "WebSocket closed by server",
+          "round": 5,
+          "load": "s4"
+        }
+      ]
+    }
+  },
+  "comparisons": {
+    "t_ability_p99_dr": 1.0162073536773377,
+    "t_ability_p50_dr": 1.0697795468822873,
+    "ai_dhr_idle": 0.6666666666666666,
+    "ai_dhr_s4": 0.6666666666666666
+  },
+  "kernel": null
+}

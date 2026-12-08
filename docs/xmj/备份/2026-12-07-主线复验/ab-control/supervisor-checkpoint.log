@@ -1,0 +1,11 @@
+AB_BEGIN
+semantic-robot-instance: 启动 Ability navigation: 等待 Ability r1pro-navigation 进入 Running 超时，最近状态: Inactive
+PID   USER     TIME  COMMAND
+    1 root      0:00 {busybox} /sbin/init
+  159 root      0:01 /opt/embodied-platform/init.sh
+  166 root      0:00 {busybox} /bin/sh -l -i
+  182 root      0:06 /opt/embodied-platform/bin/semantic-server -c /var/lib/embodied-platform/configs/semantic-server.yaml
+  267 root      0:00 /opt/embodied-platform/bin/semantic-web-gateway --listen 0.0.0.0:3000 --root /opt/embodied-platform/web --api http://127.0.0.1:8034 --ws http://127.0.0.1:8035
+  380 root      0:00 {busybox} sleep 1
+  383 root      0:00 {busybox} ps
+  384 root      0:00 {busybox} head -15

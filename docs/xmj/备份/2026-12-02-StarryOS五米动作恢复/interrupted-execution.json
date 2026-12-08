@@ -1,0 +1,72 @@
+{
+  "events": [
+    {
+      "execution_id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+      "sequence": 1,
+      "type": "skill.started",
+      "payload": {
+        "execution_id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+        "executor": "starry-fast-path",
+        "occurred_at": "2026-12-02T02:50:02.881365785Z",
+        "skill_status": "running",
+        "status": "running"
+      },
+      "created_at": "2026-12-02T02:50:02.881365785Z"
+    },
+    {
+      "execution_id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+      "sequence": 2,
+      "type": "execution.accepted",
+      "payload": {
+        "execution_id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+        "status": "running"
+      },
+      "created_at": "2026-12-02T02:50:02.908375964Z"
+    },
+    {
+      "execution_id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+      "sequence": 3,
+      "type": "execution.terminal",
+      "payload": {
+        "error": {
+          "code": "STARRY_FAST_PATH_FAILED",
+          "message": "StarryOS control unavailable: Post \"http://127.0.0.1:18464/control/run\": dial tcp 127.0.0.1:18464: connect: connection refused"
+        },
+        "execution_id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+        "executor": "starry-fast-path",
+        "occurred_at": "2026-12-02T02:50:02.902629817Z",
+        "result": null,
+        "skill_status": "interrupted",
+        "status": "interrupted"
+      },
+      "created_at": "2026-12-02T02:50:02.902629817Z"
+    }
+  ],
+  "execution": {
+    "id": "rex-ba5c38c3-c818-49fe-9d1a-e70da12b9a11",
+    "project_id": "proj-076cb770-15e5-45a9-befe-64c016f48c8f",
+    "run_id": "run-7bc58f86-26e4-4298-a472-52561532dde8",
+    "robot_id": "r1_pro_tote_gripper-1",
+    "pilot_instance_id": "pilot-r1pro-starry-1",
+    "skill_name": "starry-control",
+    "skill_version": "0.3.0",
+    "request_key": "conversation:[\"run-7bc58f86-26e4-4298-a472-52561532dde8\",\"call_00_FNC8oA8pFoj1znaT6kgU0785\"]",
+    "request_digest": "98f08934be44f048840a0678affaf57ca25d2ad14f223efbb9d65cdab0d4e492",
+    "status": "interrupted",
+    "input": {
+      "action": "move_base",
+      "backend": "starry",
+      "value": 5000
+    },
+    "artifact_refs": null,
+    "error": {
+      "code": "STARRY_FAST_PATH_FAILED",
+      "message": "StarryOS control unavailable: Post \"http://127.0.0.1:18464/control/run\": dial tcp 127.0.0.1:18464: connect: connection refused"
+    },
+    "revision": 4,
+    "created_at": "2026-12-02T02:50:02.828838001Z",
+    "updated_at": "2026-12-02T02:50:02.923887436Z"
+  },
+  "has_more": false,
+  "next_sequence": 3
+}

@@ -27,7 +27,7 @@ def run_pick_place_round(
     else:
         gen = int(client.get_mujoco_snapshot().get("generation") or 1)
 
-    steps = common.fixed_skill_steps()
+    steps = common.fixed_skill_steps(client.skill_versions)
     snap0 = client.get_mujoco_snapshot()
     robots0 = {r.get("robot_id"): r for r in snap0.get("robots") or []}
     p0 = ((robots0.get(client.robot_id) or {}).get("base_pose") or {}).get("position") or [0.0, 0.0, 0.0]
@@ -51,36 +51,59 @@ def run_pick_place_round(
     all_steps_ok = True
 
     for idx, step in enumerate(steps, start=1):
+        if idx > 1:
+            idle_poll = 1.5 if client.target == "starry" else 0.2
+            idle_deadline = time.monotonic() + 30.0
+            while time.monotonic() < idle_deadline:
+                try:
+                    dev_chk = client.get_device()
+                    cur_id = str(dev_chk.get("current_execution_id") or "")
+                    st_chk = str(dev_chk.get("status") or "").lower()
+                    if not cur_id and st_chk in ("idle", "ready", ""):
+                        break
+                except common.SemanticError:
+                    pass
+                time.sleep(idle_poll)
+
         req_key = f"{run_prefix}-{load_tag}-r{round_idx}-{step['id']}-{int(time.time()*1000)}"
         st_t0 = time.monotonic()
-        code, body = client.start_skill_execution(
-            step["skill_name"], step["skill_version"], step["input"], req_key
-        )
         exec_id = ""
         status = "http_error"
         err = ""
-        if code in (200, 201, 202):
-            exec_id = common.extract_execution_id(body)
-            if exec_id:
-                final = client.wait_robot_execution(exec_id, timeout=240.0, stop_on_waiting_agent=True)
-                ex = final.get("execution") or {}
-                status = str(ex.get("status") or "").lower()
-                orig_status = str(final.get("original_status") or "")
-                err = str(ex.get("error_message") or "")
-                if orig_status == "waiting_agent":
-                    status = "waiting_agent"
-                    if not err:
-                        for ev in reversed(final.get("events") or []):
-                            pl = ev.get("payload") or {}
-                            if isinstance(pl, dict):
-                                reason = (pl.get("error") or {}).get("code") or pl.get("reason") or pl.get("deviation")
-                                if reason:
-                                    err = f"waiting_agent: {reason}"
-                                    break
+        try:
+            code, body = client.start_skill_execution(
+                step["skill_name"], step["skill_version"], step["input"], req_key
+            )
+            if code in (200, 201, 202):
+                exec_id = common.extract_execution_id(body)
+                if exec_id:
+                    final = client.wait_robot_execution(exec_id, timeout=client.exec_timeout, stop_on_waiting_agent=True)
+                    ex = final.get("execution") or {}
+                    status = str(ex.get("status") or "").lower()
+                    orig_status = str(final.get("original_status") or "")
+                    err = str(ex.get("error_message") or "")
+                    if orig_status == "waiting_agent":
+                        status = "waiting_agent"
+                        if not err:
+                            for ev in reversed(final.get("events") or []):
+                                pl = ev.get("payload") or {}
+                                if isinstance(pl, dict):
+                                    reason = (pl.get("error") or {}).get("code") or pl.get("reason") or pl.get("deviation")
+                                    if reason:
+                                        err = f"waiting_agent: {reason}"
+                                        break
+                else:
+                    err = f"Missing execution_id: {body}"
             else:
-                err = f"Missing execution_id: {body}"
-        else:
-            err = f"HTTP {code}: {body}"
+                err = f"HTTP {code}: {body}"
+        except common.SemanticError as e:
+            status = "error"
+            err = str(e)
+            if exec_id:
+                try:
+                    client.stop_robot_execution(exec_id)
+                except Exception:
+                    pass
         st_elapsed = time.monotonic() - st_t0
         snap_after = client.get_mujoco_snapshot()
         rob_after = next((r for r in (snap_after.get("robots") or []) if r.get("robot_id") == client.robot_id), {})
@@ -113,6 +136,10 @@ def run_pick_place_round(
             "in_hold_after": bool(rob_after.get("in_hold")),
             "error": err,
         })
+        print(
+            f"  [Exp-B {load_tag} r={round_idx}] step {idx}/4 {step['id']} status={status} ok={step_ok} elapsed={st_elapsed:.1f}s err={err}",
+            flush=True,
+        )
         if not step_ok:
             break
 
@@ -193,10 +220,7 @@ def main() -> int:
     traj_dir = out_dir / "trajectories"
     traj_dir.mkdir(parents=True, exist_ok=True)
     pw = common.resolve_password(args)
-    client = common.SemanticClient(
-        args.studio_url, args.runtime_url, args.username, pw,
-        project_id=args.project_id, robot_id=args.robot_id, timeout=args.timeout
-    )
+    client = common.make_client(args, pw)
     client.ensure_ready()
 
     loads = ["idle", "s4"] if args.load == "both" else [args.load]

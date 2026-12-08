@@ -43,13 +43,13 @@ def measure_vision_pipeline(
         try:
             if via == "direct":
                 cap = client.run_ability_direct(
-                    "sensor_capture", "CaptureRGBD", {"sensor_ids": ["camera.rgb", "camera.depth"]}, timeout=30.0
+                    "sensor_capture", "CaptureRGBD", {"sensor_ids": ["camera.rgb", "camera.depth"]}, timeout=client.ability_timeout
                 )
                 cap_res = (cap.get("payload") or {}).get("result") or cap.get("payload") or {}
                 cap_ok = cap["status"] in ("succeeded", "completed")
             else:
                 cap = client.run_ability_debug(
-                    "sensor_capture", "CaptureRGBD", {"sensor_ids": ["camera.rgb", "camera.depth"]}, timeout=30.0
+                    "sensor_capture", "CaptureRGBD", {"sensor_ids": ["camera.rgb", "camera.depth"]}, timeout=client.ability_timeout
                 )
                 cap_res = (cap.get("debug") or {}).get("result") or {}
                 cap_ok = cap["status"] in ("succeeded", "completed")
@@ -67,7 +67,7 @@ def measure_vision_pipeline(
                         "category_hint": "tote",
                         "minimum_confidence": 0.5,
                     },
-                    timeout=30.0,
+                    timeout=client.ability_timeout,
                 )
                 loc_res = (loc.get("payload") or {}).get("result") or loc.get("payload") or {}
                 loc_ok = loc["status"] in ("succeeded", "completed")
@@ -81,7 +81,7 @@ def measure_vision_pipeline(
                         "category_hint": "tote",
                         "minimum_confidence": 0.5,
                     },
-                    timeout=30.0,
+                    timeout=client.ability_timeout,
                 )
                 loc_res = (loc.get("debug") or {}).get("result") or {}
                 loc_ok = loc["status"] in ("succeeded", "completed")
@@ -145,10 +145,19 @@ def run_stall_gate_trials(
     run_prefix: str,
 ) -> Dict[str, Any]:
     """Inject a perception frame stall of `stall_sec` before actuation and measure SAR & Stale Drift."""
-    nav_step = common.fixed_skill_steps()[0]
+    nav_step = common.fixed_skill_steps(client.skill_versions)[0]
     rows: List[Dict[str, Any]] = []
     aborted_count = 0
     drifts_mm: List[float] = []
+
+    remote_dev_status = client.get_embodied_status() if gate_mode == "kernel" else None
+    local_dev_state = common.read_embodied_dev() if (gate_mode == "kernel" and remote_dev_status is None) else None
+    if gate_mode == "kernel" and remote_dev_status is None and local_dev_state is None:
+        return {
+            "gate_mode": "kernel",
+            "status": "unavailable",
+            "reason": "/dev/embodied not exposed by Guest API or host (expected inside StarryOS Guest)",
+        }
 
     for i in range(1, trials + 1):
         client.reset_scene()
@@ -158,30 +167,36 @@ def run_stall_gate_trials(
 
         t_frame_mono = time.monotonic()
         cap = client.run_ability_debug(
-            "sensor_capture", "CaptureRGBD", {"sensor_ids": ["camera.rgb", "camera.depth"]}, timeout=30.0
+            "sensor_capture", "CaptureRGBD", {"sensor_ids": ["camera.rgb", "camera.depth"]}, timeout=client.ability_timeout
         )
+        k_t0 = client.embodied_vision_check(0) if remote_dev_status is not None else None
         # Simulated frame stall (or sensor drop delay) before action dispatch
         time.sleep(stall_sec)
         observed_age_s = time.monotonic() - t_frame_mono
 
-        dev_state = common.read_embodied_dev() if gate_mode == "kernel" else None
         gate_blocked = False
         gate_reason = ""
+        kernel_chk: Any = None
         if gate_mode == "user":
             if observed_age_s > aoi_threshold_s:
                 gate_blocked = True
                 gate_reason = f"user_aoi_gate: frame_age={observed_age_s:.3f}s > {aoi_threshold_s:.3f}s"
         elif gate_mode == "kernel":
-            if dev_state is None:
-                return {
-                    "gate_mode": "kernel",
-                    "status": "unavailable",
-                    "reason": "/dev/embodied not present on host (expected only inside StarryOS D2 Guest)",
-                }
-            # StarryOS /dev/embodied exposes freshness gate / stale counters or allows policy decision
-            if observed_age_s > aoi_threshold_s or int(dev_state.get("stale_blocked", 0)) > 0:
-                gate_blocked = True
-                gate_reason = f"kernel_dev_embodied_gate: age={observed_age_s:.3f}s, dev={dev_state.get('raw', '')[:120]}"
+            if remote_dev_status is not None and k_t0 is not None:
+                captured_ns = int(k_t0.get("checked_ns") or 0)
+                kernel_chk = client.embodied_vision_check(captured_ns)
+                if kernel_chk and not bool(kernel_chk.get("allowed")):
+                    gate_blocked = True
+                    age_ms = float(kernel_chk.get("age_ns") or 0) / 1e6
+                    gate_reason = (
+                        f"kernel_ioc_vision_check: age={age_ms:.1f}ms > "
+                        f"{float(kernel_chk.get('max_age_ns') or 1500000000)/1e6:.0f}ms"
+                    )
+            else:
+                dev_state = common.read_embodied_dev() or local_dev_state or {}
+                if observed_age_s > aoi_threshold_s or int(dev_state.get("stale_blocked", 0)) > 0:
+                    gate_blocked = True
+                    gate_reason = f"kernel_dev_embodied_gate: age={observed_age_s:.3f}s, dev={dev_state.get('raw', '')[:120]}"
 
         exec_id = ""
         exec_status = "aborted_by_gate"
@@ -193,7 +208,7 @@ def run_stall_gate_trials(
             if code in (200, 201, 202):
                 exec_id = common.extract_execution_id(body)
                 if exec_id:
-                    fin = client.wait_robot_execution(exec_id, timeout=120.0)
+                    fin = client.wait_robot_execution(exec_id, timeout=client.exec_timeout)
                     exec_status = str((fin.get("execution") or {}).get("status") or "").lower()
             else:
                 exec_status = f"http_{code}"
@@ -205,7 +220,7 @@ def run_stall_gate_trials(
         p1 = ((rob_after.get("base_pose") or {}).get("position")) or [0.0, 0.0, 0.0]
         drift_mm = math.hypot(float(p1[0]) - float(p0[0]), float(p1[1]) - float(p0[1])) * 1000.0
         drifts_mm.append(drift_mm)
-        rows.append({
+        row_obj: Dict[str, Any] = {
             "trial": i,
             "gate_mode": gate_mode,
             "capture_status": cap["status"],
@@ -216,7 +231,10 @@ def run_stall_gate_trials(
             "execution_id": exec_id,
             "execution_status": exec_status,
             "stale_drift_mm": drift_mm,
-        })
+        }
+        if kernel_chk is not None:
+            row_obj["kernel_vision_check"] = kernel_chk
+        rows.append(row_obj)
 
     return {
         "gate_mode": gate_mode,
@@ -242,10 +260,7 @@ def main() -> int:
 
     out_dir = common.make_out_dir(args, "exp_c")
     pw = common.resolve_password(args)
-    client = common.SemanticClient(
-        args.studio_url, args.runtime_url, args.username, pw,
-        project_id=args.project_id, robot_id=args.robot_id, timeout=args.timeout
-    )
+    client = common.make_client(args, pw)
     client.ensure_ready()
 
     thresh_s = args.aoi_threshold_ms / 1000.0

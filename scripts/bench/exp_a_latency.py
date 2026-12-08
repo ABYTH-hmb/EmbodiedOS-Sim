@@ -61,9 +61,9 @@ def measure_s1(
             t0 = time.monotonic()
             try:
                 if via == "direct":
-                    res = client.run_ability_direct(case["role"], case["task_name"], case["input"], timeout=30.0)
+                    res = client.run_ability_direct(case["role"], case["task_name"], case["input"], timeout=client.ability_timeout)
                 else:
-                    res = client.run_ability_debug(case["role"], case["task_name"], case["input"], timeout=30.0)
+                    res = client.run_ability_debug(case["role"], case["task_name"], case["input"], timeout=client.ability_timeout)
                 elapsed = float(res["elapsed_s"])
                 status = res["status"]
                 ok = status in ("succeeded", "completed")
@@ -77,6 +77,10 @@ def measure_s1(
                 ok_count += 1
                 latencies.append(elapsed)
                 all_ok_latencies.append(elapsed)
+            print(
+                f"  [S1 {load_tag}] {case['role']}.{case['task_name']} iter={i + 1}/{iters} ok={ok} elapsed={elapsed:.2f}s err={err}",
+                flush=True,
+            )
             rows.append({
                 "iter": i + 1,
                 "load": load_tag,
@@ -103,7 +107,7 @@ def measure_s1(
 def measure_s2_nav(
     client: common.SemanticClient, iters: int, load_tag: str, run_prefix: str
 ) -> Dict[str, Any]:
-    steps = common.fixed_skill_steps()
+    steps = common.fixed_skill_steps(client.skill_versions)
     nav_step = steps[0]
     t_local_list: List[float] = []
     ttfm_list: List[float] = []
@@ -116,23 +120,27 @@ def measure_s2_nav(
         t_sub_ns = time.monotonic_ns()
         t0 = time.monotonic()
         req_key = f"{run_prefix}-{load_tag}-s2nav-{i}-{int(time.time()*1000)}"
-        code, body = client.start_skill_execution(
-            nav_step["skill_name"], nav_step["skill_version"], nav_step["input"], req_key
-        )
         status = "http_error"
         exec_id = ""
         err = ""
-        if code in (200, 201, 202):
-            exec_id = common.extract_execution_id(body)
-            if exec_id:
-                final = client.wait_robot_execution(exec_id, timeout=120.0)
-                ex = final.get("execution") or {}
-                status = str(ex.get("status") or "").lower()
-                err = str(ex.get("error_message") or "")
+        try:
+            code, body = client.start_skill_execution(
+                nav_step["skill_name"], nav_step["skill_version"], nav_step["input"], req_key
+            )
+            if code in (200, 201, 202):
+                exec_id = common.extract_execution_id(body)
+                if exec_id:
+                    final = client.wait_robot_execution(exec_id, timeout=client.exec_timeout)
+                    ex = final.get("execution") or {}
+                    status = str(ex.get("status") or "").lower()
+                    err = str(ex.get("error_message") or "")
+                else:
+                    err = f"Missing execution_id: {body}"
             else:
-                err = f"Missing execution_id: {body}"
-        else:
-            err = f"HTTP {code}: {body}"
+                err = f"HTTP {code}: {body}"
+        except common.SemanticError as exc:
+            status = "error"
+            err = str(exc)
         elapsed = time.monotonic() - t0
         sampler.stop()
         metrics = sampler.compute_metrics(t_submit_ns=t_sub_ns)
@@ -143,6 +151,10 @@ def measure_s2_nav(
             t_local_list.append(elapsed)
             if ttfm is not None:
                 ttfm_list.append(float(ttfm))
+        print(
+            f"  [S2 {load_tag}] iter={i + 1}/{iters} status={status} ok={ok} t_local={elapsed:.2f}s ttfm={ttfm} err={err}",
+            flush=True,
+        )
         rows.append({
             "iter": i + 1,
             "load": load_tag,
@@ -242,10 +254,7 @@ def main() -> int:
 
     out_dir = common.make_out_dir(args, "exp_a")
     pw = common.resolve_password(args)
-    client = common.SemanticClient(
-        args.studio_url, args.runtime_url, args.username, pw,
-        project_id=args.project_id, robot_id=args.robot_id, timeout=args.timeout
-    )
+    client = common.make_client(args, pw)
     client.ensure_ready()
 
     loads = ["idle", "s4"] if args.load == "both" else [args.load]
@@ -269,16 +278,16 @@ def main() -> int:
                 interf.start()
                 time.sleep(0.5)
             try:
-                print(f"[Exp-A] Running S1 ({args.via}, iters={args.iters}) under load={load_tag}...")
+                print(f"[Exp-A] Running S1 ({args.via}, iters={args.iters}) under load={load_tag}...", flush=True)
                 s1_results[load_tag] = measure_s1(client, args.iters, args.via, load_tag)
-                print(f"[Exp-A] Running S2 semantic-navigation (iters={args.s2_iters}) under load={load_tag}...")
+                print(f"[Exp-A] Running S2 semantic-navigation (iters={args.s2_iters}) under load={load_tag}...", flush=True)
                 s2_results[load_tag] = measure_s2_nav(client, args.s2_iters, load_tag, run_prefix)
             finally:
                 if interf is not None:
                     interf.stop()
 
     if args.mode in ("live-ai", "both"):
-        print("[Exp-A] Running S3 Live-AI End-to-End prompt test...")
+        print("[Exp-A] Running S3 Live-AI End-to-End prompt test...", flush=True)
         s3_result = measure_s3_live_ai(client)
 
     comparisons: Dict[str, Any] = {}

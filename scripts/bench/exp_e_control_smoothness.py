@@ -22,7 +22,7 @@ def run_control_round(
     traj_dir: Path,
 ) -> Dict[str, Any]:
     client.reset_scene()
-    nav_step = common.fixed_skill_steps()[0]
+    nav_step = common.fixed_skill_steps(client.skill_versions)[0]
     traj_path = traj_dir / f"ctrl_{load_tag}_r{round_idx}.jsonl"
     if traj_path.exists():
         traj_path.unlink()
@@ -34,41 +34,62 @@ def run_control_round(
 
     # 1. Semantic navigation segment
     req_key = f"{run_prefix}-{load_tag}-r{round_idx}-nav-{int(time.time()*1000)}"
-    code, body = client.start_skill_execution(
-        nav_step["skill_name"], nav_step["skill_version"], nav_step["input"], req_key
-    )
+    exec_id = ""
     nav_ok = False
     nav_err = ""
-    if code in (200, 201, 202):
-        exec_id = common.extract_execution_id(body)
-        if exec_id:
-            fin = client.wait_robot_execution(exec_id, timeout=180.0)
-            ex = fin.get("execution") or {}
-            nav_ok = str(ex.get("status") or "").lower() == "completed"
-            nav_err = str(ex.get("error_message") or "")
+    try:
+        code, body = client.start_skill_execution(
+            nav_step["skill_name"], nav_step["skill_version"], nav_step["input"], req_key
+        )
+        if code in (200, 201, 202):
+            exec_id = common.extract_execution_id(body)
+            if exec_id:
+                fin = client.wait_robot_execution(
+                    exec_id, timeout=client.exec_timeout, stop_on_waiting_agent=True
+                )
+                ex = fin.get("execution") or {}
+                nav_ok = str(ex.get("status") or "").lower() == "completed"
+                nav_err = str(ex.get("error_message") or "")
+            else:
+                nav_err = f"Missing exec_id: {body}"
         else:
-            nav_err = f"Missing exec_id: {body}"
-    else:
-        nav_err = f"HTTP {code}: {body}"
+            nav_err = f"HTTP {code}: {body}"
+    except common.SemanticError as e:
+        nav_ok = False
+        nav_err = str(e)
+        if exec_id:
+            try:
+                client.stop_robot_execution(exec_id)
+            except Exception:
+                pass
 
     # 2. Direct actuator/end-effector micro-commands (SetOpening + MoveToPosture)
-    ee_res = client.run_ability_debug(
-        "end_effector",
-        "SetOpening",
-        {
-            "tools": [
-                {"tool_ref": "component://tool/left", "target_position_m": 0.03, "maximum_force_n": 60.0, "hold": False},
-                {"tool_ref": "component://tool/right", "target_position_m": 0.03, "maximum_force_n": 60.0, "hold": False},
-            ]
-        },
-        timeout=30.0,
-    )
-    arm_res = client.run_ability_debug(
-        "manipulator_motion",
-        "MoveToPosture",
-        {"posture": "travel"},
-        timeout=30.0,
-    )
+    t_ee = time.monotonic()
+    try:
+        ee_res = client.run_ability_debug(
+            "end_effector",
+            "SetOpening",
+            {
+                "tools": [
+                    {"tool_ref": "component://tool/left", "target_position_m": 0.03, "maximum_force_n": 60.0, "hold": False},
+                    {"tool_ref": "component://tool/right", "target_position_m": 0.03, "maximum_force_n": 60.0, "hold": False},
+                ]
+            },
+            timeout=client.ability_timeout,
+        )
+    except common.SemanticError as e:
+        ee_res = {"status": "error", "elapsed_s": time.monotonic() - t_ee, "error": str(e)}
+
+    t_arm = time.monotonic()
+    try:
+        arm_res = client.run_ability_debug(
+            "manipulator_motion",
+            "MoveToPosture",
+            {"posture": "travel"},
+            timeout=max(client.ability_timeout, client.exec_timeout),
+        )
+    except common.SemanticError as e:
+        arm_res = {"status": "error", "elapsed_s": time.monotonic() - t_arm, "error": str(e)}
 
     total_s = time.monotonic() - t0
     samples = sampler.stop()
@@ -83,7 +104,7 @@ def run_control_round(
     end_b = phys.get("end_base_pos_m") or [0.0, 0.0, 0.0]
     nav_pos_err_mm = math.hypot(float(end_b[0]) - float(tgt[0]), float(end_b[1]) - float(tgt[1])) * 1000.0
 
-    return {
+    rec: Dict[str, Any] = {
         "round": round_idx,
         "load": load_tag,
         "nav_ok": nav_ok,
@@ -99,6 +120,11 @@ def run_control_round(
         "sample_interval_ms": dt_summary,
         "trajectory_file": str(traj_path),
     }
+    if ee_res.get("error"):
+        rec["set_opening_error"] = ee_res["error"]
+    if arm_res.get("error"):
+        rec["move_posture_error"] = arm_res["error"]
+    return rec
 
 
 def main() -> int:
@@ -115,10 +141,7 @@ def main() -> int:
     traj_dir = out_dir / "trajectories"
     traj_dir.mkdir(parents=True, exist_ok=True)
     pw = common.resolve_password(args)
-    client = common.SemanticClient(
-        args.studio_url, args.runtime_url, args.username, pw,
-        project_id=args.project_id, robot_id=args.robot_id, timeout=args.timeout
-    )
+    client = common.make_client(args, pw)
     client.ensure_ready()
 
     loads = ["idle", "s4"] if args.load == "both" else [args.load]

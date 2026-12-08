@@ -56,8 +56,42 @@ def add_common_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--project-id", default="", help="Existing project ID override")
     parser.add_argument("--robot-id", default=DEFAULT_ROBOT_ID, help="Robot ID")
     parser.add_argument("--out-dir", type=Path, default=None, help="Override output directory")
-    parser.add_argument("--timeout", type=float, default=60.0, help="Default HTTP timeout in seconds")
+    parser.add_argument("--timeout", type=float, default=0.0, help="Default HTTP timeout in seconds (0=auto)")
+    parser.add_argument("--ready-timeout", type=float, default=0.0, help="Readiness timeout in seconds (0=auto)")
+    parser.add_argument("--ability-timeout", type=float, default=0.0, help="Per-ability call timeout in seconds (0=auto)")
+    parser.add_argument("--exec-timeout", type=float, default=0.0, help="Skill execution timeout in seconds (0=auto)")
     return parser
+
+
+def resolve_timeouts(args: argparse.Namespace) -> Dict[str, float]:
+    is_starry = getattr(args, "target", "linux") == "starry"
+    http_t = float(getattr(args, "timeout", 0.0) or 0.0)
+    ready_t = float(getattr(args, "ready_timeout", 0.0) or 0.0)
+    ab_t = float(getattr(args, "ability_timeout", 0.0) or 0.0)
+    ex_t = float(getattr(args, "exec_timeout", 0.0) or 0.0)
+    return {
+        "timeout": http_t if http_t > 0 else (360.0 if is_starry else 60.0),
+        "ready_timeout": ready_t if ready_t > 0 else (3600.0 if is_starry else 120.0),
+        "ability_timeout": ab_t if ab_t > 0 else (120.0 if is_starry else 30.0),
+        "exec_timeout": ex_t if ex_t > 0 else (600.0 if is_starry else 240.0),
+    }
+
+
+def make_client(args: argparse.Namespace, pw: str) -> "SemanticClient":
+    tm = resolve_timeouts(args)
+    return SemanticClient(
+        args.studio_url,
+        args.runtime_url,
+        args.username,
+        pw,
+        project_id=args.project_id,
+        robot_id=args.robot_id,
+        timeout=tm["timeout"],
+        target=getattr(args, "target", "linux"),
+        ready_timeout=tm["ready_timeout"],
+        ability_timeout=tm["ability_timeout"],
+        exec_timeout=tm["exec_timeout"],
+    )
 
 
 def resolve_password(args: argparse.Namespace) -> str:
@@ -136,12 +170,15 @@ def work_pose(x: float, y: float, z: float = 0.02) -> Dict[str, Any]:
     }
 
 
-def fixed_skill_steps() -> List[Dict[str, Any]]:
+def fixed_skill_steps(skill_versions: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
+    vers = dict(SKILL_VERSIONS)
+    if skill_versions:
+        vers.update(skill_versions)
     return [
         {
             "id": "source-navigation",
             "skill_name": "semantic-navigation",
-            "skill_version": SKILL_VERSIONS["semantic-navigation"],
+            "skill_version": vers["semantic-navigation"],
             "input": {
                 "target": {"target_ref": "source-work-pose", "pose": work_pose(0.0, 0.5)},
                 "navigation_purpose": "approach_grasp",
@@ -153,7 +190,7 @@ def fixed_skill_steps() -> List[Dict[str, Any]]:
         {
             "id": "grasp",
             "skill_name": "grasp-object",
-            "skill_version": SKILL_VERSIONS["grasp-object"],
+            "skill_version": vers["grasp-object"],
             "input": {
                 "target": {
                     "object_ref": "tote-large-smoke",
@@ -169,7 +206,7 @@ def fixed_skill_steps() -> List[Dict[str, Any]]:
         {
             "id": "carry-navigation",
             "skill_name": "semantic-navigation",
-            "skill_version": SKILL_VERSIONS["semantic-navigation"],
+            "skill_version": vers["semantic-navigation"],
             "input": {
                 "target": {"target_ref": "pallet-b-slot-r1-c1", "pose": work_pose(1.19, 0.5)},
                 "navigation_purpose": "carry_to_place",
@@ -182,7 +219,7 @@ def fixed_skill_steps() -> List[Dict[str, Any]]:
         {
             "id": "place",
             "skill_name": "place-object",
-            "skill_version": SKILL_VERSIONS["place-object"],
+            "skill_version": vers["place-object"],
             "input": {
                 "object_ref": "tote-large-smoke",
                 "target": {
@@ -318,6 +355,10 @@ class SemanticClient:
         project_id: str = "",
         robot_id: str = DEFAULT_ROBOT_ID,
         timeout: float = 60.0,
+        target: str = "linux",
+        ready_timeout: float = 0.0,
+        ability_timeout: float = 0.0,
+        exec_timeout: float = 0.0,
     ) -> None:
         self.studio_url = studio_url.rstrip("/")
         self.runtime_url = runtime_url.rstrip("/")
@@ -326,6 +367,12 @@ class SemanticClient:
         self.project_id = project_id
         self.robot_id = robot_id
         self.timeout = timeout
+        self.target = target
+        is_starry = target == "starry"
+        self.ready_timeout = ready_timeout if ready_timeout > 0 else (900.0 if is_starry else 120.0)
+        self.ability_timeout = ability_timeout if ability_timeout > 0 else (120.0 if is_starry else 30.0)
+        self.exec_timeout = exec_timeout if exec_timeout > 0 else (600.0 if is_starry else 240.0)
+        self.skill_versions = dict(SKILL_VERSIONS)
         self.token = ""
         self.instance_id = ""
         self.generation = 0
@@ -389,15 +436,44 @@ class SemanticClient:
             return self.project_id
         projects = self.api("GET", "/api/v1/projects").get("projects") or []
         active = [p for p in projects if p.get("is_active")]
-        if not active:
-            raise SemanticError("No active project found")
-        self.project_id = str(active[0]["id"])
+        if active:
+            self.project_id = str(active[0]["id"])
+            return self.project_id
+        if projects:
+            pid = str(projects[0]["id"])
+        else:
+            try:
+                created = self.api(
+                    "POST",
+                    "/api/v1/projects",
+                    {"name": "bench-default", "runtime_profile_id": "native-mujoco"},
+                )
+            except SemanticError:
+                created = self.api("POST", "/api/v1/projects", {"name": "bench-default"})
+            proj = created.get("project") or created
+            pid = str(proj["id"])
+        self.api("POST", f"/api/v1/projects/{pid}/activate", {})
+        self.project_id = pid
         return self.project_id
 
-    def ensure_ready(self, variant: str = "layout_smoke", seed: int = 7, wait_sec: float = 120.0) -> Dict[str, Any]:
+    def ensure_ready(self, variant: str = "layout_smoke", seed: int = 7, wait_sec: Optional[float] = None) -> Dict[str, Any]:
+        if wait_sec is None:
+            wait_sec = self.ready_timeout
         if not self.token:
             self.login()
         pid = self.resolve_project()
+
+        # 0. Ensure project runtime preference is bound (needed on fresh DBs such as StarryOS Guest)
+        try:
+            pref = self.api("GET", f"/api/v1/projects/{pid}/simulation/runtime-preference")
+            if not pref.get("runtime_profile_id"):
+                self.api(
+                    "PUT",
+                    f"/api/v1/projects/{pid}/simulation/runtime-preference",
+                    {"runtime_profile_id": "native-mujoco"},
+                )
+        except SemanticError:
+            pass
 
         # 1. Check MuJoCo runtime & ensure if offline
         try:
@@ -413,10 +489,18 @@ class SemanticClient:
             try:
                 live = self.runtime("GET", f"/api/v1/scene-instances/{inst['instance_id']}")
                 dev_check = self.get_device()
-                if live.get("state") == "running" and not dev_check.get("current_execution_id"):
+                ds_check = self.api("GET", "/api/v1/devices/snapshot").get("snapshot") or {}
+                rob_check = {r["robot_id"]: r for r in ds_check.get("robots") or []}.get(self.robot_id) or {}
+                pilot_ok = (rob_check.get("pilot") or {}).get("status") == "online"
+                af_ok = (rob_check.get("ability_framework") or {}).get("status") == "ready"
+                dev_idle = (
+                    str(dev_check.get("status") or "").lower() in ("idle", "ready", "")
+                    and not str(dev_check.get("current_execution_id") or "")
+                )
+                if live.get("state") == "running" and dev_idle and pilot_ok and af_ok:
                     self.instance_id = str(live["instance_id"])
                     self.generation = int(live.get("generation") or 1)
-                elif live.get("state") == "running" and dev_check.get("current_execution_id"):
+                elif live.get("state") == "running":
                     try:
                         self.api("POST", f"/api/v1/projects/{pid}/simulation/instances/{inst['instance_id']}/stop", {})
                     except SemanticError:
@@ -437,17 +521,33 @@ class SemanticClient:
             self.api("POST", f"/api/v1/projects/{pid}/simulation/runtime/ensure?runtime_profile_id=native-mujoco", {})
             ps_list = self.api("GET", f"/api/v1/projects/{pid}/simulation/project-scenes").get("project_scenes") or []
             ps = next((x for x in ps_list if x.get("catalog_scene_id") == "depalletizing-r1pro"), None)
-            if ps:
+            if not ps:
+                try:
+                    added = self.api(
+                        "POST",
+                        f"/api/v1/projects/{pid}/simulation/project-scenes",
+                        {
+                            "catalog_scene_id": "depalletizing-r1pro",
+                            "scene_version": "1.0.0",
+                            "default_variant_id": variant,
+                        },
+                    )
+                    ps = added.get("project_scene") or added
+                except SemanticError:
+                    ps = None
+            if ps and ps.get("project_scene_id"):
                 started = self.api(
                     "POST",
                     f"/api/v1/projects/{pid}/simulation/project-scenes/{ps['project_scene_id']}/instances",
                     {"request_id": f"bench-{int(time.time()*1000)}", "variant_id": variant, "seed": seed, "headless": True},
+                    timeout=max(self.timeout, 300.0),
                 )
             else:
                 started = self.api(
                     "POST",
                     f"/api/v1/projects/{pid}/simulation/scenes/palletizing_depalletizing_tote_v1/instances",
-                    {"layout": variant, "seed": seed, "headless": True},
+                    {"request_id": f"bench-{int(time.time()*1000)}", "layout": variant, "seed": seed, "headless": True},
+                    timeout=max(self.timeout, 300.0),
                 )
             s_inst = started.get("instance") or started
             self.instance_id = str(s_inst["instance_id"])
@@ -465,17 +565,23 @@ class SemanticClient:
             healthy = [a for a in (last_robot.get("abilities") or []) if a.get("healthy") and a.get("selected")]
             if pilot_ok and af_ok and len(healthy) >= 7 and last_robot.get("status") in ("idle", "ready", ""):
                 dev_full = self.get_device()
-                installed = {
-                    (s.get("name"), s.get("version"))
+                installed_by_name = {
+                    str(s.get("name")): str(s.get("version"))
                     for s in (dev_full.get("installed_skills") or [])
-                    if s.get("enabled") and s.get("status") == "installed"
+                    if s.get("enabled") and s.get("status") == "installed" and s.get("name") and s.get("version")
                 }
-                skills_ok = all((k, v) in installed for k, v in SKILL_VERSIONS.items())
+                skills_ok = all(name in installed_by_name for name in SKILL_VERSIONS)
                 live = self.runtime("GET", f"/api/v1/scene-instances/{self.instance_id}")
-                if live.get("state") == "running" and skills_ok and not dev_full.get("current_execution_id"):
+                dev_full_idle = (
+                    str(dev_full.get("status") or "").lower() in ("idle", "ready", "")
+                    and not str(dev_full.get("current_execution_id") or "")
+                )
+                if live.get("state") == "running" and skills_ok and dev_full_idle:
+                    for name in SKILL_VERSIONS:
+                        self.skill_versions[name] = installed_by_name[name]
                     self.generation = int(live.get("generation") or self.generation)
                     return dev_full
-            time.sleep(1.0)
+            time.sleep(5.0 if self.target == "starry" else 1.0)
         raise SemanticError(f"Robot {self.robot_id} did not become ready in {wait_sec}s: {last_robot.get('pilot')} / {last_robot.get('ability_framework')}")
 
     def reset_scene(self) -> int:
@@ -483,7 +589,7 @@ class SemanticClient:
         try:
             dev0 = self.get_device()
             cur_id = str(dev0.get("current_execution_id") or "")
-            if cur_id and str(dev0.get("status") or "").lower() not in ("idle", "ready", ""):
+            if cur_id:
                 try:
                     self.stop_robot_execution(cur_id)
                 except SemanticError:
@@ -501,18 +607,25 @@ class SemanticClient:
         except SemanticError:
             self.instance_id = ""
             self.ensure_ready()
-        # Ensure robot idle and pilot online after reset (and current_execution_id cleared)
-        deadline = time.monotonic() + 15.0
+        # Ensure robot idle, current_execution_id empty, and pilot online after reset
+        poll_s = 2.0 if self.target == "starry" else 0.5
+        deadline = time.monotonic() + (180.0 if self.target == "starry" else 15.0)
         cleared = False
+        pilot_ok = False
+        af_ok = False
         while time.monotonic() < deadline:
             dev = self.get_device()
             pilot_ok = (dev.get("pilot") or {}).get("status") == "online"
             af_ok = (dev.get("ability_framework") or {}).get("status") == "ready"
             healthy = sum(1 for a in (dev.get("abilities") or []) if a.get("healthy") and a.get("selected"))
-            if pilot_ok and af_ok and healthy >= 7 and dev.get("status") == "idle" and not dev.get("current_execution_id"):
+            dev_idle = (
+                str(dev.get("status") or "").lower() in ("idle", "ready", "")
+                and not str(dev.get("current_execution_id") or "")
+            )
+            if pilot_ok and af_ok and healthy >= 7 and dev_idle:
                 cleared = True
                 break
-            time.sleep(0.5)
+            time.sleep(poll_s)
         if not cleared:
             try:
                 self.api("POST", f"/api/v1/projects/{pid}/simulation/instances/{self.instance_id}/stop", {})
@@ -539,6 +652,29 @@ class SemanticClient:
         ri = dev.get("runtime_instance") or {}
         ep = str(ri.get("ability_framework_endpoint") or "").strip()
         return ep
+
+    def get_embodied_status(self) -> Optional[Dict[str, Any]]:
+        try:
+            res = self.api("GET", "/api/v1/system/embodied/status", timeout=15.0)
+        except SemanticError:
+            return None
+        if isinstance(res, dict) and res.get("available"):
+            return res
+        return None
+
+    def embodied_vision_check(self, captured_ns: int = 0) -> Optional[Dict[str, Any]]:
+        try:
+            res = self.api(
+                "POST",
+                "/api/v1/system/embodied/vision-check",
+                {"captured_ns": int(captured_ns)},
+                timeout=15.0,
+            )
+        except SemanticError:
+            return None
+        if isinstance(res, dict) and res.get("available"):
+            return res
+        return None
 
     def run_ability_direct(
         self, role: str, task_name: str, input_data: Dict[str, Any], timeout: float = 60.0
@@ -596,15 +732,31 @@ class SemanticClient:
         """Run ability via official Pilot debug endpoint + /ws/devices event stream."""
         ab = self.get_ability_map()[role]
         ab_uuid = ab["instance_id"]
-        ds = self.get_device_snapshot().get("snapshot") or {}
-        seq = int(ds.get("event_sequence") or 0)
         ws = _WSConn(
             self.studio_url,
             f"/ws/devices?token={urllib.parse.quote(self.token)}",
             timeout=timeout,
         )
+        debug_id = ""
+
+        def _stop_debug_best_effort() -> None:
+            if not debug_id:
+                return
+            try:
+                self.req_json(
+                    self.studio_url,
+                    "POST",
+                    f"/api/v1/devices/{urllib.parse.quote(self.robot_id)}/abilities/debug/{urllib.parse.quote(debug_id)}/stop",
+                    {},
+                    expected=(200, 201, 202, 404, 409),
+                    timeout=min(30.0, self.timeout),
+                )
+            except Exception:
+                pass
+
         try:
-            ws.send_json({"type": "sync", "after_sequence": seq})
+            ws.send_json({"type": "sync", "after_sequence": 0})
+            time.sleep(0.25 if self.target == "starry" else 0.05)
             t0 = time.monotonic()
             res = self.api(
                 "POST",
@@ -620,10 +772,14 @@ class SemanticClient:
                     evt = ws.recv_json(timeout=min(5.0, rem))
                 except socket.timeout:
                     continue
+                if evt.get("type") == "error":
+                    raise SemanticError(f"WS /ws/devices error: {evt}")
                 if evt.get("resource_type") == "ability_debug" and evt.get("resource_id") == debug_id:
                     dbg = (evt.get("payload") or {}).get("debug") or {}
                     st = str(dbg.get("status") or "").lower()
                     if st in TERMINAL_DEBUG_STATUSES:
+                        if st == "interrupted":
+                            _stop_debug_best_effort()
                         return {
                             "mode": "pilot_debug",
                             "role": role,
@@ -634,6 +790,9 @@ class SemanticClient:
                             "elapsed_s": time.monotonic() - t0,
                         }
             raise SemanticError(f"Ability debug {role}.{task_name} ({debug_id}) timed out")
+        except Exception:
+            _stop_debug_best_effort()
+            raise
         finally:
             ws.close()
 
@@ -654,8 +813,8 @@ class SemanticClient:
             expected=(200, 201, 202, 400, 422),
         )
 
-    def get_robot_execution(self, execution_id: str) -> Dict[str, Any]:
-        after = 0
+    def get_robot_execution(self, execution_id: str, after_sequence: int = 0) -> Dict[str, Any]:
+        after = after_sequence
         events: List[Dict[str, Any]] = []
         execution: Dict[str, Any] = {}
         while True:
@@ -671,13 +830,23 @@ class SemanticClient:
         return {"execution": execution, "events": events}
 
     def wait_robot_execution(
-        self, execution_id: str, timeout: float = 240.0, stop_on_waiting_agent: bool = False
+        self, execution_id: str, timeout: float = 240.0, stop_on_waiting_agent: bool = True
     ) -> Dict[str, Any]:
+        poll_s = 1.5 if self.target == "starry" else 0.25
         deadline = time.monotonic() + timeout
-        last: Dict[str, Any] = {}
+        after = 0
+        all_events: List[Dict[str, Any]] = []
+        last: Dict[str, Any] = {"execution": {}, "events": all_events}
         while time.monotonic() < deadline:
-            last = self.get_robot_execution(execution_id)
-            ex = last.get("execution") or {}
+            chunk = self.get_robot_execution(execution_id, after_sequence=after)
+            ex = chunk.get("execution") or {}
+            evs = chunk.get("events") or []
+            if evs:
+                all_events.extend(evs)
+                seqs = [int(ev.get("sequence") or 0) for ev in evs if isinstance(ev, dict)]
+                if seqs:
+                    after = max(after, max(seqs))
+            last = {"execution": ex, "events": all_events}
             st = str(ex.get("status") or "").lower()
             if st in TERMINAL_EXECUTION_STATUSES:
                 return last
@@ -686,18 +855,25 @@ class SemanticClient:
                     self.stop_robot_execution(execution_id)
                 except SemanticError:
                     pass
-                stop_dl = time.monotonic() + 15.0
+                stop_dl = time.monotonic() + (30.0 if self.target == "starry" else 15.0)
                 while time.monotonic() < stop_dl:
-                    last = self.get_robot_execution(execution_id)
-                    ex2 = last.get("execution") or {}
+                    chunk2 = self.get_robot_execution(execution_id, after_sequence=after)
+                    ex2 = chunk2.get("execution") or {}
+                    evs2 = chunk2.get("events") or []
+                    if evs2:
+                        all_events.extend(evs2)
+                        seqs2 = [int(ev.get("sequence") or 0) for ev in evs2 if isinstance(ev, dict)]
+                        if seqs2:
+                            after = max(after, max(seqs2))
+                    last = {"execution": ex2, "events": all_events}
                     st2 = str(ex2.get("status") or "").lower()
                     if st2 in TERMINAL_EXECUTION_STATUSES:
                         last["original_status"] = "waiting_agent"
                         return last
-                    time.sleep(0.25)
+                    time.sleep(poll_s)
                 last["original_status"] = "waiting_agent"
                 return last
-            time.sleep(0.25)
+            time.sleep(poll_s)
         raise SemanticError(f"Execution {execution_id} timed out after {timeout}s (last status={last.get('execution', {}).get('status')})")
 
     def stop_robot_execution(self, execution_id: str) -> Any:
@@ -965,7 +1141,9 @@ def _mem_burst_hog(stop_flag: Any, max_mb: int) -> None:
         time.sleep(0.02)
 
 
-def _studio_poller_hog(stop_flag: Any, studio_url: str, token: str, pid: str) -> None:
+def _studio_poller_hog(
+    stop_flag: Any, studio_url: str, token: str, pid: str, poll_interval_s: float = 0.05
+) -> None:
     headers = {"Authorization": f"Bearer {token}"}
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     while not stop_flag.is_set():
@@ -978,7 +1156,7 @@ def _studio_poller_hog(stop_flag: Any, studio_url: str, token: str, pid: str) ->
                     resp.read()
             except Exception:
                 pass
-        time.sleep(0.05)
+        time.sleep(poll_interval_s)
 
 
 class InterferenceManager:
@@ -992,13 +1170,18 @@ class InterferenceManager:
         studio_url: str = "",
         token: str = "",
         project_id: str = "",
+        poll_interval_s: Optional[float] = None,
     ) -> None:
+        is_guest_studio = ":3000" in (studio_url or "")
         self.cpu_workers = cpu_workers
         self.mem_burst_mb = mem_burst_mb
-        self.studio_pollers = studio_pollers
+        self.studio_pollers = min(studio_pollers, 1) if is_guest_studio else studio_pollers
         self.studio_url = studio_url
         self.token = token
         self.project_id = project_id
+        self.poll_interval_s = (
+            float(poll_interval_s) if poll_interval_s is not None else (1.5 if is_guest_studio else 0.05)
+        )
         self._stop = multiprocessing.Event()
         self._procs: List[multiprocessing.Process] = []
 
@@ -1018,7 +1201,7 @@ class InterferenceManager:
             for _ in range(self.studio_pollers):
                 p = multiprocessing.Process(
                     target=_studio_poller_hog,
-                    args=(self._stop, self.studio_url, self.token, self.project_id),
+                    args=(self._stop, self.studio_url, self.token, self.project_id, self.poll_interval_s),
                     daemon=True,
                 )
                 p.start()

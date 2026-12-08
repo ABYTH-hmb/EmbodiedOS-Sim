@@ -124,7 +124,7 @@ remembered_instance_alive() {
 
 prepare_guest() (
     local config_file='' archive='' python_root='' glibc_root='' base_rootfs='' deepseek_nginx_dir=''
-    local cpus=2 disk_size=8G ability_framework= robot_instance= stage mount_backend=loop kernel_path rootfs_log fsck_exit
+    local cpus=1 disk_size=8G ability_framework= robot_instance= stage mount_backend=loop kernel_path rootfs_log fsck_exit
     local overlay_metadata_exclusions=ownership
     local -a as_root=() prepare_args compat_args=()
     while (($#)); do
@@ -169,6 +169,8 @@ prepare_guest() (
         # Existing directories belong to the base rootfs. Copy the overlay
         # without asking FUSE to change their metadata.
         overlay_metadata_exclusions=ownership,mode,timestamps,xattr
+    elif ((EUID != 0)) && ! sudo -n true 2>/dev/null && command -v debugfs >/dev/null; then
+        mount_backend=debugfs
     else
         need mount umount
         if ((EUID != 0)); then
@@ -180,6 +182,9 @@ prepare_guest() (
 
     stage=$(mktemp -d "$work/.prepare.XXXXXXXX")
     unmount_staging() {
+        if [[ $mount_backend == debugfs ]]; then
+            return
+        fi
         if [[ $mount_backend == loop ]]; then
             "${as_root[@]}" umount "$stage/mount"
             return
@@ -254,6 +259,13 @@ EOF
         e2fsck -fp "$output_image" || fsck_exit=$?
         ((fsck_exit <= 2)) || die "File system check failed for $output_image"
         resize2fs "$output_image"
+        if [[ $mount_backend == debugfs ]]; then
+            python3 "$guest/inject_ext4.py" --image "$output_image" --overlay "$stage/rootfs"
+            fsck_exit=0
+            e2fsck -fp "$output_image" || fsck_exit=$?
+            ((fsck_exit <= 2)) || die "Post-injection file system check failed for $output_image"
+            return
+        fi
         if [[ $mount_backend == fuse ]]; then
             fuse2fs "$output_image" "$stage/mount" -o fakeroot
         else

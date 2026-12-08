@@ -1,0 +1,117 @@
+--- a/internal/pilot/abilityframework.go
++++ b/internal/pilot/abilityframework.go
+@@ -25,9 +25,12 @@
+ 	"net"
+ 	"net/http"
+ 	"net/url"
++	"os"
+ 	"strings"
+ 	"sync"
++	"syscall"
+ 	"time"
++	"unsafe"
+ )
+ 
+ // AbilityTaskCatalog 来自 Ability Manifest/实例目录。Pilot 始终按精确
+@@ -56,8 +59,57 @@
+ 	HTTPClient   *http.Client
+ 	PollInterval time.Duration
+ 
+-	mu        sync.RWMutex
+-	instances map[string]map[string]int
++	mu           sync.RWMutex
++	instances    map[string]map[string]int
++	lastVisionNs uint64
++}
++
++const (
++	pilotEmbodiedDev    = "/dev/embodied"
++	pilotIocGetVersion  = 1
++	pilotIocVisionCheck = 48
++)
++
++type pilotVisionCheck struct {
++	CapturedNs uint64
++	CheckedNs  uint64
++	Allowed    uint64
++}
++
++func (c *AbilityFrameworkClient) embodiedProbe() {
++	f, err := os.OpenFile(pilotEmbodiedDev, os.O_RDWR, 0)
++	if err != nil {
++		return
++	}
++	defer f.Close()
++	var ver uint64
++	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(pilotIocGetVersion), uintptr(unsafe.Pointer(&ver)))
++	if errno == 0 && ver == 1 {
++		_, _ = f.Write([]byte("pilot-ready\n"))
++	}
++}
++
++func (c *AbilityFrameworkClient) embodiedVisionCheck(capturedNs uint64) (uint64, bool, bool) {
++	f, err := os.OpenFile(pilotEmbodiedDev, os.O_RDWR, 0)
++	if err != nil {
++		return 0, true, false
++	}
++	defer f.Close()
++	req := pilotVisionCheck{CapturedNs: capturedNs}
++	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(pilotIocVisionCheck), uintptr(unsafe.Pointer(&req)))
++	if errno != 0 {
++		return 0, true, false
++	}
++	return req.CheckedNs, req.Allowed == 1, true
++}
++
++func isVisionSensitiveMotionTask(taskName string) bool {
++	switch taskName {
++	case "NavigateToPose", "ExecuteTrajectory", "MoveToPosture", "MoveEndEffector":
++		return true
++	default:
++		return false
++	}
+ }
+ 
+ func NewAbilityFrameworkClient(baseURL string, catalogs []AbilityTaskCatalog) *AbilityFrameworkClient {
+@@ -67,6 +119,7 @@
+ 	for _, catalog := range catalogs {
+ 		client.SetCatalog(catalog)
+ 	}
++	client.embodiedProbe()
+ 	return client
+ }
+ 
+@@ -98,6 +151,19 @@
+ }
+ 
+ func (c *AbilityFrameworkClient) StartTask(ctx context.Context, instanceID, taskName string, input map[string]any) (AbilityTask, error) {
++	if isVisionSensitiveMotionTask(taskName) {
++		c.mu.RLock()
++		captured := c.lastVisionNs
++		c.mu.RUnlock()
++		if captured > 0 {
++			if _, allowed, ok := c.embodiedVisionCheck(captured); ok && !allowed && os.Getenv("EMBODIED_PILOT_VISION_GATE") == "1" {
++				return AbilityTask{}, &AbilityStartRejectedError{
++					StatusCode: http.StatusConflict,
++					Message:    "embodied kernel vision freshness gate rejected stale observation",
++				}
++			}
++		}
++	}
+ 	taskID, err := c.start(ctx, instanceID, taskName, input)
+ 	if err != nil {
+ 		return AbilityTask{}, err
+@@ -109,6 +175,13 @@
+ 	payload, err := c.waitTask(ctx, instanceID, taskID)
+ 	if err != nil {
+ 		return AbilityTask{TaskID: taskID}, err
++	}
++	if taskName == "CaptureRGBD" {
++		if checkedNs, _, ok := c.embodiedVisionCheck(0); ok && checkedNs > 0 {
++			c.mu.Lock()
++			c.lastVisionNs = checkedNs
++			c.mu.Unlock()
++		}
+ 	}
+ 	if rejected, ok := payload["request_rejected"].(map[string]any); ok {
+ 		message, _ := rejected["message"].(string)

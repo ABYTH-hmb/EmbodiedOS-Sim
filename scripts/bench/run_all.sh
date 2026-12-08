@@ -84,10 +84,14 @@ if should_run exp_c; then
 fi
 if should_run exp_d; then
   D_MODE="platform"
-  if [ "$TARGET" = "starry" ] && [ "$SKIP_KERNEL" -eq 0 ]; then
-    D_MODE="all"
+  D_VIA="direct"
+  if [ "$TARGET" = "starry" ]; then
+    D_VIA="pilot"
+    if [ "$SKIP_KERNEL" -eq 0 ]; then
+      D_MODE="all"
+    fi
   fi
-  "$PYTHON_BIN" "$SCRIPT_DIR/exp_d_mixed_concurrency.py" "${COMMON_ARGS[@]}" --mode "$D_MODE" --iters "$ITERS" --load both
+  "$PYTHON_BIN" "$SCRIPT_DIR/exp_d_mixed_concurrency.py" "${COMMON_ARGS[@]}" --mode "$D_MODE" --via "$D_VIA" --iters "$ITERS" --load both
 fi
 if should_run exp_e; then
   "$PYTHON_BIN" "$SCRIPT_DIR/exp_e_control_smoothness.py" "${COMMON_ARGS[@]}" --rounds "$ROUNDS" --load both

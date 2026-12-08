@@ -69,9 +69,9 @@ def run_concurrent_round(
         t0 = time.monotonic()
         try:
             if via == "direct":
-                res = client.run_ability_direct(spec["role"], spec["task_name"], spec["input"], timeout=30.0)
+                res = client.run_ability_direct(spec["role"], spec["task_name"], spec["input"], timeout=client.ability_timeout)
             else:
-                res = client.run_ability_debug(spec["role"], spec["task_name"], spec["input"], timeout=30.0)
+                res = client.run_ability_debug(spec["role"], spec["task_name"], spec["input"], timeout=client.ability_timeout)
             elapsed_ms = float(res["elapsed_s"]) * 1000.0
             ok = res["status"] in ("succeeded", "completed")
             err = "" if ok else str(res.get("status"))
@@ -90,6 +90,8 @@ def run_concurrent_round(
         }
 
     for r in range(1, iters + 1):
+        round_ok = 0
+        round_errs: List[str] = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
             futs = [pool.submit(_one_call, j) for j in range(concurrency)]
             for f in futs:
@@ -100,8 +102,15 @@ def run_concurrent_round(
                 total_calls += 1
                 if rec["ok"]:
                     latencies.append(rec["elapsed_ms"])
+                    round_ok += 1
+                elif rec["error"]:
+                    round_errs.append(f"{rec['label']}:{rec['error'][:80]}")
                 if rec["deadline_miss"]:
                     deadline_misses += 1
+        print(
+            f"  [Exp-D {load_tag}] round={r}/{iters} ok={round_ok}/{concurrency} errors={round_errs}",
+            flush=True,
+        )
 
     return {
         "load": load_tag,
@@ -223,7 +232,7 @@ def main() -> int:
     common.add_common_args(parser)
     parser.add_argument("--mode", choices=("platform", "kernel", "all"), default="platform")
     parser.add_argument("--kernel-source", choices=("existing", "run"), default="existing")
-    parser.add_argument("--via", choices=("direct", "pilot"), default="direct")
+    parser.add_argument("--via", choices=("auto", "direct", "pilot"), default="auto")
     parser.add_argument("--concurrency", type=int, default=3)
     parser.add_argument("--iters", type=int, default=6)
     parser.add_argument("--load", choices=("idle", "s4", "both"), default="both")
@@ -232,6 +241,7 @@ def main() -> int:
     parser.add_argument("--studio-pollers", type=int, default=2)
     args = parser.parse_args()
 
+    effective_via = ("pilot" if args.target == "starry" else "direct") if args.via == "auto" else args.via
     out_dir = common.make_out_dir(args, "exp_d")
     platform_results: Dict[str, Any] = {}
     comparisons: Dict[str, Any] = {}
@@ -239,10 +249,7 @@ def main() -> int:
 
     if args.mode in ("platform", "all"):
         pw = common.resolve_password(args)
-        client = common.SemanticClient(
-            args.studio_url, args.runtime_url, args.username, pw,
-            project_id=args.project_id, robot_id=args.robot_id, timeout=args.timeout
-        )
+        client = common.make_client(args, pw)
         client.ensure_ready()
         loads = ["idle", "s4"] if args.load == "both" else [args.load]
         for load_tag in loads:
@@ -259,9 +266,9 @@ def main() -> int:
                 interf.start()
                 time.sleep(0.5)
             try:
-                print(f"[Exp-D] Concurrent platform workload ({args.via}, c={args.concurrency}, iters={args.iters}) load={load_tag}...")
+                print(f"[Exp-D] Concurrent platform workload ({effective_via}, c={args.concurrency}, iters={args.iters}) load={load_tag}...")
                 platform_results[load_tag] = run_concurrent_round(
-                    client, args.concurrency, args.iters, args.via, load_tag
+                    client, args.concurrency, args.iters, effective_via, load_tag
                 )
             finally:
                 if interf is not None:
@@ -287,7 +294,7 @@ def main() -> int:
         "config": {
             "mode": args.mode,
             "kernel_source": args.kernel_source,
-            "via": args.via,
+            "via": effective_via,
             "concurrency": args.concurrency,
             "iters": args.iters,
             "load": args.load,
@@ -301,7 +308,9 @@ def main() -> int:
     print(f"[Exp-D] Saved {out_file}")
     for lt, res in platform_results.items():
         st = res["t_ability_ms"]
-        print(f"  Platform[{lt}] ok={res['ok_calls']}/{res['total_calls']} AI-DHR={res['ai_dhr']*100:.1f}% p50={st.get('p50'):.1f}ms p99={st.get('p99'):.1f}ms")
+        p50_s = f"{st['p50']:.1f}ms" if st.get("p50") is not None else "N/A"
+        p99_s = f"{st['p99']:.1f}ms" if st.get("p99") is not None else "N/A"
+        print(f"  Platform[{lt}] ok={res['ok_calls']}/{res['total_calls']} AI-DHR={res['ai_dhr']*100:.1f}% p50={p50_s} p99={p99_s}")
     if kernel_results:
         print(f"  Kernel[{kernel_results['source']}] records={len(kernel_results.get('bench_records') or [])}")
     return 0

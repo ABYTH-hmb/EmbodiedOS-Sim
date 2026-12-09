@@ -45,7 +45,7 @@ StarryOS 提供进程、网络、块设备和 Deadline/CBS。平台移植保留�
 | 提交物 | 位置 | 状态 |
 |---|---|---|
 | 设计方案等开发文档 | [设计方案](docs/设计方案（初赛）.md)及 [docs/](docs/) | ✅ |
-| 项目源代码 | [本分支内核树](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/1f717af5746c9b59759b8105db0a0d6f50780351/source/tgoskits/)及[验收对应的主线](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/ed8853712e82f20728d8b390ba96c349f761ae75) | ✅ |
+| 项目源代码 | [本分支内核树](source/tgoskits/)及[验收对应的主线](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/ed8853712e82f20728d8b390ba96c349f761ae75) | ✅ |
 | 功能、性能与创新性分析 | 设计方案第七章与[类似项目对比](docs/与类似项目对比分析.md) | ✅ |
 | 进展汇报（含分工、进度与 AI 使用） | [进展汇报（初赛）](slides/进展汇报（初赛）.md) | ✅ Markdown 分页稿 |
 | 演示视频 | [获取方式与内容大纲](video/演示视频说明.md) | 待发布 |
@@ -81,7 +81,7 @@ StarryOS 提供进程、网络、块设备和 Deadline/CBS。平台移植保留�
 系统侧继续定位周期控制超期，分开计量计划释放、实际开始和完成时刻。机器人应用侧还有两项待闭合的验收：
 
 - 在 Guest 原生能力后端复验从自然语言澄清、审批到物理放置的全过程。
-- 对视觉卡顿样本逐次关联相机帧龄、内核许可和真实机器人动作，统计拦截与超期。
+- 对视觉卡顿样本逐次关联相机帧龄、内核许可和MuJoCo 中的机器人位姿变化，统计拦截与超期。
 
 ## 其它文档
 

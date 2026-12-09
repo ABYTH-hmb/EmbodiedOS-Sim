@@ -4,7 +4,7 @@
 
 ## 摘要
 
-本项目在 MuJoCo 中仿真 R1 Pro 双臂移动机器人，并把控制软件逐步接入 QEMU 内的 StarryOS。早期桥接在 RISC-V Guest 内计算分段动作，原生移植进一步把 Server、Pilot 和技能执行进程放入 x86_64 Guest，Linux 宿主持有 MuJoCo 场景。固定参数的单核原生样本中，机器人连续完成接近、抓取、携物与放置，箱体落点距指定槽位中心约 1.5 毫米。资源管理实验独立比较调度、缓冲和软件队列；受管策略缩短了控制尾延迟，10 毫秒期限仍有违约。
+本文研究如何将语义机器人平台迁入 StarryOS，并在 MuJoCo 中验证从自然语言到物理动作的执行链。Studio 接收指令，Semantic Server 的 Leader 调用 DeepSeek 生成版本化计划，经用户审批后由 Workflow 与 Robot Agent 分派给 Pilot，依次执行已有的导航、抓取和放置 Skill。Linux 能力后端的网页联调完成四步搬运，蓝箱在目标槽稳定 10.47 秒；x86_64 StarryOS Guest 的原生能力后端另行完成固定参数搬运，落点误差约 1.5 毫米。系统侧实现了 RISC-V 动作桥接与常驻快路径、视觉帧龄许可，以及基于上游 EDF/CBS 的受管调度、分类缓冲和 AI job 软件作业仲裁。独立对照中，受管调度缩短了响应尾延迟，两组仍各有 120/120 个控制作业超期。
 
 ## 目录
 
@@ -33,21 +33,26 @@
 
 ## 二、基础版本与增量贡献
 
-| 部分 | 上游已有 | 本队新增或接入 |
+| 层次 | 复用的基础 | 本项目实现 |
 |---|---|---|
-| 系统内核 | TGOSKits 的 StarryOS 与 Deadline/CBS | 关键性画像、预算准入、作业计账、缓冲类别与预留、软件任务队列 |
-| 机器人平台 | Semantic 的 Server、Studio、Pilot、R1 Pro SDK 和 Skill | 桥接协议与常驻快路径；在原生 Guest 装配发行包、启动实例和核验技能 |
-| 物理世界 | MuJoCo 场景、动力学和夹具接触 | 按场景代次与执行号关联命令、技能终态和独立物理观测 |
+| 任务编排 | Semantic 0.1.4 的 Studio、Leader、计划审批、Workflow、Pilot 和三个 Robot Skill | 在 StarryOS 装配平台、配置模型转发、接通 Gateway 与受管 Pilot，用工作流和物理回执验证自然语言编排 |
+| 能力执行 | R1 Pro Robot Bundle 的 AbilityFramework、worker、SDK 与 MuJoCo 场景 | 兼容 Ability 启动、状态读取和运动规划；把原生能力端点部署到 Guest 并验证固定参数四步 |
+| 动作桥接 | 原平台 Robot Command 接口及 R1 Pro 场景 | 增加 RISC-V Edge Agent 与 Host/Guest 协议、常驻快路径、双核感知控制和动作前的帧龄许可 |
+| 内核资源 | TGOSKits `dev@3686ff71` 的 StarryOS 与 Deadline/CBS | 增加具身设备 ABI、受管任务画像和准入、分类缓冲与 HC 预留，以及 AI job 软件执行槽仲裁 |
 
-内核冻结于 `dev@3686ff71`，早期 Pilot 补丁基于 `6ade97fb`。原生部署采用 0.1.4 固定发行包。两个阶段的软件组合不同，具体提交见[基础版本与增量贡献](../docs/基础版本与增量贡献.md)。
+版本链由早期桥接发展到应用和能力进程的 Guest 部署，内核资源机制则用独立匹配负载做对照。基础版本、改动位置、提交和实测边界见[基础版本与增量贡献](../docs/基础版本与增量贡献.md)。
 
 ## 三、系统总览
 
-原生配置从浏览器进入 Studio Gateway，Server 启动受管实例并向 Pilot 发起调用。七项 Ability 运行在 Guest 内，通过 SDK 访问宿主上的 MuJoCo。桥接版只把动作决策送入 RISC-V Guest，具体调用 Robot Command 的仍是 Host。12 月 5 日网页联调使用第三种组合：Server、Pilot 和 Skill 在 Guest，Ability 后端位于 Linux。
+图 2 给出浏览器、StarryOS Guest 用户态、Linux 仿真侧与云端模型之间的调用关系。浏览器在 Studio 对话和审批；Guest 里的 Gateway 将同源 API 与 WebSocket 转发给 Semantic Server，并为 Pilot 提供 `/ws/pilot`。Server 还代理 MuJoCo 的场景、GLB 和位姿数据，供 Studio 显示。
+
+**从计划到动作。** Server/Leader 汇集当前场景上下文，经 Guest Nginx 访问 DeepSeek，形成可修订、可审批的计划。批准后，Workflow 调度由 Robot Agent 将步骤分派给 Pilot。Pilot 启动相应的 Python Skill worker；Skill 生成 Action，Pilot 把 Action 路由给选定的 AbilityFramework，能力 worker 通过 SDK 访问 MuJoCo。Pilot 保存执行号、状态与回执，结果经 Server 回到 Studio。
 
 ![原生平台的模块与部署边界](../docs/figures/00-overview.png)
 
-*图 2　平台模块关系。判断一轮搬运是否为原生执行，应查看该轮 Pilot 配置的能力端点。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/module-architecture/00-overview.png)*
+*图 2　主线模块关系。实线为网页演示所用的 Linux 能力后端，虚线为 Guest 原生能力接入。图内原生验收备注记录较早的模块状态，12 月 6 日固定参数搬运已另行完成。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/module-architecture/00-overview.png)*
+
+**两条能力路由。** 12 月 5 日，实线对应 Guest Pilot 调用 Linux AbilityFramework 的网页搬运。12 月 6 日，原生路由通过 Guest 回环地址访问 Guest AbilityFramework 和 R1 Pro SDK，MuJoCo 仍由 Linux 一侧运行。原生固定参数验收与早期 RISC-V 桥接使用不同入口。[12 月 5 日 Workflow 原始摘要](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/evidence/module-acceptance-20261205.json) · [12 月 6 日原生回执](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/模块接入与验收.md#native-transport-acceptance-20261206)
 
 | 观测 | 用途 |
 |---|---|
@@ -57,7 +62,7 @@
 
 ![早期桥接中 Host、Guest 与 MuJoCo 的部署](../docs/figures/sys-overview.png)
 
-*图 3　早期桥接部署。与图 2 的原生能力配置分别验收。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/sys-overview.png)*
+*图 3　早期 RISC-V 桥接部署。Guest 生成分段决策，由 Host 执行 Robot Command。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/sys-overview.png)*
 
 ## 四、视觉感知流水线
 
@@ -136,15 +141,21 @@
 
 ## 九、面向 AIOS 的 AI 辅助开发方法
 
-**自然语言如何编排 Skill。** 用户在 Studio 描述任务，DeepSeek 结合当前机器人、物体与目标槽位生成有序的 Skill 调用计划。指代不清时先澄清，用户审批后由 Pilot 逐项执行已有 Skill，Skill 调用对应的 AbilityFramework。12 月 5 日的同一个 Workflow 依次完成三种 Skill 的四次调用：`semantic-navigation`（空载接近）→ `grasp-object`（抓取）→ `semantic-navigation`（携物导航）→ `place-object`（放置）。该次使用 Linux AbilityFramework，MuJoCo 记录箱体在目标槽稳定 10.47 秒。12 月 6 日另行验证了 Guest 原生 AbilityFramework 下的固定参数搬运；同一编排流程在该后端的复验待补。[四步 Workflow 回执](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/evidence/module-acceptance-20261205.json)
+图 13 从 Studio 对话开始。用户输入搬运指令后，Leader 将项目、机器人和场景上下文送入计划过程；Guest Nginx 经 HTTPS 调用 DeepSeek。物体或工位指代含糊时，通过对话补齐参数，Server 将修订后的任务、目标位置和执行次序保存为新版本。用户在 Studio 审阅并批准该版本之后，Workflow 与 Robot Agent 分派任务给 Pilot。
+
+![Studio 对话到计划审批和 Workflow 调度](../docs/figures/09-deepseek-workflow.png)
+
+*图 13　自然语言、版本化计划与审批。Workflow 的 Robot Agent 将任务分派给 Pilot，执行结果经 Pilot 与 Server 回到 Studio。[主线图 09](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/module-architecture/09-deepseek-workflow.png)*
+
+12 月 5 日的同一 Workflow 依次完成 `semantic-navigation`（空载导航）、`grasp-object`（抓取）、`semantic-navigation`（携物导航）、`place-object`（放置）。三种预装 Skill 组成四步：Worker 生成 Action，Pilot 关联每次 Execution 并读回状态。通过场景代次查验松爪和箱体落位，记录目标槽稳定 10.47 秒。该轮能力后端位于 Linux；Guest 原生后端已另行完成固定参数搬运，同一语言 Workflow 在原生后端待复验。[12 月 5 日 Workflow 原始摘要](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/evidence/module-acceptance-20261205.json) · [12 月 6 日原生回执](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/模块接入与验收.md#native-transport-acceptance-20261206)
 
 开发阶段用 Codex 辅助查源码、读日志与整理文档。曾将“服务器接受请求”当作两条动作路径共有的终点；核对 API 与执行记录后，团队改用物理位姿稳定作为共同终点。运行阶段的 DeepSeek 负责从自然语言编排已安装的 Skill。12 月 5 日的搬运样本先澄清指代并修改工作位姿，再由用户批准第二版计划。[AI 使用说明](../docs/AI使用说明.md) · [验收摘要](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/evidence/module-acceptance-20261205.json)
 
-一次可复查的自然语言样本中，先按工作流检索四个技能执行，再按场景代次查放置后是否松爪；这样就算遗漏一次用户追问，也不会把语言计划的完成错写成物理动作已完成。采用同一办法整理调度报告时，给出超期次数和统计口径与给出改善百分比同样重要。
+材料核对按模型 Trace、审批版本、Workflow、Skill Execution 及场景观测顺序追溯。调度结果同样保留负载、尾延迟和超期次数。
 
 ![放置成功如何按同一执行号取证](../docs/figures/placement-evidence-path.png)
 
-*图 13　复核 12 月 6 日原生放置的路径。12 月 5 日的自然语言样本使用另一套能力后端，不能拼接进这个执行号。[原生放置回执](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/模块接入与验收.md#native-transport-acceptance-20261206)*
+*图 14　12 月 6 日原生固定输入放置的独立取证路径，沿执行号核验目标槽位、松爪和承载稳定。[原生放置回执](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/模块接入与验收.md#native-transport-acceptance-20261206)*
 
 ## 十、队员分工
 
@@ -152,7 +163,7 @@
 |---|---|
 | hmb | StarryOS 调度与内核集成、原生平台接入和逐模块验收 |
 | lcr | Host Bridge、仿真接入、传感与动作转换、故障验证 |
-| xmj | Semantic 部署、AI 作业机制、实验分析与参赛材料 |
+| xmj | Semantic 部署、AI job 软件作业机制、双核控制与过期视觉拦截实验、实验分析与参赛材料 |
 
 ## 十一、开发过程与时间线
 

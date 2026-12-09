@@ -7,7 +7,7 @@
 | 项 | 内容 |
 |---|---|
 | 赛题编号 | 待登记 |
-| 目标平台 | x86_64 QEMU / StarryOS 原生机器人平台；RISC-V QEMU / StarryOS 桥接与内核实验 |
+| 目标平台 | Linux 宿主运行 MuJoCo；QEMU 运行 StarryOS（x86_64 原生技能、RISC-V 桥接与内核实验）。见[仿真平台配置与验证](docs/qemu-mujoco-platform.md) |
 | 参赛队伍 | EmbodiedOS-Sim（项目标识） |
 | 参赛学校 | 待登记 |
 | 队　　员 | hmb、lcr、xmj |

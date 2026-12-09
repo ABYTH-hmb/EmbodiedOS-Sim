@@ -1,0 +1,343 @@
+% !TeX program = xelatex
+% EmbodiedOS-Sim. 版式参照 Posad report/main.tex @ e86f755，原作链接见末章。
+% XeLaTeX 连续编译三遍。无外置图片，图表均由本文件生成。
+\documentclass[11pt,a4paper,fontset=none]{ctexart}
+\usepackage{fontspec}
+\IfFileExists{/mnt/c/Windows/Fonts/STSONG.TTF}{
+  \setCJKmainfont[Path=/mnt/c/Windows/Fonts/,AutoFakeBold=2]{STSONG.TTF}
+  \setCJKsansfont[Path=/mnt/c/Windows/Fonts/,BoldFont=simhei.ttf]{STXIHEI.TTF}
+  \setCJKmonofont[Path=/mnt/c/Windows/Fonts/]{simfang.ttf}
+}{
+  \IfFontExistsTF{STSong}{\setCJKmainfont[AutoFakeBold=2]{STSong}}{\setCJKmainfont[AutoFakeBold=2]{FandolSong-Regular}}
+  \IfFontExistsTF{STXihei}{\setCJKsansfont[AutoFakeBold=2]{STXihei}}{\setCJKsansfont[AutoFakeBold=2]{FandolHei-Regular}}
+  \setCJKmonofont[AutoFakeBold=2]{FandolFang-Regular}
+}
+\usepackage[a4paper,top=2.7cm,bottom=2.6cm,left=2.5cm,right=2.5cm,headsep=14pt]{geometry}
+\usepackage[table]{xcolor}
+\definecolor{ink}{HTML}{15384E}
+\definecolor{linec}{HTML}{C9C2B2}
+\definecolor{pale}{HTML}{E9EEF0}
+\definecolor{paper}{HTML}{F4F1E9}
+\definecolor{dark}{HTML}{17191C}
+\color{dark}
+\linespread{1.32}
+\setlength{\parskip}{0.35em}
+\usepackage{needspace,microtype,fancyhdr,titlesec,titletoc,booktabs,tabularx,array,caption,float,graphicx,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,allcolors=ink]{hyperref}
+\hypersetup{pdftitle={面向具身智能仿真的 StarryOS 设计与优化},pdfauthor={EmbodiedOS-Sim 项目组},bookmarksnumbered=true}
+\ctexset{section/number=\chinese{section},section/name={,、},subsection/number={（\chinese{subsection}）},subsection/name={,}}
+\titleformat{\section}{\sffamily\bfseries\Large\color{ink}}{\thesection}{.4em}{}[{\vspace{3pt}\color{linec}\titlerule[.9pt]}]
+\titleformat{\subsection}{\sffamily\bfseries\large\color{ink}}{\thesubsection}{.4em}{}
+\titlespacing*{\section}{0pt}{1.6em}{.7em}
+\titlespacing*{\subsection}{0pt}{1.1em}{.4em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{ink}面向具身智能仿真的 StarryOS 设计与优化}
+\fancyhead[R]{\footnotesize\sffamily\color{ink!70}EmbodiedOS-Sim\,/\,StarryOS\,/\,MuJoCo}
+\fancyfoot[C]{\footnotesize\sffamily\color{ink!80}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linec}\leaders\hrule height .4pt\hfill}}
+\renewcommand{\arraystretch}{1.25}\arrayrulecolor{linec}
+\captionsetup{font=small,labelfont={sf,bf,color=ink},labelsep=quad,skip=6pt}
+\newcommand{\thd}[1]{\textsf{\bfseries\color{ink}#1}}
+\newcommand{\tabhead}{\rowcolor{pale}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\id}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\point}[1]{\textbf{#1}\quad}
+\newcommand{\src}[2]{\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/#1}{#2}}
+\newcommand{\branch}[2]{\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/#1}{\texttt{#2}}}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{paper},frame=leftline,framerule=2pt,rulecolor=\color{ink!35},xleftmargin=1.2em,framesep=8pt,breaklines=true,columns=fullflexible,showstringspaces=false}
+\newcommand{\pathfig}[5]{\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm,box/.style={draw=ink!80,rounded corners=2pt,fill=paper,text=ink,align=center,font=\sffamily\small,minimum height=13mm,text width=31mm},flow/.style={-{Stealth[length=1.7mm]},ink}]
+\node[box](a){#1};\node[box,right=of a](b){#2};\node[box,right=of b](c){#3};\node[box,right=of c](d){#4};
+\draw[flow](a)--(b);\draw[flow](b)--(c);\draw[flow](c)--(d);
+\end{tikzpicture}\caption{#5}\end{figure}}
+\setcounter{tocdepth}{2}
+\begin{document}
+\begin{titlepage}\thispagestyle{empty}\sffamily
+\vspace*{1.2cm}
+\noindent{\color{ink!75}\large 华东区域赛\quad 操作系统内核赛道\quad 设计方案（初赛）}\\[4pt]
+\noindent{\color{linec}\rule{\textwidth}{1.2pt}}
+\vspace{2.57cm}
+
+\noindent{\color{ink}\fontsize{30}{38}\selectfont\bfseries 面向具身智能仿真的\\[6pt] StarryOS 设计与优化}
+
+\vspace{.9cm}
+\noindent{\Large 在 StarryOS 上运行 R1 Pro 搬运任务\\[4pt]仿真闭环的实现与内核资源管理}
+
+\vspace{2.4cm}
+\noindent\begin{tabular}{@{}ll@{}}
+{\color{ink!75}赛题编号}&\quad 待登记\\[5pt]
+{\color{ink!75}赛题类型}&\quad 操作系统内核\\[5pt]
+{\color{ink!75}目标平台}&\quad QEMU / StarryOS / MuJoCo\\[5pt]
+{\color{ink!75}参赛队伍}&\quad EmbodiedOS-Sim（项目标识）\\[5pt]
+{\color{ink!75}参赛学校}&\quad 待登记\\[5pt]
+{\color{ink!75}队\quad 员}&\quad hmb、lcr、xmj\\[5pt]
+\end{tabular}
+\vfill
+\noindent{\color{linec}\rule{\textwidth}{.8pt}}\\[6pt]
+\noindent{\color{ink!70}\small 2026 年 12 月}
+\end{titlepage}
+
+\section*{摘要}
+本工作将 R1 Pro 双臂移动机器人的控制软件逐步接入 StarryOS。操作者在 Studio 中指定目标，Semantic Server 与 Pilot 分派任务，机器人依次接近箱体、建立双侧承载、携物导航并放置。Linux 宿主运行 MuJoCo，独立记录底盘、夹具和箱体状态，使执行回执可以与物理结果相互核对。
+
+移植分为两个阶段。早期 RISC-V 桥接版由 StarryOS 的常驻进程计算分段动作，并用仿真反馈确认执行。后续 x86\_64 原生版在 Guest 内运行 Server、Pilot 和能力执行进程。在种子为 7 的固定场景中，原生版完成四次技能调用，将蓝箱运送约 1.19 米，放置到 B 托盘指定槽位，平面误差约 1.5 毫米。自然语言搬运另有一组经用户审批完成的样本，该次能力后端位于 Linux。
+
+内核侧将混合关键性任务接入已有的 EDF/CBS，并为缓冲和软件加速队列加入配额、预留和仲裁。11 月 25 日的四核 QEMU 实验中，受管控制任务的响应 P99 降低 76.38\%，两组仍各有 120 次超期。单槽队列调整后，高关键任务响应从 779.56 毫秒降至 526.37 毫秒，达到该用例的 700 毫秒期限。上述数据分别回答控制响应、资源隔离与排队顺序问题。
+
+\newpage
+{\sffamily\bfseries\large\color{ink}目录}
+\vspace{.2em}{\color{linec}\hrule height .9pt}\vspace{.4em}
+\startcontents\printcontents{}{1}{}
+\newpage
+
+\par\Needspace{7\baselineskip}\section{引言}
+搬运任务中，页面显示“已接受”、执行进程返回成功、箱体实际落在托盘上，是三个不同的事件。若只凭第一个事件判断控制是否有效，断开 Pilot 的连接也可能得到成功的表象。本项目从一个可独立运行的 Linux 仿真平台出发，逐步把决策和技能执行移入 StarryOS。每次迁移后，先查清由哪一侧发出控制指令，再到物理仿真中检查指令的结果。
+
+这一过程形成了两组互补的实验。一组保留完整机器人任务，用执行号串联导航、抓取、携物和放置，再按场景代次核对物体位姿。另一组在同一 QEMU Guest 中固定任务周期、计算量、背景压力或队列长度，只改变一项资源管理策略。前者回答机器人能否完成任务，后者解释分配处理器、缓冲或执行槽的方式如何影响结果。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=.85cm,y=.7cm,font=\small\sffamily]
+\foreach \yy/\lab/\n in {3/Linux 直连/3.366,2/初版桥接/9.595,1/优化后桥接/4.420}{
+\node[anchor=east] at (-.12,\yy){\lab};\fill[ink!65] (0,\yy-.17) rectangle (\n,\yy+.17);
+\node[anchor=west] at (\n+.03,\yy){\n};}
+\draw[->,ink] (0,.4)--(10.3,.4);
+\foreach \x in {0,2,4,6,8,10}{\draw (\x,.4)--(\x,.29) node[below]{\x};}
+\end{tikzpicture}
+\caption{早期阶段汇总中，50 毫米底盘动作的平均闭环耗时（秒）。独立的交错五轮结果列于第 7 节。}\end{figure}
+
+全文以三条路径为线索。Linux 原平台提供动作对照；RISC-V 桥接版显示将决策移入 Guest 的代价；x86\_64 原生版验证完整软件栈在 StarryOS 上的可运行性。第 4、5 节分别讨论传感器观测与本体控制，第 6、7 节给出系统实现和受控实验，第 8 节回到操作者看到的 Studio 画面。版本边界以本次核对的 \branch{ed8853712}{main@ed8853712} 和 \branch{100c5c235}{hmb@100c5c235} 为准。
+
+\par\Needspace{7\baselineskip}\section{基础版本与增量贡献}
+内核以 TGOSKits 的 \id{dev@3686ff71} 为冻结基线。该基线已有 StarryOS 系统调用、QEMU 环境和 Deadline/CBS。早期 Pilot 接入补丁以 Semantic Framework 的 \id{6ade97fb} 为基线。原生移植阶段则按 0.1.4 发行包固定组件，复用原版 Pilot、Robot Bundle、R1 Pro SDK 和 Skill。在不同阶段复用相同的上游项目，并不意味着各轮使用了相同的可执行文件。
+
+\begin{table}[H]\centering\caption{从上游能力到项目增量。提交号指向本项目仓库。}
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}\toprule
+\tabhead\thd{部分}&\thd{项目实现及可核查边界}&\thd{提交}\\\midrule
+基础动作桥接&在 Host 和 Guest 间传递目标、步骤和反馈，保留仿真接口。&\branch{ae94525}{ae94525}\\
+复用与快路径&复用准备好的镜像，在 Pilot 的常驻适配器中调用 Bridge。&\branch{9ab21d9}{9ab21d9}、\branch{d6daf7a}{d6daf7a}\\
+调度与资源&为上游策略接入任务画像与预算，增加分类缓冲、控制预留和单槽任务仲裁。&\branch{a2b630d}{a2b630d}、\branch{3ea705d}{3ea705d}\\
+原生平台&在 Guest 内接入发行包，验收受管启动、七项能力与固定参数搬运。&\branch{ab1d0fe0a}{ab1d0fe0a}、\branch{ce4717e15}{ce4717e15}\\
+并存与诊断&恢复独立 RISC-V Bridge 入口，接入动作前视觉检查，补充线程等待诊断。&\branch{100c5c235}{100c5c235}\\\bottomrule
+\end{tabularx}\end{table}
+
+项目沿用 MuJoCo 的动力学和接触求解，也沿用原版 Skill 的碰撞、承载和放置校验。团队的工作可由内核接口、Host/Guest 接入、兼容性修改和对应验收逐项追溯。三项内核机制的验证入口见第 7 节，固定发行包与镜像的部署入口见第 12 节。
+
+\par\Needspace{7\baselineskip}\section{系统总览}
+原生系统分布在三个执行位置。浏览器加载 Studio 的资源，向网关发送操作并渲染状态；StarryOS Guest 运行网关、Server、Pilot 和机器人能力进程；Linux 宿主运行 MuJoCo，持有物体、接触和场景状态。外部模型可以生成待审批的计划，计划经 Server 确认后才进入技能执行。下表中的“能力后端”指计算导航、抓取等能力并调用 SDK 的进程位置。
+
+\begin{table}[H]\centering\caption{实验部署与适用的观测量。每行对应一条实际使用过的执行路径。}
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}\toprule
+\tabhead\thd{部署}&\thd{执行路径}&\thd{主要观测}\\\midrule
+Linux 直连&平台直接向 Robot Command 提交动作，MuJoCo 执行。&50 毫米底盘指令从提交到终态和位姿稳定的耗时。\\
+RISC-V 桥接&Host Bridge 向 StarryOS Edge Agent 请求下一步，再调用原有运动接口。&同类动作的闭环总耗时、Guest 决策与反馈。\\
+原版组件联调&StarryOS 内的 Server、Pilot 和 Skill 对接 Linux 能力后端。&固定技能终态、审批后的实际搬运和托盘落点。\\
+原生固定输入&StarryOS 内的受管 Pilot 连接本机七项 Ability，SDK 访问宿主 MuJoCo。&独立部署就绪时间、四步物理终态与夹持连续性。\\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\sffamily\small,
+unit/.style={draw=ink!75,fill=white,rounded corners=2pt,align=center,minimum height=.78cm,text width=2.65cm},
+lane/.style={draw=linec,fill=paper,rounded corners=2pt}]
+\filldraw[lane] (0,0) rectangle (14.55,1.65);
+\filldraw[lane] (0,1.82) rectangle (14.55,4.30);
+\node[anchor=west,text=ink,font=\bfseries\sffamily\small] at (.15,4.02){StarryOS Guest};
+\node[anchor=west,text=ink,font=\bfseries\sffamily\small] at (.15,1.35){Linux 宿主};
+\node[unit] (g) at (1.85,3.05){Studio Gateway};
+\node[unit] (s) at (5.35,3.05){Semantic Server};
+\node[unit] (p) at (8.85,3.05){受管 Pilot};
+\node[unit] (a) at (12.47,3.05){Skill / Ability\\R1 Pro SDK};
+\node[unit] (m) at (12.47,.62){MuJoCo Runtime};
+\node[unit] (v) at (6.9,.62){位姿与接触观测};
+\draw[->,ink] (g)--(s);\draw[->,ink](s)--(p);\draw[->,ink](p)--(a);
+\draw[<->,ink](a)-- node[right,font=\scriptsize]{SDK 接口}(m);
+\draw[->,ink](m)--(v);
+\end{tikzpicture}
+\caption{固定参数原生搬运的部署。浏览器从网关进入；能力计算位于 Guest，宿主 MuJoCo 执行动作并给出独立观测。}\end{figure}
+
+桥接版中，Edge Agent 处理请求序号和分段控制。原生版中，受管 Pilot 根据 Server 下发的实例配置启动，能力框架监听 Guest 的环回地址。12 月 7 日合入主线的改动保留了两套独立入口。观察某次网页任务时，可先查设备记录中配置的能力后端，再将执行号与对应场景关联，避免把一次 Linux 能力调用计为 Guest 原生执行。
+
+\par\Needspace{7\baselineskip}\section{视觉感知流水线}
+项目用视觉解决两个具体问题。早期桥接需要判断一个绿色目标相对于图像中心位于哪一侧；原生搬运需要在动作执行前取得当前传感器状态，在动作之后核对接触和放置结果。两条路径使用相机数据的方式不同。绿色目标对准算法属于桥接实验，蓝箱搬运使用 R1 Pro 的原版技能与能力接口。
+
+\par\Needspace{5\baselineskip}\subsection{场景相机与图像采集}
+桥接端从仿真相机读取 RGB 数组。输入解析会核对像素类型、维度、内存顺序和有效字节数；当前接入规定原图为 $640\times480$、三通道、每通道一个字节。数据形状与头部不符时，本次输入无法作为一帧有效观测。对控制端而言，场景实例、代次与帧序号决定一帧数据是否属于当前任务。
+
+\par\Needspace{5\baselineskip}\subsection{采样与跨系统传输}
+Host 在每个 $4\times4$ 像素块中取一个位置，将图像降采样为 $160\times120$。三通道有效负载由 921\,600 字节减为 57\,600 字节。这两个字节数来自图像尺寸；网络往返、内存复制与等待相机更新仍各有开销。封装头带有 \id{EGV1}、帧序号和尺寸，Guest 可以将决策对应到收到的观测。
+
+\pathfig{相机 RGB\\$640\times480$}{Host 取样\\$160\times120$}{Guest 扫描\\颜色与质心}{底盘转向\\回读下一帧}{RISC-V 桥接版的视觉对准。蓝箱搬运的夹持与放置由后文的技能状态和物理观测验收。}
+
+\par\Needspace{5\baselineskip}\subsection{目标定位与方向计算}
+Guest 顺序扫描 RGB 像素。绿色通道至少为 65，且分别比红、蓝通道高出至少 35 和 15 时，该点计入目标区域。少于 25 个匹配像素时保留无有效中心的状态。否则，用坐标和除以匹配数得到质心；水平偏差在中心左右 8 个采样像素内即可停止对准。较大偏差换算为受单步上限约束的转角，再由下一帧反馈决定是否继续。阈值与计算顺序可在 \src{source/tgoskits/apps/starry/embodied-runtime/edge-agent/vision.c}{Guest 视觉实现}核查。
+
+\par\Needspace{5\baselineskip}\subsection{新鲜度与动作放行}
+主线的 \id{--vision-gate} 可把机械臂和夹爪动作接入内核检查。Worker 读取 \id{camera.rgb} 最新观测，将带时区的采集时间换算到本地单调时钟，再对 \id{/dev/embodied} 发起检查。返回结构的长度、允许标记和时间顺序都满足条件后，动作才继续。检查覆盖移动末端、沿路径运动、举升、恢复姿态以及夹爪开合等七个任务名。该入口的依据是 12 月 7 日的\src{platform/guest/vision_gate.py}{合并代码}；这一提交没有给出可用于本报告的原生搬运过期拦截率。
+
+在 RISC-V 的双核故障用例中，CPU 0 服务控制请求，CPU 1 处理视觉。普通绑核和门控配置使用相同布局；门控路径另外检查观测时刻。时间为零、落在未来或帧龄超过 1\,500 毫秒时，内核返回拒绝。Bridge 在向仿真转发动作前还要核对许可位和剩余有效期。分核处理的是控制与视觉对处理器的竞争，时间检查处理的是控制何时仍能信任上一次观测。
+
+\par\Needspace{5\baselineskip}\subsection{相机证据与物理反馈}
+原生搬运的一些中间阶段等待可选相机首帧超时，收尾的 \id{CaptureRGBD} 已返回成功。为判断物体是否真正离开托盘，实验另外读取 MuJoCo 中的箱体高度与夹具接触；为判断放置是否完成，则核对目标槽位、松爪、承载和稳定时长。这样，即使某次图像缺失，报告仍可以指出哪些动作有独立物理观测支持。
+
+\par\Needspace{7\baselineskip}\section{机器人本体与控制}
+\par\Needspace{5\baselineskip}\subsection{移动底盘与导航}
+早期基础动作对照固定为前进 50 毫米。Linux 路径直接提交底盘位移，桥接路径先向 Guest 请求分段决策，再由 Host 调用原运动接口。两侧均以动作终态和实际位姿稳定为终点。原生搬运使用更完整的导航技能，包含接近抓取工位和携物前往放置工位。一次路线规划成功只说明产生了路线引用，底盘是否到达需要观测目标误差。
+
+\par\Needspace{5\baselineskip}\subsection{双臂抓取与承载}
+在 12 月 6 日的原生样本中，抓取 Skill 首先采用左侧优先策略。左侧先接触后，Skill 重算并切换到双侧直接接触路径，随后两次举升阶段均成功。箱体中心从 0.3196 米升至 0.6289 米，上升 0.3093 米，高于 0.08 米的验收门槛。早期一次单侧挂钩不稳时，原有承载保护中止了动作。这些记录说明，选择另一条抓取路径时仍须重新满足双侧承载条件。
+
+\par\Needspace{5\baselineskip}\subsection{搬运状态与物理终态}
+四步固定输入经 Studio 的 Skill 调试 API 依次提交。测试使用单核 WHPX、1.5 GiB Guest；\id{layout_smoke} 场景固定种子 7，四步都在同一实例的第 2 代执行。下表标出四个独立执行号的前缀，完整编号保存在\branch{ab1d0fe0a}{原生搬运验收提交}中。
+
+\begin{table}[H]\centering\caption{同一原生场景内的四次技能执行。每次均取得 completed 终态。}
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}\toprule
+\tabhead\thd{阶段}&\thd{执行号前缀}&\thd{MuJoCo 或后续能力的复核}\\\midrule
+空载接近&\id{rex-8c00df46}&底盘到达抓取工位，位置误差 0.0100 米。\\
+抓取举升&\id{rex-b1ce0d8c}&双侧钩和夹爪接触箱体，举升超过门槛。\\
+携物导航&\id{rex-c6b5d0bf}&箱体移动约 1.19 米；途中 106 个物理采样均保持双侧钩和夹爪接触。\\
+放置复位&\id{rex-1d325b4a}&箱体落在 B 托盘第 1 行第 1 列，平面误差约 1.5 毫米，稳定 1\,000 毫秒，随后恢复行走姿态。\\\bottomrule
+\end{tabularx}\end{table}
+
+12 月 5 日还有两组使用 Linux 能力后端的独立证据。固定输入搬运测得抬高 0.310 米，携物期间 283 个样本均为双爪持物，最终平面误差 3.48 毫米。另一组自然语言任务经过澄清、修改工作位姿和批准第二版计划，在同一目标槽位观测到蓝箱稳定 10.47 秒。不同场景记录的采样数和落点误差受执行轨迹影响，不能据此计算后端的性能增益。
+\par\Needspace{7\baselineskip}\section{支撑机器人运行的系统能力}
+\par\Needspace{5\baselineskip}\subsection{启动、持久存储与受管实例}
+Guest 中的 Server 依靠 SQLite 保存项目和设备状态。团队在隔离 Guest 中创建项目、正常关机并从同一持久盘重启，随后以原项目 ID 取得同名记录。检查启动还需区分监听地址和客户端目标：Server 可监听全部接口，而内部健康检查、Gateway 和 Pilot 通过环回地址访问它。此前混用这两个地址会使启动脚本终止已经监听的服务。
+
+12 月 5 日逐模块验收还保留了比健康心跳更严格的调用结果。Guest 内的 SDK 读出 20 个关节和 3 项传感器，并在同一场景收到 Hold 回执。七个 Ability worker 均报告 Running，其中取得真实任务结果的五项是获取机器人状态、采集 RGBD、定位物体、规划路线和设置夹爪开度。这个日期的抓取规划和机械臂任务尚缺终态；次日的固定搬运则有独立的动作和物理证据。
+
+12 月 6 日另一次独立试验在第 1 代场景中测量自动部署。沿 Server、实例启动器、Pilot 的父子关系可以追踪谁启动了进程。提交场景启动后约 217 秒，受管 Runtime 在 API 中报告就绪；其中等待受管机器人约 131 秒。系统还等待三个 Skill 安装并启用，随后读取到距响应约 1 秒的 Pilot 心跳。217 秒包含 131 秒；两者也都属于部署时间，与第 5 节场景第 2 代的搬运时间分别计量。
+
+\par\Needspace{5\baselineskip}\subsection{任务画像与混合关键性调度}
+向 \id{/dev/embodied} 注册的线程提供关键性类别、预算、周期和相对截止期。高关键控制（HC）与次关键（SC）按高模式预算计入准入台账，AI 和尽力而为（BE）按低模式预算计入，台账以预算与周期之比累计，当前上限为千分之七百。注册通过后再接入上游 Deadline/CBS；注销时恢复原策略。这样，项目可以针对任务类别定义准入条件，并复用已有的就绪队列与预算调度能力。
+
+作业边界用 \id{JOB_BEGIN} 与 \id{JOB_END} 标记。内核记录两个标记间的单调时钟差，其中包含被抢占的等待；它和用例中指定的线程 CPU 忙算时长含义不同。越过高模式预算可触发 HI 模式，之后借助恢复窗口先进入 RECOVERING，再回到 LO。11 月 23 日有三项联动用例通过记录，后续精简代码后的联动回归仍待补做。
+
+\par\Needspace{5\baselineskip}\subsection{分级缓冲与高关键任务预留}
+相机输入突发时，仅看系统还剩多少内存，无法说明传感器是否已经占用了控制通道所需的余量。受管接口为缓冲按类别记账，对传感器申请执行配额检查，为高关键控制通道预留标准对象。句柄由对象编号和代次共同组成，释放时归还配额，之后使用旧句柄会因代次失配而被拒绝。第 7 节的实验检查四次相同申请的结果，以及高关键任务在传感器超额后能否继续取得预留。
+
+\par\Needspace{5\baselineskip}\subsection{软件执行槽与线程等待诊断}
+加速任务进入一个有界等待队列。软件后端一次只运行一个任务，已经占用执行槽的任务继续执行；空闲时从等待者中按关键性、相对截止期和提交序号选出下一项。最容易看出差别的情形是先启动长任务，再让两个不同关键性的任务先后排队。高关键任务能缩短排队时间，但仍要等当前占槽任务结束。
+
+12 月 7 日的改动还对 Guest 的 procfs 增补了系统调用与等待位置诊断，并将桥接 Agent 与 Guest PID 1 分开。观察某个长时间未返回的 worker 时，可以结合线程等待位置、Pilot 任务记录和 MuJoCo 的实际进度判断停在哪一层。提交同时提供诊断用例；本次合并本身没有给出诊断开启前后的响应时间对照。
+
+\par\Needspace{7\baselineskip}\section{性能优化}
+\par\Needspace{5\baselineskip}\subsection{剖析方法与测量工具}
+平台按操作经过的完整路径计时。50 毫米底盘动作从提交开始，等到执行终态和位姿稳定时停止计时，QEMU 启动、镜像构建、自然语言解析和人工审批另计。Linux 直连与 Starry 桥接的提交接口不同，按第一个 HTTP 响应计算的时间不足以比较物理动作。实验脚本为 \src{tools/bridge/bench_backends.py}{bench\_backends.py}。
+
+内核对照则明确区分三个时刻。设 $r$ 为周期规定的释放时刻，$s$ 为线程醒来并开始忙算的时刻，$f$ 为忙算结束时刻。记录的响应时间为 $f-r$，启动抖动为 $s-r$；当 $f>r+D$ 时计一次超期。每组有 8 个背景线程，控制周期 20 毫秒，计算量为 8 毫秒线程 CPU 时间，相对截止期 $D=10$ 毫秒。每轮 30 个作业，共 4 轮。Fair 组在同一个 StarryOS Guest 内检查 \id{SCHED_OTHER}，受管组使用 EDF/CBS；这组结果不能回答单独启动一个原版 Linux 内核后会有多快。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+\draw[->,ink] (0,0)--(11.6,0) node[right]{时间};
+\foreach \x/\lab in {0.5/计划释放 $r$,4/实际开始 $s$,9.8/作业完成 $f$}{\draw[ink] (\x,-.10)--(\x,.15) node[above=1pt]{\lab};}
+\draw[<->,ink] (.5,-.55)--(4,-.55) node[midway,below]{启动抖动};
+\draw[<->,ink] (.5,-1.35)--(9.8,-1.35) node[midway,below]{响应时间};
+\end{tikzpicture}\caption{调度用例的三个取时点。示意图未按比例绘制；线程运行期间仍可能被抢占。}\end{figure}
+
+\par\Needspace{5\baselineskip}\subsection{性能概览}
+早期阶段汇总比较了三条路径，11 月 24 日的交错实验则逐轮交替使用 Linux 直连和优化后桥接版。表中保留了每轮实际包含的版本。早期桥接均值从 9.595 秒降至 4.420 秒，下降约 53.9\%。在随后有逐轮成功记录的对照里，两条路径各完成 5 次，优化后桥接仍比 Linux 直连平均多用 1.145 秒。
+
+\begin{table}[H]\centering\caption{同一类 50 毫米底盘动作的闭环平均总耗时，单位为秒。}
+\begin{tabularx}{\linewidth}{@{}Y r r r@{}}\toprule
+\tabhead\thd{数据来源}&\thd{Linux 直连}&\thd{初版桥接}&\thd{优化后桥接}\\\midrule
+早期阶段汇总&3.366&9.595&4.420\\
+11 月 24 日交错五轮&4.471&该轮未测&5.616\\
+该次交错成功数&5/5&该轮未测&5/5\\\bottomrule
+\end{tabularx}\end{table}
+
+从早期均值看，缩短软件转发路径确实降低了桥接的动作耗时。两轮 Linux 均值本身也有差异，因此不能用跨轮两个均值来估计单项改动的贡献。固定参数原生搬运提供了更完整的任务和位姿证据，但其场景、架构和动作都已改变，表中没有把四步搬运折算为一次基础动作的耗时。
+
+\par\Needspace{5\baselineskip}\subsection{用户态优化}
+\point{缩短常用动作路径。}初版每条基础动作都要经过额外的启动与转发。后续版本让 Pilot 的常驻适配器直接调用 Bridge；Bridge 已核实成功终态时直接回传，异常时仍通过 Hold 停稳并核实。提前准备的镜像能减少演示启动工作量，而动作计时从平台和 Guest 就绪后才开始。表中报告的是整组路径调整后的效果。
+
+\point{减少运动规划初始化。}在 768 MiB 单核 Guest 上，一次抓取候选任务尚未取得终态就遇到 ext4 写回内存不足，随后 262\,144 字节分配失败。团队在 1.5 GiB 单核环境重放运动学初始化，两次均保留 640 MiB 测试内存。原版同时建立碰撞与显示几何，只建立碰撞几何后，首次初始化约从 19 秒降至 9 秒。两次模型均有 29 个位置维度、38 个碰撞几何、626 个碰撞对，返回轨迹的预计时长同为 3.120 秒。约 10 秒的差值属于初始化；3.120 秒是规划结果的预计轨迹时长。
+
+\par\Needspace{5\baselineskip}\subsection{内核侧的优化支撑}
+11 月 25 日在同一四核 QEMU 环境顺序完成调度、缓冲和软件队列三项实验。调度的受管组相对 Fair 组，响应 P95 降低 75.77\%，响应 P99 降低 76.38\%，启动抖动 P99 降低 84.03\%。两组仍各有 120/120 个作业超过 10 毫秒。尾部响应改善与满足截止期是两个可以同时检查、结论也可以不同的指标。
+
+\begin{table}[H]\centering\caption{11 月 28 日独立复测的绝对量，时间以毫秒计。调度与软件执行槽采用各自的负载和截止期。}
+\begin{tabularx}{\linewidth}{@{}Y r r@{}}\toprule
+\tabhead\thd{测量项}&\thd{普通策略}&\thd{受管策略}\\\midrule
+控制响应 P95（Fair / EDF-CBS）&409.71&312.74\\
+启动抖动 P99（Fair / EDF-CBS）&399.70&301.48\\
+控制作业超期次数&120/120&120/120\\
+高关键软件任务响应（FIFO / 关键性队列）&799.39&519.10\\
+该高关键任务是否超期&是&否\\\bottomrule
+\end{tabularx}\end{table}
+
+11 月 28 日的绝对值取自 hmb 提交的初赛设计方案及对比分析；同期运行手册还列出了 VM101 上的日志目录。该轮响应 P95 缩短 96.97 毫秒，幅度小于 11 月 25 日记录的相对变化。两个日期分别报告，才能看到改善方向在两次记录中一致，幅度对运行条件仍然敏感。
+
+\point{缓冲突发。}在 11 月 25 日和 28 日记录的缓冲实验中，连续申请四个 1 MiB 传感器对象。普通分配全部接受；受管组接受前三次，第 4 次因超出本类配额返回 \id{EDQUOT}，高关键预留仍可用。该实验测量资源隔离；它没有测量图像复制吞吐率。
+
+\point{软件队列。}11 月 25 日的测试先让 BE 占槽 500 毫秒，再排入 250 毫秒的 SC，最后排入 20 毫秒的 HC。FIFO 按 BE、SC、HC 完成，HC 响应 779.56 毫秒，超过 700 毫秒期限。受管组按 BE、HC、SC 完成，HC 响应 526.37 毫秒，缩短 32.48\%，SC 响应增加约 3.64\%。这一取舍由等待顺序改变产生；当前执行者没有被抢占，后端也没有调用硬件 NPU。
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=.012cm,y=.75cm,font=\small\sffamily]
+\foreach \yy/\lab/\v in {2/FIFO/779.56,1/关键性队列/526.37}{
+\node[anchor=east] at (-10,\yy){\lab};\fill[ink!70] (0,\yy-.18) rectangle (\v,\yy+.18);
+\node[anchor=west] at (\v+4,\yy){\v};}
+\draw[dashed,red!65!black] (700,.55)--(700,2.45);
+\node[above,font=\small] at (700,2.46){期限 700 ms};
+\draw[->,ink] (0,.40)--(850,.40);
+\foreach \n in {0,200,400,600,800}{\draw (\n,.40)--(\n,.30) node[below]{\n};}
+\end{tikzpicture}\caption{11 月 25 日单槽软件后端的高关键任务响应时间（毫秒）。虚线为该任务的相对截止期。}\end{figure}
+
+\par\Needspace{7\baselineskip}\section{面向机器人仿真的图形与显示支持}
+Studio 从 Guest 的 Gateway 加载静态资源、场景模型与项目状态，浏览器使用 WebGL2 绘制机器人、蓝箱和托盘。几何模型描绘物体外形，WebSocket 位姿流负责后续运动。页面能打开只验证了第一段路径；能否看到机器人移动，还取决于完整模型、当前场景代次、连续位姿和浏览器渲染。
+
+团队用相同 Gateway 和静态资源定位过一次传输截断。旧 EFI 返回 HTTP 200，但脚本仅收到 1\,108\,657 字节；由当前 ELF 生成的 EFI 返回全部 1\,140\,440 字节且摘要一致。两侧的小范围请求都正常，不能用小文件成功推断大资源传输完整。启动脚本因此校验 ELF 与 EFI 的内容摘要。另一次独立的页面验收中，浏览器成功加载 12\,039\,988 字节 GLB，观察到 35 个节点持续更新。一次现场记录收到 160 帧，页面采样与截图时的位姿序号也持续递增。
+
+\pathfig{Guest Gateway\\页面与鉴权}{场景资源\\完整 GLB}{WebSocket\\位姿序列}{浏览器\\WebGL2 绘制}{Studio 场景显示的核对顺序。绘制与物理执行可以分别取证，二者通过同一场景实例关联。}
+
+\par\Needspace{7\baselineskip}\section{面向 AIOS 的 AI 辅助开发方法}
+团队使用 Codex 阅读平台与内核代码、核对提交、执行已有测试并整理日志。一次典型纠错是最初把 Linux 直连接口与 Starry 任务接口的“接受耗时”放在同一列。回到调用点后发现，前者直接接收底盘命令，后者还要创建任务并经 Pilot 分发。团队随后以动作终态和位姿稳定为共同终点，也保留了两侧不同的调用路径。这项修正直接决定了第 7 节的统计口径。
+
+产品中的 DeepSeek 则承担另一项职责：将自然语言转成可审阅的计划，遇到指代含糊时先澄清，再等待用户批准。12 月 5 日联调中，用户修订工作位姿后批准第二版计划，蓝箱最终稳定在 B 托盘指定位置。模型调用、计划审批、技能终态和 MuJoCo 落点各自留有记录。完整原生 Ability 后端目前已通过固定参数搬运；同一路径的自然语言搬运仍需一次独立验收。
+
+\clearpage\section{队员分工}
+三名队员分别承担内核、桥接与平台工作。一次跨层改动的验收需要同时核对 Guest 的决定、平台的任务记录与宿主的物理反馈。
+\begin{table}[H]\centering\caption{项目成员使用仓库标识。分工按设计方案、项目计划和交接记录整理。}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}\toprule
+\tabhead\thd{成员}&\thd{承担的工作}\\\midrule
+hmb&负责调度机制与 StarryOS 集成，推进 Guest 原生模块接入、受管启动、固定输入搬运及逐模块验收。\\
+lcr&负责早期 Host Bridge、Guest 与仿真接口衔接，参与缓冲机制、动作转换及故障验证。\\
+xmj&负责 Semantic 部署、AI 作业机制、实验工程与比较口径整理，以及比赛报告材料。\\\bottomrule
+\end{tabularx}\end{table}
+
+\par\Needspace{7\baselineskip}\section{开发过程与时间线}
+11 月的开发从基础动作和内核用例开始，12 月的验收扩展到整套机器人软件。下表列出两次部署方式变化及其对应的证据。
+\begin{table}[H]\centering\caption{从基础动作桥接到原生搬运。日期按仓库开发与验收记录。}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}\toprule
+\tabhead\thd{日期（2026 年）}&\thd{交付与验证}\\\midrule
+11 月 15—23 日&冻结 TGOSKits 基线；建立首版动作桥接、复用准备镜像，将受管线程接入 EDF/CBS。\\
+11 月 24—28 日&引入 Pilot 常驻快路径，留存基础动作交错记录；先后两次记录内核调度、缓冲和队列实验。\\
+12 月 5 日&核对网页、SDK、Pilot 与七项能力的独立状态；Linux 能力后端完成固定输入与自然语言搬运。\\
+12 月 6 日&在原生 Guest 中验证运动学初始化改动、固定输入完整搬运及 Server 自动管理机器人实例。\\
+12 月 7 日&恢复可独立运行的 RISC-V 桥接，加入操作前视觉检查及 Guest 线程诊断，合入 main。\\\bottomrule
+\end{tabularx}\end{table}
+
+\par\Needspace{7\baselineskip}\section{可复现性与后续工作}
+本版核对日期为 2026 年 12 月 9 日。版本与证据可以从下表直接进入。两条分支共享部分历史，合入同一个提交不构成第二次运行。部分验收原始日志位于测试机的 \id{build/}，仓库发布的是验收记录、摘要或实验代码，三者在表中分别注明。
+
+\begin{table}[H]\centering\caption{版本及原始记录入口。点击文字可打开对应的固定版本。}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}\toprule
+\tabhead\thd{验证对象}&\thd{记录与定位方式}\\\midrule
+分支快照&\branch{ed8853712e82f20728d8b390ba96c349f761ae75}{main@ed8853712}；\branch{100c5c2352095306ad3b47d76a5b23d3bc22274b}{hmb@100c5c235}。\\
+平台耗时&\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/\%E4\%B8\%8E\%E7\%B1\%BB\%E4\%BC\%BC\%E9\%A1\%B9\%E7\%9B\%AE\%E5\%AF\%B9\%E6\%AF\%94\%E5\%88\%86\%E6\%9E\%90.md}{《与类似项目对比分析》}，50 毫米动作和五轮交错数据。\\
+内核受控实验&\src{docs/runtime-baseline.md}{11 月 25 日实验记录}；\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/2be3f3cb245044b2447ff2093cd40a12f28c99c9/docs}{11 月 28 日方案第 8 页及同期运行手册}；\src{source/tgoskits/test-suit/starryos/qemu/system/embodied-sched/src/main.c}{释放、完成与超期的计算代码}。\\
+平台原生验收&\src{docs/evidence/module-acceptance-20261205.json}{12 月 5 日逐模块 JSON 摘要}；\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/\%E6\%A8\%A1\%E5\%9D\%97\%E6\%8E\%A5\%E5\%85\%A5\%E4\%B8\%8E\%E9\%AA\%8C\%E6\%94\%B6.md}{12 月 6 日受管部署与四步物理回执}。\\
+镜像与故障实验&\src{GUIDE.md}{原生运行指南}；\src{tools/bridge/README.md}{RISC-V 桥接与视觉故障实验说明}。\\
+开发与归属&\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/\%E5\%9F\%BA\%E7\%A1\%80\%E7\%89\%88\%E6\%9C\%AC\%E4\%B8\%8E\%E5\%A2\%9E\%E9\%87\%8F\%E8\%B4\%A1\%E7\%8C\%AE.md}{基础版本与增量贡献}；\href{https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/AI\%E4\%BA\%A4\%E4\%BA\%92\%E8\%AE\%B0\%E5\%BD\%95\%E6\%91\%98\%E8\%A6\%81.md}{AI 交互记录摘要}。\\\bottomrule
+\end{tabularx}\end{table}
+
+内核三项对照可从仓库根目录调用下列第一条命令，结果写入按时间命名的测试目录。桥接动作比较使用第二条命令，前提是平台、Guest 和对应的 R1 Pro 场景均已就绪。原生平台复核需按运行指南准备独立镜像和 MuJoCo 实例，按场景 ID、代次和执行号保存证据。
+\begin{lstlisting}
+bash scripts/run-tests.sh innovations
+python3 tools/bridge/bench_backends.py --runs 5 --distance-mm 50
+\end{lstlisting}
+
+下一轮验收需在原生能力后端走完指代澄清、人工审批和四步物理搬运；在相同负载下增加独立重复以解释截止期违约；并将视觉故障注入时的帧龄、内核拒绝和实际机器人运动逐次关联。仓库已提供双核视觉用例，其 100 毫秒请求周期与 2.2 秒图像停顿是实验输入，不能充当已经测得的拦截率。
+
+\smallskip
+\noindent{\small 版式参照 Posad 队《面向边缘智能的 AIOS 设计与优化》的\href{https://github.com/rcore-os/tgoskits-aios-CSCC2026/blob/e86f75548e7e1fee03be3b0bfd9af4c2bb9f035d/report/main.tex}{排版源文件}和\href{https://github.com/rcore-os/tgoskits-aios-CSCC2026/tree/e86f75548e7e1fee03be3b0bfd9af4c2bb9f035d/docs}{正式提交件}。章节内容、表格与示意图按 EmbodiedOS-Sim 的实现和验收记录重新编写。}
+\end{document}

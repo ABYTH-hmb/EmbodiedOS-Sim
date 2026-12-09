@@ -19,3 +19,11 @@
 ## 三、模型与数据集
 
 R1 Pro 模型和拆码垛场景来自对应发行配置。桥接绿色目标实验使用颜色阈值与质心；软件执行槽测试使用生成的占槽负载。报告的架构与性能图来自团队[主线图表目录](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures)。材料组织参照 [Posad 队的提交仓库](https://github.com/rcore-os/tgoskits-aios-CSCC2026/tree/e86f75548e7e1fee03be3b0bfd9af4c2bb9f035d)。第三方资产按实际取得版本的授权与声明使用。
+
+| 材料 | 来源 | 在本项目中的用途 |
+|---|---|---|
+| R1 Pro 与 `layout_smoke` 场景 | 0.1.4 配套发行配置 | 产生 RGB、位姿及夹具接触 |
+| 架构图、历史动作与调度图 | main 的 `docs/figures/` | 对应团队当时的实现和两批实验 |
+| 本次重绘的高度、缓冲与队列图 | [原生搬运记录](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/模块接入与验收.md)及[hmb 内核基线](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/100c5c2352095306ad3b47d76a5b23d3bc22274b/docs/runtime-baseline.md)、[第二轮对比](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/与类似项目对比分析.md) | 保留各自试验单位、日期、对照组与截止线 |
+
+Posad 的图用于参照说明方式，本项目配图中的机器人、数值与流程均以 EmbodiedOS-Sim 记录为依据。

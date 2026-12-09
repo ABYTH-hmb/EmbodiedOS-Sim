@@ -23,6 +23,8 @@
 
 先核对 Git 版本和 QEMU 配置，再看原始输出或验收摘要。控制样本同时保留响应分位数和超期次数。这样，即使分位数下降，也可以看出两个策略仍各超期 120 次。
 
+例如，`docs/runtime-baseline.md` 把调度对照写作 Linux Fair。检查用例才可确定普通线程是在与受管组相同的 Guest 中验证 `SCHED_OTHER`。同一个“Linux”词在基础动作实验又确实指原平台直连；文稿保留两种取样环境，并给出各自入口。[策略检查源码](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/100c5c2352095306ad3b47d76a5b23d3bc22274b/source/tgoskits/test-suit/starryos/qemu/system/embodied-sched/src/main.c) · [基础动作对照](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/与类似项目对比分析.md)
+
 ## 六、仿真闭环
 
 原生固定输入搬运将 Studio 的四次执行、Guest 的能力调用和同一代次的 MuJoCo 位姿相互对应。单次 HTTP 202、七个健康心跳或模型输出的一段计划，各自只能说明链路中的一个环节。

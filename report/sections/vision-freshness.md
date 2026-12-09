@@ -1,3 +1,13 @@
 ### 4.4 帧龄与内核许可
 
-双核桥接用例让 CPU 0 服务控制、CPU 1 处理视觉。测试按 100 毫秒周期请求控制，向图像传输注入 2.2 秒停顿。普通绑核仍可能使用停顿前的最后一帧；开启门控后，零时间、未来时间或帧龄超过 1,500 毫秒会触发拒绝。原生版本可用 `--vision-gate` 将末端、姿态和夹爪等动作接入时间检查。周期、停顿和阈值是配置量；该合并没有公布原生搬运整轮拦截率。[桥接故障用例](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/tools/bridge/README.md) · [原生检查](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/platform/guest/vision_gate.py)
+视觉线程卡住时，控制线程仍可能按周期醒来，却一直使用同一张旧图。普通双核绑核能改变 CPU 竞争，不能自行撤销上一次的视觉结果。RISC-V 对照脚本为控制请求设置 100 毫秒周期，并向图像传输注入 2.2 秒停顿，用来构造这种情形。
+
+**先判断观测，还要判断下发。** 桥接内核按单调时钟拒绝零时刻、未来时刻或帧龄超过 1,500 毫秒的输入。动作真正转发前，Host 还会复核许可、数据校验值与剩余有效期，防止“检查时有效、转发时已过期”。原生 Worker 对需检查的机械臂和夹爪动作读取最新 RGB 观测，将观测年龄映射回本机单调时钟，再用 ioctl 请求许可。
+
+| 记录 | 能核实的事实 |
+|---|---|
+| 故障脚本中的周期、停顿与阈值 | 对照如何制造陈旧观测 |
+| 12 月 7 日合入的 Worker 和内核接口 | 哪些动作在下发前经过检查 |
+| 整轮过期指令拦截率 | 仍需同一次运行中逐条关联输入、许可和物理动作 |
+
+[故障用例与判据](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/tools/bridge/README.md) · [原生动作前检查](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/platform/guest/vision_gate.py)

@@ -16,7 +16,9 @@
 
 ![基础动作早期均值与交错五轮均值](../docs/figures/optimization-journey-light.png)
 
-*图 1　两批 50 毫米底盘实验。早期汇总比较桥接改造前后，交错五轮单独比较优化桥接与 Linux 直连。*
+*图 1　两批 50 毫米底盘实验。早期汇总比较桥接改造前后，交错五轮单独比较优化桥接与 Linux 直连。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/optimization-journey-light.png)*
+
+从图 1 可以读出两层结论。初版与常驻快路径可以在早期汇总内比较；交错五轮则给出后来那一轮 Linux 和桥接在同一动作上的差距。没有在交错五轮里重新测试的初版，不能补进第二轮计算三方加速比。
 
 ## 二、基础版本与增量贡献
 
@@ -34,7 +36,7 @@
 
 ![原生平台的模块与部署边界](../docs/figures/00-overview.png)
 
-*图 2　平台模块关系。判断一轮搬运是否为原生执行，应查看该轮 Pilot 配置的能力端点。*
+*图 2　平台模块关系。判断一轮搬运是否为原生执行，应查看该轮 Pilot 配置的能力端点。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/module-architecture/00-overview.png)*
 
 | 观测 | 用途 |
 |---|---|
@@ -44,7 +46,7 @@
 
 ![早期桥接中 Host、Guest 与 MuJoCo 的部署](../docs/figures/sys-overview.png)
 
-*图 2a　早期桥接部署。与图 2 的原生能力配置分别验收。*
+*图 3　早期桥接部署。与图 2 的原生能力配置分别验收。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/sys-overview.png)*
 
 ## 四、视觉感知流水线
 
@@ -62,7 +64,7 @@
 
 ![技能执行与物理验收流程](../docs/figures/08-robot-skills.png)
 
-*图 2b　导航、抓取与放置技能之间的衔接。*
+*图 5　导航、抓取与放置技能之间的衔接。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/module-architecture/08-robot-skills.png)*
 
 [5.1 底盘与导航](sections/body-chassis.md)
 
@@ -86,6 +88,10 @@
 
 底盘实验自指令提交计至任务终态和物理位姿稳定；镜像准备、QEMU 启动和人工审批另计。调度实验记录计划释放 r、忙算开始 s、计算完成 f；响应为 f − r，启动抖动为 s − r，f 超过 r 加相对截止期时计一次超期。每组 4 轮 × 30 个作业、8 个背景线程、20 毫秒周期、8 毫秒线程计算量、10 毫秒期限。Fair 在同一 StarryOS Guest 内检查 `SCHED_OTHER`。[计时代码](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/100c5c2352095306ad3b47d76a5b23d3bc22274b/source/tgoskits/test-suit/starryos/qemu/system/embodied-sched/src/main.c)
 
+![周期作业的三个取时点](../docs/figures/job-response-clock.png)
+
+*图 9　r、s、f 来自[调度用例](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/100c5c2352095306ad3b47d76a5b23d3bc22274b/source/tgoskits/test-suit/starryos/qemu/system/embodied-sched/src/main.c)。示意线只表示事件顺序，不能从线段长度反推一次具体作业的唤醒耗时。*
+
 ### 7.2 性能概览
 
 | 测量项 | 普通组 | 优化组 | 解释 |
@@ -97,7 +103,9 @@
 
 ![四核 QEMU 调度实验的响应与启动抖动](../docs/figures/scheduling.png)
 
-*图 3　11 月 28 日复测的绝对时延。11 月 25 日的相对改善来自另一轮，见[对比分析](../docs/与类似项目对比分析.md)。*
+*图 10　11 月 28 日复测的绝对时延。11 月 25 日的相对改善来自另一轮，见[对比分析](../docs/与类似项目对比分析.md)。[主线原图](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/figures/scheduling.png)*
+
+11 月 28 日 P95 缩短 96.97 毫秒，这是同轮两个 P95 的差值。它没有将响应拆成“队列耗时”和“计算耗时”；两个分位数也未必对应同一个作业。要继续归因，必须读同一作业的一组时间戳。
 
 ### 7.3 用户态优化
 
@@ -107,6 +115,10 @@
 
 11 月 25 日尾部响应 P95、P99 分别降低 75.77%、76.38%，启动抖动 P99 降低 84.03%，但两组都超期 120/120。独立队列实验先让 BE 占槽 500 ms，再依次排入 250 ms 的 SC 和 20 ms 的 HC。受管队列在 BE 完成后先取 HC，其响应由 779.56 ms 降至 526.37 ms，SC 的响应增加约 3.64%。高关键任务的收益取决于等待队列中已有工作，已占槽任务仍会执行完。[三项内核对照](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/100c5c2352095306ad3b47d76a5b23d3bc22274b/docs/runtime-baseline.md)
 
+![两次运行中软件高关键作业的响应与截止期](../docs/figures/hc-response-deadline.png)
+
+*图 11　按日期成对读取，虚线为两轮高关键软件作业的 700 毫秒期限。11 月 25 日的值取自[内核基线](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/100c5c2352095306ad3b47d76a5b23d3bc22274b/docs/runtime-baseline.md)，11 月 28 日取自[主线对比分析](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/与类似项目对比分析.md)。图中没有控制线程数据。*
+
 ## 八、面向机器人仿真的图形与显示支持
 
 [Studio 网页、模型与位姿流](sections/studio-display.md)
@@ -114,6 +126,12 @@
 ## 九、面向 AIOS 的 AI 辅助开发方法
 
 开发阶段用 Codex 辅助查源码、读日志与整理文档。曾将“服务器接受请求”当作两条动作路径共有的终点；核对 API 与执行记录后，团队改用物理位姿稳定作为共同终点。产品侧的 DeepSeek 生成待审批计划：12 月 5 日样本先澄清指代、修改工作位姿，再由用户批准第二版计划，蓝箱释放后在目标槽稳定 10.47 秒。该次能力后端为 Linux。[AI 使用说明](../docs/AI使用说明.md) · [验收摘要](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/evidence/module-acceptance-20261205.json)
+
+一次可复查的自然语言样本中，先按工作流检索四个技能执行，再按场景代次查放置后是否松爪；这样就算遗漏一次用户追问，也不会把语言计划的完成错写成物理动作已完成。采用同一办法整理调度报告时，给出超期次数和统计口径与给出改善百分比同样重要。
+
+![放置成功如何按同一执行号取证](../docs/figures/placement-evidence-path.png)
+
+*图 13　复核 12 月 6 日原生放置的路径。12 月 5 日的自然语言样本使用另一套能力后端，不能拼接进这个执行号。[原生放置回执](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/ed8853712e82f20728d8b390ba96c349f761ae75/docs/模块接入与验收.md#native-transport-acceptance-20261206)*
 
 ## 十、队员分工
 

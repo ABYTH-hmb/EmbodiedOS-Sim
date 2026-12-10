@@ -70,7 +70,20 @@ for _ in range(90):
     assert rr.get("active_instance_id")==active
     time.sleep(2)
 else:raise RuntimeError("scene stop incomplete")
-subprocess.run(["bash","scripts/democtl.sh","stop"],env=dict(os.environ,EMBODIED_GUEST_DIR=str(g)),check=True)
+shutdown_env=dict(os.environ, EMBODIED_GUEST_DIR=str(g))
+stop = subprocess.run(["bash","scripts/democtl.sh","stop"], env=shutdown_env)
+if stop.returncode:
+    # A busy or continued guest shell can prevent a clean poweroff. Only a
+    # disposable benchmark snapshot with verified scene release may fall back.
+    argv=(Path("/proc")/str(pid)/"cmdline").read_bytes().split(b"\0")
+    assert (g/"run/session").read_text().split()[0]=="test"
+    assert int((g/"run/pid").read_text())==pid and any(os.fsencode(g/"run/qmp.sock") in arg for arg in argv)
+    assert any(b"snapshot=on" in arg and os.fsencode(g/"seed.img") in arg for arg in argv)
+    idle=c.runtime("GET","/api/v1/runtime")
+    assert idle["state"] in {"ready","idle"} and not idle.get("active_instance_id")
+    subprocess.run(["bash","scripts/democtl.sh","stop","--force"],env=shutdown_env,check=True)
+    receipt["shutdown_fallback"]="owned disposable snapshot after graceful timeout"
+
 for _ in range(30):
     if not(Path("/proc")/str(pid)).exists():break
     time.sleep(1)

@@ -68,12 +68,30 @@ try:
         conn.settimeout(1)
         if action == "console-stop":
             conn.connect(str(run / "console.sock"))
-            # Clear any unfinished console input and submit one shell line.
-            # A leading newline can leave only an empty command in the Guest.
-            conn.sendall(b"\x15sync; poweroff\n")
-            # Keep QEMU's chardev connected until the Guest consumes the line.
-            # Closing it immediately can drop bytes that have not been read.
-            deadline = time.monotonic() + 20
+            # Cancel the whole shell input, including a continued quoted line.
+            # Ctrl-U alone clears only the editable line. Verify execution of a
+            # split marker so local terminal echo cannot acknowledge shutdown.
+            conn.sendall(b"\x03")
+            time.sleep(0.25)
+            conn.sendall(b"\x15printf '%s%s\\n' D2_SHELL_ READY\n")
+            deadline = time.monotonic() + 8
+            recent = b""
+            while time.monotonic() < deadline:
+                try:
+                    chunk = conn.recv(2048)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    sys.exit(1)
+                recent = (recent + chunk)[-4096:]
+                if b"D2_SHELL_READY" in recent:
+                    break
+            else:
+                sys.exit(1)
+            conn.sendall(b"printf '%s%s\\n' D2_ SHUTTING_DOWN; sync; poweroff\n")
+            # The serial backend can echo one byte at a time; keep it attached
+            # until the guest receives the entire poweroff command.
+            deadline = time.monotonic() + 15
             recent = b""
             while time.monotonic() < deadline:
                 try:
@@ -83,7 +101,7 @@ try:
                 if not chunk:
                     sys.exit(0)
                 recent = (recent + chunk)[-4096:]
-                if b"poweroff" in recent:
+                if b"D2_SHUTTING_DOWN" in recent:
                     sys.exit(0)
             sys.exit(1)
         conn.connect(str(run / "qmp.sock"))

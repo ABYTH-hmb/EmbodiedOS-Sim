@@ -38,7 +38,7 @@ def parse_args():
     parser.add_argument('--config', default=HERE / 'config.env.example', type=Path, metavar='FILE')
     parser.add_argument('--ability-framework-bin', type=Path, metavar='FILE')
     parser.add_argument('--robot-instance-bin', type=Path, metavar='FILE')
-    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker'), default=[])
+    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker', 'waypoint-ik'), default=[])
     parser.add_argument('--deepseek-nginx-dir', type=Path, metavar='DIR')
     return parser.parse_args()
 
@@ -240,7 +240,9 @@ def patch_semantic_sources(temporary, component, paths, patches):
     return source, overlay.resolve()
 
 
-def build_compatible_server(product, temporary):
+def build_compatible_server(product, temporary, *, wait_for_robot=None):
+    if wait_for_robot is None:
+        wait_for_robot = os.environ.get('EMBODIED_GUEST_WAIT_ROBOT_READY') == '1'
     source, overlay = patch_semantic_sources(temporary, 'server', (
         'internal/bootstrap/robot_map_checkpoint.go', 'internal/robot/service.go',
         'internal/store/robot.go', 'internal/workflow/scheduler.go',
@@ -251,7 +253,8 @@ def build_compatible_server(product, temporary):
         'internal/simulation/registry.go', 'internal/simulation/catalog_timeout_test.go',
         'internal/server/http/router.go',
     ), ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch',
-        'managed-startup-budget.patch', 'scene-start-budget.patch', 'embodied-dev-api.patch'))
+        'managed-startup-budget.patch', 'scene-start-budget.patch', 'embodied-dev-api.patch')
+       + (('robot-skill-handoff.patch',) if wait_for_robot else ()))
     env = dict(os.environ, CGO_ENABLED='1', CC='x86_64-linux-musl-gcc', GOOS='linux', GOARCH='amd64')
     subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
                     '-ldflags=-linkmode=external -extldflags=-static', '-o',
@@ -309,10 +312,15 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher)
     # staging leaves the installed files intact without another wheel copy.
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'hardlink',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
+    ability_patches = []
     if 'ability-worker' in compat:
-        for patch in ('ability-bootstrap.patch', 'collision-only-kinematics.patch'):
-            subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
-                            '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
+        ability_patches.extend(('ability-bootstrap.patch', 'collision-only-kinematics.patch',
+                                'navigation-stop-dispatch.patch'))
+    if 'waypoint-ik' in compat:
+        ability_patches.append('bilateral-waypoint-step.patch')
+    for patch in ability_patches:
+        subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
+                        '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
     if instance_launcher is not None:
         (bundle / 'bin/semantic-robot-instance').write_bytes(instance_launcher)
         print(f'Robot instance launcher override SHA-256 {hashlib.sha256(instance_launcher).hexdigest()}', flush=True)

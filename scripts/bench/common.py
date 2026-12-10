@@ -245,6 +245,13 @@ class SemanticError(RuntimeError):
     pass
 
 
+def transient_read_error(exc: SemanticError) -> bool:
+    cause = exc.__cause__
+    if isinstance(cause, urllib.error.HTTPError):
+        return cause.code in {408, 429, 502, 503, 504}
+    return isinstance(cause, (OSError, http.client.HTTPException))
+
+
 class _WSConn:
     """Minimal stdlib RFC6455 WebSocket client for /ws/devices, /ws/chat, /ws/studio."""
 
@@ -485,6 +492,14 @@ class SemanticClient:
         # 2. Check existing active running instance
         snap = self.api("GET", f"/api/v1/projects/{pid}/simulation/snapshot").get("simulation") or {}
         inst = snap.get("instance") or {}
+        owned_instance_id = inst.get("instance_id")
+        foreign_scene_error = (
+            "MuJoCo runtime is in use by a different project; "
+            "use an isolated runtime or wait for that project to stop its own scene"
+        )
+        active_id = rt_info.get("active_instance_id")
+        if active_id and active_id != owned_instance_id:
+            raise SemanticError(foreign_scene_error)
         if inst.get("instance_id") and inst.get("layout") == variant and inst.get("state") == "running":
             try:
                 live = self.runtime("GET", f"/api/v1/scene-instances/{inst['instance_id']}")
@@ -510,6 +525,15 @@ class SemanticClient:
 
         if not self.instance_id:
             if inst.get("instance_id"):
+                if inst.get("state") == "running" or inst.get("layout") != variant:
+                    try:
+                        self.api(
+                            "POST",
+                            f"/api/v1/projects/{pid}/simulation/instances/{inst['instance_id']}/stop",
+                            {},
+                        )
+                    except SemanticError:
+                        pass
                 try:
                     self.api(
                         "POST",
@@ -518,6 +542,18 @@ class SemanticClient:
                     )
                 except SemanticError:
                     pass
+            # Wait for our scene to stop; never mutate another project through the raw runtime
+            for _ in range(15):
+                try:
+                    rt_now = self.runtime("GET", "/api/v1/runtime")
+                except SemanticError:
+                    break
+                active_id = rt_now.get("active_instance_id")
+                if not active_id and rt_now.get("state") != "busy":
+                    break
+                if active_id and active_id != owned_instance_id:
+                    raise SemanticError(foreign_scene_error)
+                time.sleep(1.0)
             self.api("POST", f"/api/v1/projects/{pid}/simulation/runtime/ensure?runtime_profile_id=native-mujoco", {})
             ps_list = self.api("GET", f"/api/v1/projects/{pid}/simulation/project-scenes").get("project_scenes") or []
             ps = next((x for x in ps_list if x.get("catalog_scene_id") == "depalletizing-r1pro"), None)
@@ -813,12 +849,24 @@ class SemanticClient:
             expected=(200, 201, 202, 400, 422),
         )
 
-    def get_robot_execution(self, execution_id: str, after_sequence: int = 0) -> Dict[str, Any]:
+    def get_robot_execution(
+        self, execution_id: str, after_sequence: int = 0, *, deadline: Optional[float] = None
+    ) -> Dict[str, Any]:
         after = after_sequence
         events: List[Dict[str, Any]] = []
         execution: Dict[str, Any] = {}
         while True:
-            res = self.api("GET", f"/api/v1/robot-executions/{execution_id}?after_sequence={after}")
+            path = f"/api/v1/robot-executions/{execution_id}?after_sequence={after}"
+            remaining = (deadline - time.monotonic()) if deadline is not None else self.timeout
+            if remaining <= 0:
+                raise SemanticError(f"Execution {execution_id} observation deadline expired after sequence {after}")
+            try:
+                res = self.api("GET", path, timeout=min(remaining, self.timeout))
+            except SemanticError as exc:
+                if deadline is None or not transient_read_error(exc) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
+                continue
             execution = res.get("execution") or execution
             events.extend(res.get("events") or [])
             if not res.get("has_more"):
@@ -838,7 +886,7 @@ class SemanticClient:
         all_events: List[Dict[str, Any]] = []
         last: Dict[str, Any] = {"execution": {}, "events": all_events}
         while time.monotonic() < deadline:
-            chunk = self.get_robot_execution(execution_id, after_sequence=after)
+            chunk = self.get_robot_execution(execution_id, after_sequence=after, deadline=deadline)
             ex = chunk.get("execution") or {}
             evs = chunk.get("events") or []
             if evs:
@@ -857,7 +905,7 @@ class SemanticClient:
                     pass
                 stop_dl = time.monotonic() + (30.0 if self.target == "starry" else 15.0)
                 while time.monotonic() < stop_dl:
-                    chunk2 = self.get_robot_execution(execution_id, after_sequence=after)
+                    chunk2 = self.get_robot_execution(execution_id, after_sequence=after, deadline=stop_dl)
                     ex2 = chunk2.get("execution") or {}
                     evs2 = chunk2.get("events") or []
                     if evs2:
@@ -900,6 +948,49 @@ class SemanticClient:
             {"generation": gen},
         )
 
+    def configure_llm_provider(
+        self,
+        endpoint_name: str,
+        model: str,
+        base_url: str,
+        service: str,
+        api_key: str,
+    ) -> Dict[str, Any]:
+        """Configure OpenAI-compatible LLM provider via Settings API and store service key."""
+        cur = self.api("GET", "/api/v1/settings")
+        base_hash = str(cur.get("base_hash") or "")
+        if not base_hash:
+            raise SemanticError(f"Settings snapshot missing base_hash: {list(cur.keys())}")
+        patch_body = {
+            "base_hash": base_hash,
+            "patch": {
+                "llm": {
+                    "default": endpoint_name,
+                    "providers": {
+                        endpoint_name: {
+                            "component": "openai",
+                            "service": service,
+                            "base_url": base_url,
+                            "model": model,
+                            "capabilities": ["text", "tool_call", "reasoning_effort"],
+                            "options": {"max_tokens": 16384, "timeout_seconds": 300},
+                            "price": {"prompt": 0, "completion": 0},
+                        }
+                    },
+                }
+            },
+        }
+        self.api("PATCH", "/api/v1/settings", patch_body)
+        self.api("PUT", f"/api/v1/settings/keys/{urllib.parse.quote(service, safe='')}", {"key_value": api_key})
+        verify = self.api("GET", "/api/v1/settings")
+        ks = verify.get("key_sources") or {}
+        llm_default = ((verify.get("settings") or {}).get("llm") or {}).get("default")
+        if ks.get(endpoint_name) not in ("store", "env") or llm_default != endpoint_name:
+            raise SemanticError(
+                f"LLM provider verification failed: default={llm_default!r}, key_sources={ks}"
+            )
+        return verify
+
     def create_conversation(self, title: str = "D2 Bench") -> str:
         pid = self.resolve_project()
         res = self.api("POST", f"/api/v1/projects/{pid}/conversations", {"title": title})
@@ -908,7 +999,7 @@ class SemanticClient:
 
     def send_plan_message(self, session_id: str, text: str) -> None:
         query = urllib.parse.urlencode({"token": self.token, "session_id": session_id})
-        ws = _WSConn(self.studio_url, f"/ws/chat?{query}", timeout=15.0)
+        ws = _WSConn(self.studio_url, f"/ws/chat?{query}", timeout=30.0)
         try:
             ws.send_json({
                 "type": "chat.message",
@@ -916,34 +1007,50 @@ class SemanticClient:
                 "text": text,
                 "send_scope": {"type": "conversation", "intent": "plan"},
             })
-            reply = ws.recv_json(timeout=15.0)
+            reply = ws.recv_json(timeout=30.0)
             if reply.get("type") == "error":
                 raise SemanticError(f"WS chat error: {reply}")
         finally:
             ws.close()
 
-    def wait_ready_proposal_or_clarify(self, timeout: float = 120.0) -> Tuple[str, Any]:
+    def wait_ready_proposal_or_clarify(
+        self,
+        timeout: float = 120.0,
+        *,
+        ignore_run_ids: Optional[Sequence[str]] = None,
+        ignore_proposal_ids: Optional[Sequence[str]] = None,
+        ignore_interaction_ids: Optional[Sequence[str]] = None,
+    ) -> Tuple[str, Any]:
         pid = self.resolve_project()
+        ign_runs = set(ignore_run_ids or ())
+        ign_props = set(ignore_proposal_ids or ())
+        ign_inter = set(ignore_interaction_ids or ())
+        poll_s = 2.0 if self.target == "starry" else 0.5
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             inter = self.api(
                 "GET", f"/api/v1/interactions?status=pending&project_id={urllib.parse.quote(pid)}"
             ).get("interactions") or []
-            if inter:
-                return "interaction", inter
+            new_inter = [x for x in inter if str(x.get("id") or "") not in ign_inter]
+            if new_inter:
+                return "interaction", new_inter
             try:
                 body = self.api("GET", f"/api/v1/projects/{pid}/plan-proposals/active")
                 prop = body.get("plan_proposal") or {}
-                if prop.get("status") == "ready":
+                pid_str = str(prop.get("id") or "")
+                if prop.get("status") == "ready" and (not pid_str or pid_str not in ign_props):
                     return "proposal", prop
             except SemanticError as exc:
                 if "HTTP 404" not in str(exc):
                     raise
             runs = self.api("GET", f"/api/v1/projects/{pid}/runs?page_size=20").get("runs") or []
-            failed = [r for r in runs if r.get("status") == "failed"]
+            failed = [
+                r for r in runs
+                if r.get("status") == "failed" and str(r.get("id") or "") not in ign_runs
+            ]
             if failed:
                 raise SemanticError(f"Agent run failed: {failed[0]}")
-            time.sleep(0.5)
+            time.sleep(poll_s)
         raise SemanticError(f"Timed out waiting for Plan Proposal ({timeout}s)")
 
 
@@ -1005,6 +1112,9 @@ class TrajectorySampler:
         rec = {
             "t_ns": t_ns,
             "generation": snap.get("generation"),
+            "observed_at": snap.get("observed_at"),
+            "instance_id": snap.get("instance_id"),
+            "tote_observed": bool((tote.get("pose") or {}).get("position")),
             "base_pos": [float(pos[0]), float(pos[1]), float(pos[2])],
             "base_yaw": _quat_to_yaw(quat),
             "in_hold": bool(robot.get("in_hold")),

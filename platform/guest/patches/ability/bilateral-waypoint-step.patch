@@ -1,0 +1,18 @@
+--- a/semantic_robot_sdk_r1pro/providers/local_kinematics.py
++++ b/semantic_robot_sdk_r1pro/providers/local_kinematics.py
+@@ -540,6 +540,15 @@
+                     reduced_velocity += nullspace @ secondary_velocity
+                     velocity = np.zeros(self.model.nv)
+                     velocity[controlled_velocity_indices] = reduced_velocity
++                    # Nearby bilateral waypoints are already on the previous IK branch.
++                    # Try a bounded Newton step before the original backtracking search.
++                    if (continuous_seed and len(active_targets) == 2 and not fixed_end_effectors
++                            and np.max(np.abs(reduced_velocity)) <= 0.05):
++                        trial = self.pin.integrate(self.model, q, velocity)
++                        trial = np.clip(trial, self.model.lowerPositionLimit, self.model.upperPositionLimit)
++                        if _total_error(trial) < 0.5 * total_error:
++                            q = trial
++                            continue
+                     base_step = velocity * 0.1
+                     # 回退线搜索：从满步开始逐档折半，只在误差确实下降时接受，
+                     # 防止固定步长在窄解空间里来回越过谷底；全档都不降时保持

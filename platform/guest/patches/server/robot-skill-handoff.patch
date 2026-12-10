@@ -1,0 +1,82 @@
+--- a/internal/robot/service.go
++++ b/internal/robot/service.go
+@@ -1791,6 +1791,19 @@
+ 	}
+ }
+ 
++// RobotReadyForContinuation reports whether the bound Pilot can accept the next
++// workflow skill. Run still performs its own transactional checks at dispatch.
++func (s *Service) RobotReadyForContinuation(robotID string) bool {
++	pilot, err := s.st.GetActiveRobotPilot(robotID)
++	if err != nil || !robotAvailable(pilot) {
++		return false
++	}
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	session := s.sessions[pilot.PilotInstanceID]
++	return session != nil && robotAvailable(session.pilot)
++}
++
+ func robotAvailable(pilot store.RobotPilot) bool {
+ 	return pilot.Status == "online" && pilot.RobotStatus == "idle" &&
+ 		pilot.CurrentExecutionID == "" && pilot.AbilityFrameworkStatus == "ready"
+--- a/internal/workflow/scheduler.go
++++ b/internal/workflow/scheduler.go
+@@ -90,10 +90,15 @@
+ 		}
+ 		waiting := false
+ 		for _, task := range view.Tasks {
++			if task.Status == store.TaskStatusRunning && task.AssignedRobotID == robotID &&
++				hasPendingRobotHandoff(task.ID, view.SubTasks) {
++				// The previous physical skill completed while the Pilot was busy or
++				// disconnected. The existing task reservation serializes concurrent hints.
++				_ = s.continueOrFinishTask(context.WithoutCancel(ctx), task.ID)
++			}
+ 			if task.Status == store.TaskStatusPending && task.RequiredRole == "robot" &&
+ 				task.WaitingReason == "waiting_resource" {
+ 				waiting = true
+-				break
+ 			}
+ 		}
+ 		if !waiting {
+@@ -591,6 +596,14 @@
+ 	if err != nil || len(runnable) == 0 {
+ 		return err
+ 	}
++	if task.AssignedRobotID != "" && runnable[0].Kind == "robot_skill" && hasPendingRobotHandoff(task.ID, items) {
++		if probe, ok := s.robotStop.(interface{ RobotReadyForContinuation(string) bool }); ok &&
++			!probe.RobotReadyForContinuation(task.AssignedRobotID) {
++			// Preserve the existing workflow and reservation. A real Pilot availability
++			// edge resumes scheduling; this path never retries or releases a physical command.
++			return nil
++		}
++	}
+ 	if !s.reserveTask(task) {
+ 		return nil
+ 	}
+@@ -603,6 +616,25 @@
+ 		return err
+ 	}
+ 	return nil
++}
++
++// A handoff is relevant only between already-dispatched and still-pending robot skills.
++func hasPendingRobotHandoff(taskID string, items []store.SubTask) bool {
++	completed, pending := false, false
++	for _, step := range items {
++		if step.TaskID != taskID || step.Kind != "robot_skill" {
++			continue
++		}
++		switch step.Status {
++		case store.TaskStatusRunning, store.TaskStatusStopping, store.TaskStatusPaused:
++			return false
++		case store.TaskStatusCompleted:
++			completed = completed || step.ExecutionRef != ""
++		case store.TaskStatusPending:
++			pending = true
++		}
++	}
++	return completed && pending
+ }
+ 
+ // launchRunningTask 为同一个 running Task 的下一个 SubTask 创建新的 Agent

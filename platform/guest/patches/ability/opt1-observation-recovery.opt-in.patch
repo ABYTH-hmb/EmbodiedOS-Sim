@@ -1,0 +1,86 @@
+--- a/scripts/models.py
++++ b/scripts/models.py
+@@ -145,6 +145,8 @@
+     decision_revision: int = Field(default=0, ge=0)
+     pending_decision_key: str | None = None
+     observation_attempts: int = Field(default=0, ge=0)
++    # Sticky per skill execution; not reset by another Agent decision.
++    site_refresh_used: bool = False
+     grasp_attempts: int = Field(default=0, ge=0)
+     verification_attempts: int = Field(default=0, ge=0)
+     target_observation_ref: str | None = None
+--- a/scripts/skill.py
++++ b/scripts/skill.py
+@@ -131,7 +131,15 @@
+     """建立带版本的目标观测和抓取候选，满足第一阶段期望。"""
+ 
+     target_observation = None
+-    if state.observation_attempts == 0 and state.target_observation_ref is None:
++    if state.target_observation_ref is not None:
++        # A worker restart is NOT a new request. Reuse the exact checkpointed
++        # observation, even when it originally came from latest_observation().
++        target_observation = ctx.observation(state.target_observation_ref)
++        if target_observation is None:
++            ctx.fail("GRASP_OBSERVATION_CHECKPOINT_MISSING",
++                     "Cannot restore the observation for this logical attempt", state.evidence_refs)
++            return
++    elif state.plan_revision == 0 and state.observation_attempts == 0:
+         target_observation = ctx.latest_observation(
+             "target_pose",
+             subject_ref=skill_input.object_ref,
+@@ -141,7 +149,7 @@
+     if target_observation is None:
+         attempt = state.observation_attempts
+         result = await ctx.execute(
+-            f"grasp:observe:{attempt}",
++            f"grasp:observe:{state.plan_revision}:{attempt}",
+             controller.locate_target(skill_input),
+         )
+         _remember_result_evidence(state, result)
+@@ -185,7 +193,8 @@
+     ctx.checkpoint(state)
+ 
+     candidate_result = await ctx.execute(
+-        f"grasp:candidates:{target_revision}:{state.active_strategy}",
++        (f"grasp:candidates:{target_revision}:{state.active_strategy}:"
++         f"{state.plan_revision}:{state.observation_attempts}"),
+         controller.generate_candidates(
+             skill_input,
+             target_pose=target.pose,
+@@ -208,6 +217,14 @@
+         or candidate_value.target_revision != target_revision
+         or not candidates
+     ):
++        # A second full round is allowed, but an unchanged impossibility is
++        # a real failure. Keep Pilot idempotency for the SAME round/attempt.
++        site_rejected = candidate_result.error_code == "GRASP_SITE_UNREACHABLE"
++        if site_rejected and state.site_refresh_used and state.observation_attempts >= 1:
++            ctx.fail("GRASP_SITE_UNREACHABLE",
++                     candidate_result.error_message or "Fresh grasp planning still found no reachable candidate",
++                     state.evidence_refs)
++            return
+         await _retry_observation_or_ask_agent(
+             ctx,
+             skill_input,
+@@ -215,6 +232,7 @@
+             reason="当前目标观测没有生成有效抓取候选",
+             details={
+                 "action_status": candidate_result.status,
++                "error_code": candidate_result.error_code,
+                 "target_revision": target_revision,
+             },
+         )
+@@ -2397,6 +2415,13 @@
+         ):
+             return
+ 
++    # Remember a deliberate, pre-contact new attempt in the checkpoint
++    # committed with this Agent decision, never on worker resume.
++    if (state.stage == "observe_target"
++            and not state.primary_clamped and not state.object_held
++            and details.get("error_code") == "GRASP_SITE_UNREACHABLE"
++            and decision.action in {"restart_observation", "change_strategy"}):
++        state.site_refresh_used = True
+     if decision.action == "restart_observation":
+         state.observation_attempts = 0
+         state.verification_attempts = 0

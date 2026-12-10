@@ -16,7 +16,7 @@ Usage: bash scripts/democtl.sh COMMAND
           [--ability-framework-bin FILE] [--robot-instance-bin FILE] [--compat COMPONENT]...
           [--deepseek-nginx-dir DIR]
       Stage the original Semantic platform and build the x86_64 StarryOS kernel.
-      Optional compatibility components are server, studio and ability-worker.
+      Optional components are server, studio, pilot, ability-worker and waypoint-ik.
   start       Boot the prepared guest with its persistent data disk.
   start-test  Boot a clean, disposable snapshot of the prepared guest.
   status      Show the active guest and check the Studio health endpoint.
@@ -27,6 +27,7 @@ Usage: bash scripts/democtl.sh COMMAND
 
 EMBODIED_GUEST_DIR can select an absolute build directory.
 EMBODIED_STUDIO_PORT selects the host loopback port (default 3000).
+EMBODIED_QEMU_ACCEL selects tcg (default) or kvm for both start modes.
 EMBODIED_OVMF_CODE and EMBODIED_OVMF_VARS can select a matching firmware pair.
 During prepare, FEATURES can enable optional StarryOS kernel features.
 EOF
@@ -145,7 +146,7 @@ prepare_guest() (
                     server) need go x86_64-linux-musl-gcc patch ;;
                     pilot) need go patch ;;
                     studio) need git node npm ;;
-                    ability-worker) need patch ;;
+                    ability-worker|waypoint-ik) need patch ;;
                     *) die "Unknown compatibility component: $2" ;;
                 esac
                 compat_args+=(--compat "$2") ;;
@@ -316,6 +317,12 @@ start_guest() {
     local firmware_code=${EMBODIED_OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
     local firmware_vars=${EMBODIED_OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
     local LC_ALL=C
+    local accel=${EMBODIED_QEMU_ACCEL:-tcg} cpu_model
+    case "$accel" in
+        tcg) cpu_model=max ;;
+        kvm) cpu_model=host ;;
+        *) die 'EMBODIED_QEMU_ACCEL must be tcg or kvm.' ;;
+    esac
     [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) ||
         die 'EMBODIED_STUDIO_PORT must be a valid TCP port.'
     [[ -f "$work/starryos.elf" && -f "$work/seed.img" && -f "$work/smp" ]] ||
@@ -346,7 +353,7 @@ start_guest() {
     # Use firmware packaged for the host QEMU version and a private EFI variable store.
     local qemu_run=${run//,/,,}
     nohup qemu-system-x86_64 \
-        -machine q35 -cpu max -m 4G -smp "$cpus" -display none -monitor none -no-reboot \
+        -machine q35 -accel "$accel" -cpu "$cpu_model" -m 4G -smp "$cpus" -display none -monitor none -no-reboot \
         -drive "if=pflash,format=raw,unit=0,readonly=on,file=${firmware_code//,/,,}" \
         -drive "if=pflash,format=raw,unit=1,file=$qemu_run/ovmf-vars.fd" \
         -drive "format=raw,file=fat:rw:$qemu_run/esp" \

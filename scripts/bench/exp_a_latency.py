@@ -4,10 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Tuple, Any, Dict, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
@@ -176,66 +177,326 @@ def measure_s2_nav(
     }
 
 
-def measure_s3_live_ai(client: common.SemanticClient) -> Dict[str, Any]:
+DEFAULT_S3_PROMPT = (
+    "请使用当前在线 Robot r1_pro_tote_gripper-1，将周转箱 tote-large-smoke 搬运并放到目标托盘槽位 "
+    "pallet-b-slot-r1-c1，双侧工具为 component://tool/left 和 component://tool/right。"
+    "先用 map.query 确认地图中的对象与目标槽位信息，然后直接调用 plan.suggest 生成可审阅的 "
+    "Plan Proposal；目标已完整明确，不要询问是否开始规划，批准前不要执行 Robot 动作。"
+)
+
+
+def _s3_tasks(last_view: Dict[str, Any]) -> List[Dict[str, Any]]:
+    all_subs = last_view.get("subtasks") or []
+    task_summary = []
+    for t in (last_view.get("tasks") or []):
+        subs = t.get("subtasks") or [s for s in all_subs if s.get("task_id") == t.get("id")]
+        task_summary.append({
+            "id": t.get("id"),
+            "title": t.get("title"),
+            "status": t.get("status"),
+            "reason": t.get("reason"),
+            "subtasks": [
+                {
+                    "id": s.get("id"),
+                    "skill_name": (s.get("spec") or {}).get("skill_name") or s.get("skill_name"),
+                    "status": s.get("status"),
+                    "execution_id": s.get("execution_ref") or s.get("execution_id"),
+                }
+                for s in subs
+            ],
+        })
+    return task_summary
+
+
+def _s3_observation(client, path, deadline, errors):
+    """Read the same resource within the existing deadline after a transient transport failure."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return None
+    try:
+        return client.api("GET", path, timeout=min(client.timeout, remaining))
+    except common.SemanticError as exc:
+        cause = exc.__cause__
+        if not common.transient_read_error(exc):
+            raise
+        last = errors.setdefault(path, {"count": 0})
+        last.update(count=last["count"] + 1, last_type=type(cause).__name__)
+        return None
+
+
+def measure_s3_live_ai(
+    client: common.SemanticClient,
+    *,
+    model: str = "deepseek-flash",
+    base_url: str = "https://api.deepseek.com/v1",
+    service: str = "deepseek",
+    api_key: str = "",
+    prompt: str = "",
+    trajectory_path: Optional[Path] = None,
+) -> Dict[str, Any]:
     """Optional S3 DeepSeek NL plan -> approve -> workflow WCT benchmark."""
     pid = client.resolve_project()
+    if api_key:
+        try:
+            settings = client.configure_llm_provider(model, model, base_url, service, api_key)
+        except Exception as exc:
+            return {"status": "error", "error": f"Failed configuring LLM provider: {exc}"}
+    else:
+        try:
+            settings = client.api("GET", "/api/v1/settings")
+        except Exception as exc:
+            return {"status": "error", "error": f"Failed reading settings: {exc}"}
+    key_sources = settings.get("key_sources") or (settings.get("settings") or {}).get("key_sources") or {}
+    if not any(v not in ("none", "", None) for k, v in key_sources.items() if service in k or "deepseek" in k or k == model):
+        return {"status": "skipped", "reason": f"No {service} key configured (key_sources={key_sources})"}
+
+    pre_runs = {
+        str(r.get("id") or "")
+        for r in (client.api("GET", f"/api/v1/projects/{pid}/runs?page_size=100").get("runs") or [])
+    }
+    pre_props: set = set()
     try:
-        settings = client.api("GET", "/api/v1/settings")
-    except Exception as exc:
-        return {"status": "error", "error": f"Failed reading settings: {exc}"}
-    key_sources = (settings.get("settings") or {}).get("key_sources") or {}
-    if not any(v not in ("none", "", None) for k, v in key_sources.items() if "deepseek" in k):
-        return {"status": "skipped", "reason": f"No DeepSeek key configured (key_sources={key_sources})"}
+        cur_prop = (client.api("GET", f"/api/v1/projects/{pid}/plan-proposals/active").get("plan_proposal") or {})
+        if cur_prop.get("id"):
+            pre_props.add(str(cur_prop["id"]))
+    except common.SemanticError:
+        pass
+    pre_inter = {
+        str(x.get("id") or "")
+        for x in (client.api("GET", f"/api/v1/interactions?status=pending&project_id={pid}").get("interactions") or [])
+    }
 
     client.reset_scene()
-    prompt = "把 tote-large-smoke 放到 pallet-b-slot-r1-c1"
-    sampler = common.TrajectorySampler(client, hz=20.0)
+    use_prompt = prompt.strip() or DEFAULT_S3_PROMPT
+    sampler = common.TrajectorySampler(client, out_jsonl=trajectory_path, hz=20.0)
     sampler.start()
     t0 = time.monotonic()
     t0_ns = time.monotonic_ns()
+    is_starry = client.target == "starry"
+    poll_s = 2.0 if is_starry else 0.5
+    prop_timeout = 300.0 if is_starry else 180.0
+    wf_timeout = 1800.0 if is_starry else 600.0
+    sid = prop_id = wf_id = ""
+    ttfp_s = None
+    prompt_submitted = False
+    last_view: Dict[str, Any] = {}
+    observation_errors: Dict[str, Any] = {}
     try:
-        sid = client.create_conversation(title=f"Exp-A S3 {int(time.time())}")
-        client.send_plan_message(sid, prompt)
-        kind, payload = client.wait_ready_proposal_or_clarify(timeout=120.0)
+        sid = client.create_conversation(title=f"Exp-A S3 {model} {int(time.time())}")
+        print(f"  [S3 {model}] created conversation {sid}, sending prompt...", flush=True)
+        client.send_plan_message(sid, use_prompt)
+        prompt_submitted = True
+        kind, payload = client.wait_ready_proposal_or_clarify(
+            timeout=prop_timeout,
+            ignore_run_ids=sorted(pre_runs),
+            ignore_proposal_ids=sorted(pre_props),
+            ignore_interaction_ids=sorted(pre_inter),
+        )
         ttfp_s = time.monotonic() - t0
         if kind != "proposal":
             sampler.stop()
-            return {"status": "interaction_required", "ttfp_s": ttfp_s, "interaction": payload}
+            print(f"  [S3 {model}] interaction_required after {ttfp_s:.2f}s", flush=True)
+            return {
+                "status": "interaction_required",
+                "model": model,
+                "prompt": use_prompt,
+                "conversation_id": sid,
+                "ttfp_s": ttfp_s,
+                "interaction": payload,
+            }
         prop_id = str(payload["id"])
-        approved = client.api("POST", f"/api/v1/projects/{pid}/plan-proposals/{prop_id}/approve", {})
-        wf_id = str((approved.get("workflow") or approved.get("execution") or {}).get("id") or payload.get("workflow_id") or "")
-        deadline = time.monotonic() + 240.0
+        prop_rev = int(payload.get("revision") or 1)
+        print(f"  [S3 {model}] proposal {prop_id} ready in {ttfp_s:.2f}s (rev={prop_rev}), approving...", flush=True)
+        approved = client.api(
+            "POST",
+            f"/api/v1/projects/{pid}/plan-proposals/{prop_id}/approve",
+            {"revision": prop_rev},
+        )
+        wf_id = str(
+            ((approved.get("workflow_view") or {}).get("workflow") or {}).get("id")
+            or (approved.get("workflow") or approved.get("execution") or {}).get("id")
+            or payload.get("workflow_id")
+            or ""
+        )
+        deadline = time.monotonic() + wf_timeout
         wf_status = ""
         wf_obj: Dict[str, Any] = {}
+        last_log_sig = ""
+        paused_since: Dict[str, float] = {}
+        reconciliation_checks: Dict[str, Tuple[float, str]] = {}
+        reconciliation_events: List[Dict[str, Any]] = []
+        paused_tasks: List[Dict[str, Any]] = []
+        pending_interactions: List[Dict[str, Any]] = []
+        workflow_deadline_expired = False
         while time.monotonic() < deadline and wf_id:
-            view = client.api("GET", f"/api/v1/projects/{pid}/workflows/{wf_id}/view")
-            wf_obj = view.get("workflow") or view
+            view = _s3_observation(client, f"/api/v1/projects/{pid}/workflows/{wf_id}/view", deadline, observation_errors)
+            if view is None:
+                time.sleep(poll_s)
+                continue
+            wv = view.get("workflow_view") or view
+            last_view = wv
+            wf_obj = wv.get("workflow") or wv
             wf_status = str(wf_obj.get("status") or "").lower()
+            tasks = wv.get("tasks") or []
+            subtasks = wv.get("subtasks") or []
+            sig = (
+                f"{wf_status}|t="
+                + ",".join(f"{t.get('id')}:{t.get('status')}:{t.get('reason','')}" for t in tasks)
+                + "|st="
+                + ",".join(f"{s.get('id')}:{s.get('status')}" for s in subtasks)
+            )
+            if sig != last_log_sig:
+                print(f"  [S3 {model} +{time.monotonic() - t0:.1f}s] {sig}", flush=True)
+                last_log_sig = sig
             if wf_status in common.TERMINAL_WORKFLOW_STATUSES:
                 break
-            time.sleep(0.5)
+            prep_failed = [t for t in tasks if t.get("reason") == "task_preparation_failed"]
+            if prep_failed:
+                paused_tasks = prep_failed
+                break
+            interactions = _s3_observation(client, f"/api/v1/interactions?status=pending&project_id={pid}", deadline, observation_errors)
+            if interactions is None:
+                time.sleep(poll_s)
+                continue
+            inter = interactions.get("interactions") or []
+            new_inter = [x for x in inter if str(x.get("id") or "") not in pre_inter]
+            if new_inter:
+                pending_interactions = new_inter
+                print(f"  [S3 {model}] pending interaction during workflow: {len(new_inter)}", flush=True)
+                break
+            now_mono = time.monotonic()
+            paused_now = [t for t in tasks if str(t.get("status") or "").lower() == "paused"]
+            paused_ids = {str(t.get("id") or "") for t in paused_now}
+            for tid in list(paused_since):
+                if tid not in paused_ids:
+                    paused_since.pop(tid, None)
+            stuck = []
+            for t in paused_now:
+                tid = str(t.get("id") or "")
+                dt_paused = now_mono - paused_since.setdefault(tid, now_mono)
+                reason = str(t.get("reason") or "")
+                if reason == "execution_state_unknown" and dt_paused > 30:
+                    # A disconnected Pilot may still report the terminal state of the original
+                    # execution. Observe it until the existing workflow deadline, without replay.
+                    sub = next((v for v in subtasks if v.get("task_id")==tid and v.get("status")=="paused" and v.get("execution_ref")), {})
+                    eid = sub.get("execution_ref")
+                    if eid:
+                        last_check, state = reconciliation_checks.get(eid, (0.0, "unobserved"))
+                        if now_mono-last_check >= 10:
+                            try:
+                                execution = client.get_robot_execution(eid, after_sequence=2147483647)["execution"]
+                                observed = str(execution["status"])
+                            except common.SemanticError:
+                                observed = "unreachable"
+                            if observed != state:
+                                reconciliation_events.append({"since_submission_s":now_mono-t0,
+                                                              "execution_id":eid,"status":observed})
+                            state = observed
+                            reconciliation_checks[eid] = now_mono, state
+                        if state in {"unobserved","unreachable","interrupted","running","completed","starting","queued"}:
+                            continue
+                if (reason != "recovery_running" and dt_paused > 30.0) or dt_paused > 240.0:
+                    stuck.append(t)
+            if stuck:
+                paused_tasks = stuck
+                print(f"  [S3 {model}] detected stuck paused tasks: {[s.get('reason') for s in stuck]}", flush=True)
+                break
+            time.sleep(poll_s)
+        else:
+            workflow_deadline_expired = bool(wf_id and time.monotonic() >= deadline)
         e2e_wct_s = time.monotonic() - t0
         sampler.stop()
         phys = sampler.compute_metrics(t_submit_ns=t0_ns)
-        metering = None
-        trace_id = wf_obj.get("trace_id") or (approved.get("trace_id") if isinstance(approved, dict) else None)
-        if trace_id:
+
+        # Wait briefly for any in-flight summary agent run to settle and aggregate metering.
+        run_dl = time.monotonic() + (60.0 if is_starry else 30.0)
+        new_runs: List[Dict[str, Any]] = []
+        while time.monotonic() < run_dl:
+            runs_page = _s3_observation(client, f"/api/v1/projects/{pid}/runs?page_size=100", run_dl, observation_errors)
+            if runs_page is None:
+                time.sleep(poll_s)
+                continue
+            all_runs = runs_page.get("runs") or []
+            new_runs = [r for r in all_runs if str(r.get("id") or "") not in pre_runs]
+            if new_runs and all(
+                str(r.get("status") or "").lower() in ("completed", "failed", "stopped", "cancelled", "canceled", "interrupted")
+                for r in new_runs
+            ):
+                break
+            time.sleep(poll_s)
+
+        metering_agg = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "per_run": []}
+        for r in new_runs:
+            tid = str(r.get("trace_id") or "")
+            if not tid:
+                continue
             try:
-                metering = client.api("GET", f"/api/v1/metering/traces/{trace_id}")
+                m = client.api("GET", f"/api/v1/metering/traces/{tid}?page_size=100")
+                recs = m.get("records") or []
             except Exception:
-                metering = None
+                recs = []
+            pt = sum(int(rec.get("prompt_tokens") or 0) for rec in recs)
+            ct = sum(int(rec.get("completion_tokens") or 0) for rec in recs)
+            tt = sum(int(rec.get("total_tokens") or 0) for rec in recs)
+            metering_agg["calls"] += len(recs)
+            metering_agg["prompt_tokens"] += pt
+            metering_agg["completion_tokens"] += ct
+            metering_agg["total_tokens"] += tt
+            metering_agg["per_run"].append({
+                "run_id": r.get("id"),
+                "kind": r.get("kind"),
+                "endpoint": r.get("endpoint"),
+                "status": r.get("status"),
+                "calls": len(recs),
+                "prompt_tokens": pt,
+                "completion_tokens": ct,
+                "total_tokens": tt,
+            })
+
+        final_status = "workflow_timeout" if workflow_deadline_expired else (wf_status or "unknown")
+        if paused_tasks and final_status not in common.TERMINAL_WORKFLOW_STATUSES:
+            final_status = "paused_stuck"
+        elif pending_interactions and final_status not in common.TERMINAL_WORKFLOW_STATUSES:
+            final_status = "interaction_required"
+
         return {
-            "status": wf_status or "unknown",
+            "status": final_status,
+            "model": model,
+            "base_url": base_url,
+            "prompt": use_prompt,
+            "conversation_id": sid,
+            "proposal_id": prop_id,
             "ttfp_s": ttfp_s,
             "e2e_wct_s": e2e_wct_s,
             "ttfm_s": phys.get("ttfm_s"),
             "workflow_id": wf_id,
-            "metering": metering,
+            "tasks": _s3_tasks(last_view),
+            "observation_errors": observation_errors,
+            "prompt_submitted": prompt_submitted,
+            "paused_tasks": paused_tasks,
+            "reconciliation_events": reconciliation_events,
+            "workflow_deadline_s": wf_timeout,
+            "observed_workflow_status": wf_status,
+            "pending_interactions": pending_interactions,
+            "metering": metering_agg,
             "physical": phys,
         }
     except Exception as exc:
         sampler.stop()
-        return {"status": "error", "elapsed_s": time.monotonic() - t0, "error": str(exc)}
+        return {
+            "status": "error",
+            "model": model,
+            "prompt": use_prompt,
+            "elapsed_s": time.monotonic() - t0,
+            "conversation_id": sid,
+            "prompt_submitted": prompt_submitted,
+            "proposal_id": prop_id,
+            "workflow_id": wf_id,
+            "ttfp_s": ttfp_s,
+            "tasks": _s3_tasks(last_view),
+            "observation_errors": observation_errors,
+            "error": str(exc),
+        }
 
 
 def main() -> int:
@@ -250,6 +511,12 @@ def main() -> int:
     parser.add_argument("--cpu-workers", type=int, default=4)
     parser.add_argument("--mem-burst-mb", type=int, default=256)
     parser.add_argument("--studio-pollers", type=int, default=2)
+    parser.add_argument("--llm-model", default="deepseek-flash")
+    parser.add_argument("--llm-base-url", default="https://api.deepseek.com/v1")
+    parser.add_argument("--llm-service", default="deepseek")
+    parser.add_argument("--llm-api-key-env", default="DEEPSEEK_API_KEY")
+    parser.add_argument("--s3-prompt", default="")
+    parser.add_argument("--save-s3-trajectory", action="store_true", help="Save the live 20 Hz snapshot stream in the new trial directory")
     args = parser.parse_args()
 
     out_dir = common.make_out_dir(args, "exp_a")
@@ -287,8 +554,20 @@ def main() -> int:
                     interf.stop()
 
     if args.mode in ("live-ai", "both"):
-        print("[Exp-A] Running S3 Live-AI End-to-End prompt test...", flush=True)
-        s3_result = measure_s3_live_ai(client)
+        api_key = os.environ.get(args.llm_api_key_env, "").strip()
+        print(f"[Exp-A] Running S3 Live-AI End-to-End prompt test (model={args.llm_model})...", flush=True)
+        trajectory_path = out_dir / "s3-trajectory.jsonl" if args.save_s3_trajectory else None
+        if trajectory_path is not None:
+            trajectory_path.touch(exist_ok=False)
+        s3_result = measure_s3_live_ai(
+            client,
+            model=args.llm_model,
+            base_url=args.llm_base_url,
+            service=args.llm_service,
+            api_key=api_key,
+            prompt=args.s3_prompt,
+            trajectory_path=trajectory_path,
+        )
 
     comparisons: Dict[str, Any] = {}
     if "idle" in s1_results and "s4" in s1_results:

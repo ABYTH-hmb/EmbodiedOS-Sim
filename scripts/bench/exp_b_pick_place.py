@@ -67,6 +67,7 @@ def run_pick_place_round(
 
         req_key = f"{run_prefix}-{load_tag}-r{round_idx}-{step['id']}-{int(time.time()*1000)}"
         st_t0 = time.monotonic()
+        stage_submit_ns = time.monotonic_ns()
         exec_id = ""
         status = "http_error"
         err = ""
@@ -104,6 +105,7 @@ def run_pick_place_round(
                     client.stop_robot_execution(exec_id)
                 except Exception:
                     pass
+        stage_terminal_observed_ns = time.monotonic_ns()
         st_elapsed = time.monotonic() - st_t0
         snap_after = client.get_mujoco_snapshot()
         rob_after = next((r for r in (snap_after.get("robots") or []) if r.get("robot_id") == client.robot_id), {})
@@ -132,6 +134,8 @@ def run_pick_place_round(
             "status": status,
             "ok": step_ok,
             "elapsed_s": st_elapsed,
+            "submit_monotonic_ns": stage_submit_ns,
+            "terminal_observed_monotonic_ns": stage_terminal_observed_ns,
             "base_pos_after": bpos,
             "in_hold_after": bool(rob_after.get("in_hold")),
             "error": err,

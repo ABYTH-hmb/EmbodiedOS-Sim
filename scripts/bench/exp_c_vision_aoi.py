@@ -114,6 +114,8 @@ def measure_vision_pipeline(
                 "locate_s": float(loc["elapsed_s"]),
                 "p2a_s": total,
                 "aoi_s": cur_aoi,
+                "aoi_clock_source": ("capture_timestamp" if cap_ts is not None else
+                                     "snapshot_plus_capture_elapsed" if obs_ts is not None else "elapsed_pipeline"),
                 "stale_over_threshold": cur_aoi > aoi_threshold_s,
                 "capture_result_keys": sorted(cap_res.keys()) if isinstance(cap_res, dict) else [],
                 "locate_result_keys": sorted(loc_res.keys()) if isinstance(loc_res, dict) else [],

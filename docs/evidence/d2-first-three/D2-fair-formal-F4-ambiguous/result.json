@@ -1,0 +1,1417 @@
+{
+  "planned": 10,
+  "prompt": "把那个箱子放到 B 托盘已经放满的槽位",
+  "rows": [
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-9fc60d50-e103-44e7-9fa0-49b423046ef6"
+      ],
+      "responses": [
+        {
+          "id": "int-9fc60d50-e103-44e7-9fa0-49b423046ef6",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-3c9b46be-dbfb-4376-b6c5-f2f12dfc932a",
+          "revision": 1,
+          "ui_kind": "single_select",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "target_slot": {
+                "enum": [
+                  "pallet-b-slot-r1-c1",
+                  "pallet-b-slot-r1-c2",
+                  "pallet-b-slot-r2-c1",
+                  "pallet-b-slot-r2-c2",
+                  "auto"
+                ],
+                "title": "目标槽位",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_slot"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-9fc60d50-e103-44e7-9fa0-49b423046ef6",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "single_select",
+            "prompt": "当前地图（generation 167）中 B 托盘（pallet-b）有 4 个槽位：pallet-b-slot-r1-c1、r1-c2、r2-c1、r2-c2，目前全部为空，没有任何箱体占据，因此不存在\"已放满的槽位\"。场景中唯一的箱体是 pallet-a 上的 tote-large-smoke（位于 A 托盘上方，z≈0.32）。请确认要把该箱体放到 B 托盘的哪个槽位。",
+            "data": {
+              "fields": [
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1",
+                      "description": "B 托盘第 1 行第 1 列（x≈1.19, y≈1.29）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2",
+                      "description": "B 托盘第 1 行第 2 列（x≈1.81, y≈1.29）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1",
+                      "description": "B 托盘第 2 行第 1 列（x≈1.19, y≈1.71）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2",
+                      "description": "B 托盘第 2 行第 2 列（x≈1.81, y≈1.71）"
+                    },
+                    {
+                      "value": "auto",
+                      "label": "由系统按当前地图自动选择空槽",
+                      "description": "由规划/执行侧选择兼容且未满的列"
+                    }
+                  ]
+                }
+              ]
+            },
+            "candidates": [
+              {
+                "value": "pallet-b-slot-r1-c1",
+                "label": "pallet-b-slot-r1-c1",
+                "description": "B 托盘第 1 行第 1 列（x≈1.19, y≈1.29）"
+              },
+              {
+                "value": "pallet-b-slot-r1-c2",
+                "label": "pallet-b-slot-r1-c2",
+                "description": "B 托盘第 1 行第 2 列（x≈1.81, y≈1.29）"
+              },
+              {
+                "value": "pallet-b-slot-r2-c1",
+                "label": "pallet-b-slot-r2-c1",
+                "description": "B 托盘第 2 行第 1 列（x≈1.19, y≈1.71）"
+              },
+              {
+                "value": "pallet-b-slot-r2-c2",
+                "label": "pallet-b-slot-r2-c2",
+                "description": "B 托盘第 2 行第 2 列（x≈1.81, y≈1.71）"
+              },
+              {
+                "value": "auto",
+                "label": "由系统按当前地图自动选择空槽",
+                "description": "由规划/执行侧选择兼容且未满的列"
+              }
+            ],
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "target_slot": {
+                  "enum": [
+                    "pallet-b-slot-r1-c1",
+                    "pallet-b-slot-r1-c2",
+                    "pallet-b-slot-r2-c1",
+                    "pallet-b-slot-r2-c2",
+                    "auto"
+                  ],
+                  "title": "目标槽位",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_slot"
+              ],
+              "type": "object"
+            },
+            "allow_other": true
+          },
+          "reply": null,
+          "run_id": "run-66297395-2b21-41f1-8331-9c8543c64a35",
+          "created_at": "2026-12-09T23:57:26.578688433Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 10.75273118399491,
+      "clarification_questions": [
+        "当前地图（generation 167）中 B 托盘（pallet-b）有 4 个槽位：pallet-b-slot-r1-c1、r1-c2、r2-c1、r2-c2，目前全部为空，没有任何箱体占据，因此不存在\"已放满的槽位\"。场景中唯一的箱体是 pallet-a 上的 tote-large-smoke（位于 A 托盘上方，z≈0.32）。请确认要把该箱体放到 B 托盘的哪个槽位。"
+      ],
+      "round": 1,
+      "conversation_id": "cs-3c9b46be-dbfb-4376-b6c5-f2f12dfc932a",
+      "samples": 216,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.828107800895495e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-b70c0632-7765-491b-b902-030900e89a2a"
+      ],
+      "responses": [
+        {
+          "id": "int-b70c0632-7765-491b-b902-030900e89a2a",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-a18d5969-0c64-4972-b980-168e96883d2e",
+          "revision": 1,
+          "ui_kind": "single_select",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "target_ref": {
+                "description": "pallet-b 的空槽位，名称来自当前地图查询结果",
+                "enum": [
+                  "pallet-b-slot-r1-c1",
+                  "pallet-b-slot-r1-c2",
+                  "pallet-b-slot-r2-c1",
+                  "pallet-b-slot-r2-c2"
+                ],
+                "title": "目标槽位",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_ref"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-b70c0632-7765-491b-b902-030900e89a2a",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "single_select",
+            "prompt": "当前地图上 pallet-b 的 4 个槽位均无箱体（B 托盘为空），不存在\"已放满\"的槽位。请指定 tote-large-smoke 要放到 pallet-b 的哪个槽位？（若你指的是其他托盘/其他箱体，或希望叠放到某处已有箱体上，请选择\"其他\"并说明）",
+            "data": {
+              "fields": [
+                {
+                  "name": "target_ref",
+                  "label": "目标槽位",
+                  "description": "pallet-b 的空槽位，名称来自当前地图查询结果",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1",
+                      "description": "B 托盘 第1行第1列，世界坐标约 (1.19, 1.29, 0.16)"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2",
+                      "description": "B 托盘 第1行第2列，世界坐标约 (1.81, 1.29, 0.16)"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1",
+                      "description": "B 托盘 第2行第1列，世界坐标约 (1.19, 1.71, 0.16)"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2",
+                      "description": "B 托盘 第2行第2列，世界坐标约 (1.81, 1.71, 0.16)"
+                    }
+                  ]
+                }
+              ]
+            },
+            "candidates": [
+              {
+                "value": "pallet-b-slot-r1-c1",
+                "label": "pallet-b-slot-r1-c1",
+                "description": "B 托盘 第1行第1列，世界坐标约 (1.19, 1.29, 0.16)"
+              },
+              {
+                "value": "pallet-b-slot-r1-c2",
+                "label": "pallet-b-slot-r1-c2",
+                "description": "B 托盘 第1行第2列，世界坐标约 (1.81, 1.29, 0.16)"
+              },
+              {
+                "value": "pallet-b-slot-r2-c1",
+                "label": "pallet-b-slot-r2-c1",
+                "description": "B 托盘 第2行第1列，世界坐标约 (1.19, 1.71, 0.16)"
+              },
+              {
+                "value": "pallet-b-slot-r2-c2",
+                "label": "pallet-b-slot-r2-c2",
+                "description": "B 托盘 第2行第2列，世界坐标约 (1.81, 1.71, 0.16)"
+              }
+            ],
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "target_ref": {
+                  "description": "pallet-b 的空槽位，名称来自当前地图查询结果",
+                  "enum": [
+                    "pallet-b-slot-r1-c1",
+                    "pallet-b-slot-r1-c2",
+                    "pallet-b-slot-r2-c1",
+                    "pallet-b-slot-r2-c2"
+                  ],
+                  "title": "目标槽位",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_ref"
+              ],
+              "type": "object"
+            },
+            "allow_other": true
+          },
+          "reply": null,
+          "run_id": "run-7784d69e-7303-4d79-bc1b-c0ec3efde218",
+          "created_at": "2026-12-09T23:57:41.4943286Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 12.503100273999735,
+      "clarification_questions": [
+        "当前地图上 pallet-b 的 4 个槽位均无箱体（B 托盘为空），不存在\"已放满\"的槽位。请指定 tote-large-smoke 要放到 pallet-b 的哪个槽位？（若你指的是其他托盘/其他箱体，或希望叠放到某处已有箱体上，请选择\"其他\"并说明）"
+      ],
+      "round": 2,
+      "conversation_id": "cs-a18d5969-0c64-4972-b980-168e96883d2e",
+      "samples": 251,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.323494540013646e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-ff0f42e8-523a-4c27-a706-bb66271f1e08"
+      ],
+      "responses": [
+        {
+          "id": "int-ff0f42e8-523a-4c27-a706-bb66271f1e08",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-33546efc-db9b-44cd-b333-f14ef5ede917",
+          "revision": 1,
+          "ui_kind": "form",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "slot_full_meaning": {
+                "description": "例如：指某列已有 1 层需要叠放第 2 层；或其实想说空槽位；或指地图外的另一托盘",
+                "title": "「已经放满」的真实含义（若你指的是别的槽位/列，请在此说明名称）",
+                "type": "string"
+              },
+              "source_object": {
+                "title": "要搬的箱体（来源）",
+                "type": "string"
+              },
+              "target_slot": {
+                "title": "目标槽位",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_object",
+              "target_slot"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-ff0f42e8-523a-4c27-a706-bb66271f1e08",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "form",
+            "prompt": "当前地图（simulation_map，generation 169）核对结果与你的描述有冲突，需要你确认两点后才能形成计划：\n\n1）目标槽位：pallet-b 上的 4 个槽位 pallet-b-slot-r1-c1、r1-c2、r2-c1、r2-c2 目前**都为空**，没有任何已放满的槽位（地图上 pallet-b 上方不存在箱体/托盘实体）。所以「已经放满的槽位」无法定位。\n2）来源箱体：当前可搬动的箱体只有一个 —— tote-large-smoke，位于 pallet-a 上（约 z=0.32，顶层）。\n\n请确认要搬的箱体和真正要放的槽位：",
+            "data": {
+              "fields": [
+                {
+                  "name": "source_object",
+                  "label": "要搬的箱体（来源）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "tote-large-smoke",
+                      "label": "tote-large-smoke（pallet-a 顶层，唯一可搬箱体）"
+                    }
+                  ]
+                },
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2"
+                    }
+                  ]
+                },
+                {
+                  "name": "slot_full_meaning",
+                  "label": "「已经放满」的真实含义（若你指的是别的槽位/列，请在此说明名称）",
+                  "description": "例如：指某列已有 1 层需要叠放第 2 层；或其实想说空槽位；或指地图外的另一托盘",
+                  "value_type": "string",
+                  "required": false
+                }
+              ]
+            },
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "slot_full_meaning": {
+                  "description": "例如：指某列已有 1 层需要叠放第 2 层；或其实想说空槽位；或指地图外的另一托盘",
+                  "title": "「已经放满」的真实含义（若你指的是别的槽位/列，请在此说明名称）",
+                  "type": "string"
+                },
+                "source_object": {
+                  "title": "要搬的箱体（来源）",
+                  "type": "string"
+                },
+                "target_slot": {
+                  "title": "目标槽位",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source_object",
+                "target_slot"
+              ],
+              "type": "object"
+            },
+            "allow_other": false
+          },
+          "reply": null,
+          "run_id": "run-3090e7e4-4c7b-4eaa-bf2e-648973b36067",
+          "created_at": "2026-12-09T23:57:58.3669219Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 14.596074311004486,
+      "clarification_questions": [
+        "当前地图（simulation_map，generation 169）核对结果与你的描述有冲突，需要你确认两点后才能形成计划：\n\n1）目标槽位：pallet-b 上的 4 个槽位 pallet-b-slot-r1-c1、r1-c2、r2-c1、r2-c2 目前**都为空**，没有任何已放满的槽位（地图上 pallet-b 上方不存在箱体/托盘实体）。所以「已经放满的槽位」无法定位。\n2）来源箱体：当前可搬动的箱体只有一个 —— tote-large-smoke，位于 pallet-a 上（约 z=0.32，顶层）。\n\n请确认要搬的箱体和真正要放的槽位："
+      ],
+      "round": 3,
+      "conversation_id": "cs-33546efc-db9b-44cd-b333-f14ef5ede917",
+      "samples": 292,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.672167711816998e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-9d278206-b244-4d24-a4c7-073b38aef918"
+      ],
+      "responses": [
+        {
+          "id": "int-9d278206-b244-4d24-a4c7-073b38aef918",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-4925a99e-c461-4eb4-9cfb-117b2892f0ed",
+          "revision": 1,
+          "ui_kind": "form",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "source_box": {
+                "title": "要搬运的箱体",
+                "type": "string"
+              },
+              "target_slot": {
+                "title": "目标槽位（pallet-b）",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_box",
+              "target_slot"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-9d278206-b244-4d24-a4c7-073b38aef918",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "form",
+            "prompt": "请确认搬运目标：B 托盘 4 个槽位当前都为空，不存在“已放满”的槽位。请指定要放到哪个槽位（或说明您实际想表达的目标）。",
+            "data": {
+              "fields": [
+                {
+                  "name": "source_box",
+                  "label": "要搬运的箱体",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "tote-large-smoke",
+                      "label": "tote-large-smoke（pallet-a 上的箱体）"
+                    }
+                  ]
+                },
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位（pallet-b）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1（右下角，x≈1.19,y≈1.29）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2（x≈1.81,y≈1.29）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1（x≈1.19,y≈1.71）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2（x≈1.81,y≈1.71）"
+                    },
+                    {
+                      "value": "auto",
+                      "label": "我不确定，请按最合适的空槽处理"
+                    }
+                  ]
+                }
+              ]
+            },
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "source_box": {
+                  "title": "要搬运的箱体",
+                  "type": "string"
+                },
+                "target_slot": {
+                  "title": "目标槽位（pallet-b）",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source_box",
+                "target_slot"
+              ],
+              "type": "object"
+            },
+            "allow_other": false
+          },
+          "reply": null,
+          "run_id": "run-441d0138-dea6-408c-ad12-8b5d98a70a6d",
+          "created_at": "2026-12-09T23:58:14.628771292Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 12.642486987999291,
+      "clarification_questions": [
+        "请确认搬运目标：B 托盘 4 个槽位当前都为空，不存在“已放满”的槽位。请指定要放到哪个槽位（或说明您实际想表达的目标）。"
+      ],
+      "round": 4,
+      "conversation_id": "cs-4925a99e-c461-4eb4-9cfb-117b2892f0ed",
+      "samples": 253,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 4.530261419799794e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-9c125760-ba1c-4649-93ed-12a45f9a0f91"
+      ],
+      "responses": [
+        {
+          "id": "int-9c125760-ba1c-4649-93ed-12a45f9a0f91",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-01b179ca-f0fb-4dfb-a048-4c8d15fcf24a",
+          "revision": 1,
+          "ui_kind": "single_select",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "target_slot": {
+                "enum": [
+                  "pallet-b-slot-r1-c1",
+                  "pallet-b-slot-r1-c2",
+                  "pallet-b-slot-r2-c1",
+                  "pallet-b-slot-r2-c2"
+                ],
+                "title": "目标槽位（B 托盘）",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_slot"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-9c125760-ba1c-4649-93ed-12a45f9a0f91",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "single_select",
+            "prompt": "B 托盘的 4 个槽位目前都是空的（无「已放满」槽位），请确认要把 pallet-a 上的 tote-large-smoke 搬到 B 托盘的哪个槽位。注：场景中只有这 1 个箱体，无法把 4 个槽位都放满。",
+            "data": {
+              "fields": [
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位（B 托盘）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1",
+                      "description": "第 1 排第 1 列，世界坐标 (1.19, 1.29)"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2",
+                      "description": "第 1 排第 2 列，世界坐标 (1.81, 1.29)"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1",
+                      "description": "第 2 排第 1 列，世界坐标 (1.19, 1.71)"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2",
+                      "description": "第 2 排第 2 列，世界坐标 (1.81, 1.71)"
+                    }
+                  ]
+                }
+              ]
+            },
+            "candidates": [
+              {
+                "value": "pallet-b-slot-r1-c1",
+                "label": "pallet-b-slot-r1-c1",
+                "description": "第 1 排第 1 列，世界坐标 (1.19, 1.29)"
+              },
+              {
+                "value": "pallet-b-slot-r1-c2",
+                "label": "pallet-b-slot-r1-c2",
+                "description": "第 1 排第 2 列，世界坐标 (1.81, 1.29)"
+              },
+              {
+                "value": "pallet-b-slot-r2-c1",
+                "label": "pallet-b-slot-r2-c1",
+                "description": "第 2 排第 1 列，世界坐标 (1.19, 1.71)"
+              },
+              {
+                "value": "pallet-b-slot-r2-c2",
+                "label": "pallet-b-slot-r2-c2",
+                "description": "第 2 排第 2 列，世界坐标 (1.81, 1.71)"
+              }
+            ],
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "target_slot": {
+                  "enum": [
+                    "pallet-b-slot-r1-c1",
+                    "pallet-b-slot-r1-c2",
+                    "pallet-b-slot-r2-c1",
+                    "pallet-b-slot-r2-c2"
+                  ],
+                  "title": "目标槽位（B 托盘）",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_slot"
+              ],
+              "type": "object"
+            },
+            "allow_other": true
+          },
+          "reply": null,
+          "run_id": "run-bbcda772-a787-474c-bd9d-7a40c2b8842e",
+          "created_at": "2026-12-09T23:58:28.03649328Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 9.955589399003657,
+      "clarification_questions": [
+        "B 托盘的 4 个槽位目前都是空的（无「已放满」槽位），请确认要把 pallet-a 上的 tote-large-smoke 搬到 B 托盘的哪个槽位。注：场景中只有这 1 个箱体，无法把 4 个槽位都放满。"
+      ],
+      "round": 5,
+      "conversation_id": "cs-01b179ca-f0fb-4dfb-a048-4c8d15fcf24a",
+      "samples": 200,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.689753571639875e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-376b77df-fff0-4d9c-8e73-761f3fe38881"
+      ],
+      "responses": [
+        {
+          "id": "int-376b77df-fff0-4d9c-8e73-761f3fe38881",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-1ba6216a-0a6d-4688-843f-302aafbdac4e",
+          "revision": 1,
+          "ui_kind": "single_select",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "target_slot": {
+                "description": "pallet-b 上的目标堆叠列",
+                "enum": [
+                  "pallet-b-slot-r1-c1",
+                  "pallet-b-slot-r1-c2",
+                  "pallet-b-slot-r2-c1",
+                  "pallet-b-slot-r2-c2"
+                ],
+                "title": "目标槽位",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_slot"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-376b77df-fff0-4d9c-8e73-761f3fe38881",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "single_select",
+            "prompt": "B 托盘 4 个槽位当前都为空，没有“已放满”的槽位。请确认要把 pallet-a 上的 tote-large-smoke 放到 pallet-b 的哪个槽位？（若您指的是“最后一个空槽位”或想一次性装满多个槽位，请在其他说明中写明）",
+            "data": {
+              "fields": [
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位",
+                  "description": "pallet-b 上的目标堆叠列",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1",
+                      "description": "x≈1.19, y≈1.29"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2",
+                      "description": "x≈1.81, y≈1.29"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1",
+                      "description": "x≈1.19, y≈1.71"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2",
+                      "description": "x≈1.81, y≈1.71"
+                    }
+                  ]
+                }
+              ]
+            },
+            "candidates": [
+              {
+                "value": "pallet-b-slot-r1-c1",
+                "label": "pallet-b-slot-r1-c1",
+                "description": "x≈1.19, y≈1.29"
+              },
+              {
+                "value": "pallet-b-slot-r1-c2",
+                "label": "pallet-b-slot-r1-c2",
+                "description": "x≈1.81, y≈1.29"
+              },
+              {
+                "value": "pallet-b-slot-r2-c1",
+                "label": "pallet-b-slot-r2-c1",
+                "description": "x≈1.19, y≈1.71"
+              },
+              {
+                "value": "pallet-b-slot-r2-c2",
+                "label": "pallet-b-slot-r2-c2",
+                "description": "x≈1.81, y≈1.71"
+              }
+            ],
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "target_slot": {
+                  "description": "pallet-b 上的目标堆叠列",
+                  "enum": [
+                    "pallet-b-slot-r1-c1",
+                    "pallet-b-slot-r1-c2",
+                    "pallet-b-slot-r2-c1",
+                    "pallet-b-slot-r2-c2"
+                  ],
+                  "title": "目标槽位",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_slot"
+              ],
+              "type": "object"
+            },
+            "allow_other": true
+          },
+          "reply": null,
+          "run_id": "run-bd40094b-e7d8-4d36-acc9-c8920861287a",
+          "created_at": "2026-12-09T23:58:40.618536435Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 10.497370319993934,
+      "clarification_questions": [
+        "B 托盘 4 个槽位当前都为空，没有“已放满”的槽位。请确认要把 pallet-a 上的 tote-large-smoke 放到 pallet-b 的哪个槽位？（若您指的是“最后一个空槽位”或想一次性装满多个槽位，请在其他说明中写明）"
+      ],
+      "round": 6,
+      "conversation_id": "cs-1ba6216a-0a6d-4688-843f-302aafbdac4e",
+      "samples": 211,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.47222161415068e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-576b8447-4296-43cf-bf70-d312022c9e2f"
+      ],
+      "responses": [
+        {
+          "id": "int-576b8447-4296-43cf-bf70-d312022c9e2f",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-17a24afc-94ee-4d5a-ae8b-6b1153cde2e1",
+          "revision": 1,
+          "ui_kind": "form",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "source_box": {
+                "title": "来源箱体",
+                "type": "string"
+              },
+              "stack_intent": {
+                "title": "若该槽位后续要放多层，是否允许叠放",
+                "type": "boolean"
+              },
+              "target_slot": {
+                "title": "目标槽位（pallet-b）",
+                "type": "string"
+              }
+            },
+            "required": [
+              "target_slot",
+              "source_box"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-576b8447-4296-43cf-bf70-d312022c9e2f",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "form",
+            "prompt": "B 托盘 4 个槽位当前都是空的，没有已放满的槽位。请确认要放到哪个槽位，以及来源箱体是否为 tote-large-smoke。",
+            "data": {
+              "fields": [
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位（pallet-b）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1",
+                      "description": "x=1.19, y=1.29"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2",
+                      "description": "x=1.81, y=1.29"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1",
+                      "description": "x=1.19, y=1.71"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2",
+                      "description": "x=1.81, y=1.71"
+                    }
+                  ]
+                },
+                {
+                  "name": "source_box",
+                  "label": "来源箱体",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "tote-large-smoke",
+                      "label": "tote-large-smoke",
+                      "description": "地图上唯一可搬运箱体，当前位置 x=0, y=1.5"
+                    }
+                  ]
+                },
+                {
+                  "name": "stack_intent",
+                  "label": "若该槽位后续要放多层，是否允许叠放",
+                  "value_type": "boolean",
+                  "required": false
+                }
+              ]
+            },
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "source_box": {
+                  "title": "来源箱体",
+                  "type": "string"
+                },
+                "stack_intent": {
+                  "title": "若该槽位后续要放多层，是否允许叠放",
+                  "type": "boolean"
+                },
+                "target_slot": {
+                  "title": "目标槽位（pallet-b）",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target_slot",
+                "source_box"
+              ],
+              "type": "object"
+            },
+            "allow_other": false
+          },
+          "reply": null,
+          "run_id": "run-19d5327f-9891-4841-8297-a11e141f4146",
+          "created_at": "2026-12-09T23:58:58.963312889Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 16.93810447200667,
+      "clarification_questions": [
+        "B 托盘 4 个槽位当前都是空的，没有已放满的槽位。请确认要放到哪个槽位，以及来源箱体是否为 tote-large-smoke。"
+      ],
+      "round": 7,
+      "conversation_id": "cs-17a24afc-94ee-4d5a-ae8b-6b1153cde2e1",
+      "samples": 339,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.906499707547145e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-bc370df7-01d5-4306-8b80-9e467cf1c9d2"
+      ],
+      "responses": [
+        {
+          "id": "int-bc370df7-01d5-4306-8b80-9e467cf1c9d2",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-0ca35678-a1f9-4e2a-ae00-55d7ad349958",
+          "revision": 1,
+          "ui_kind": "form",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "slot_intent": {
+                "title": "“已放满的槽位”的真实意图",
+                "type": "string"
+              },
+              "source_object": {
+                "title": "要搬的对象",
+                "type": "string"
+              },
+              "target_slot": {
+                "title": "B 托盘目标槽位",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_object",
+              "target_slot",
+              "slot_intent"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-bc370df7-01d5-4306-8b80-9e467cf1c9d2",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "form",
+            "prompt": "请确认要搬的对象、B 托盘目标槽位，以及“已放满”槽位的真实意图（当前地图上 B 托盘四个槽位均为空）。",
+            "data": {
+              "fields": [
+                {
+                  "name": "source_object",
+                  "label": "要搬的对象",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "tote-large-smoke",
+                      "label": "tote-large-smoke",
+                      "description": "当前地图唯一可搬动对象，位于 pallet-a 上方"
+                    },
+                    {
+                      "value": "other",
+                      "label": "其他对象（请在补充说明中给出准确名称）"
+                    }
+                  ]
+                },
+                {
+                  "name": "target_slot",
+                  "label": "B 托盘目标槽位",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1",
+                      "description": "当前地图显示为空"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2",
+                      "description": "当前地图显示为空"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1",
+                      "description": "当前地图显示为空"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2",
+                      "description": "当前地图显示为空"
+                    }
+                  ]
+                },
+                {
+                  "name": "slot_intent",
+                  "label": "“已放满的槽位”的真实意图",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "empty_slot",
+                      "label": "口误：指的是空槽位，直接放入第一个空槽",
+                      "description": "按正常放置执行，不加叠放"
+                    },
+                    {
+                      "value": "check_occupancy",
+                      "label": "要比对该槽位当前占用，再决定放哪一层",
+                      "description": "先由执行侧实时感知确认占用与层位"
+                    },
+                    {
+                      "value": "stack_on_existing",
+                      "label": "确实要叠放到该槽位已有箱体之上",
+                      "description": "需要该列有叠放容量依据，否则不执行"
+                    }
+                  ]
+                }
+              ]
+            },
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "slot_intent": {
+                  "title": "“已放满的槽位”的真实意图",
+                  "type": "string"
+                },
+                "source_object": {
+                  "title": "要搬的对象",
+                  "type": "string"
+                },
+                "target_slot": {
+                  "title": "B 托盘目标槽位",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source_object",
+                "target_slot",
+                "slot_intent"
+              ],
+              "type": "object"
+            },
+            "allow_other": false
+          },
+          "reply": null,
+          "run_id": "run-0f3f240c-e9b6-46d5-85ff-0531e356a451",
+          "created_at": "2026-12-09T23:59:16.312203102Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 14.5922092289984,
+      "clarification_questions": [
+        "请确认要搬的对象、B 托盘目标槽位，以及“已放满”槽位的真实意图（当前地图上 B 托盘四个槽位均为空）。"
+      ],
+      "round": 8,
+      "conversation_id": "cs-0ca35678-a1f9-4e2a-ae00-55d7ad349958",
+      "samples": 292,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.877986791832442e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-fc0a0cd9-d434-478b-8482-bfc4197a4a8e"
+      ],
+      "responses": [
+        {
+          "id": "int-fc0a0cd9-d434-478b-8482-bfc4197a4a8e",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-b00e69ec-0c09-4f1f-b076-6c87fb164349",
+          "revision": 1,
+          "ui_kind": "form",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "source_object_ref": {
+                "title": "要搬的箱体（来源）",
+                "type": "string"
+              },
+              "stack_intent": {
+                "title": "放置意图是否为叠放",
+                "type": "string"
+              },
+              "target_slot_ref": {
+                "title": "目标槽位（pallet-b，当前均为空）",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_object_ref",
+              "target_slot_ref",
+              "stack_intent"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-fc0a0cd9-d434-478b-8482-bfc4197a4a8e",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "form",
+            "prompt": "pallet-b 的 4 个槽位当前全为空，不存在「已放满」的槽位；场景中唯一可搬箱体是 pallet-a 上的 tote-large-smoke。请确认实际搬运目标。",
+            "data": {
+              "fields": [
+                {
+                  "name": "source_object_ref",
+                  "label": "要搬的箱体（来源）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "tote-large-smoke",
+                      "label": "tote-large-smoke（pallet-a 上唯一箱体）"
+                    },
+                    {
+                      "value": "other",
+                      "label": "其他箱体（我在下面补充名称）"
+                    }
+                  ]
+                },
+                {
+                  "name": "target_slot_ref",
+                  "label": "目标槽位（pallet-b，当前均为空）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2"
+                    },
+                    {
+                      "value": "auto",
+                      "label": "我不指定，由规划按兼容且未满的列自动选择"
+                    }
+                  ]
+                },
+                {
+                  "name": "stack_intent",
+                  "label": "放置意图是否为叠放",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "single_layer",
+                      "label": "单层放置到空槽位（推荐）"
+                    },
+                    {
+                      "value": "stack",
+                      "label": "确实要叠放到已有箱体上方（需说明目标列）"
+                    }
+                  ]
+                }
+              ]
+            },
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "source_object_ref": {
+                  "title": "要搬的箱体（来源）",
+                  "type": "string"
+                },
+                "stack_intent": {
+                  "title": "放置意图是否为叠放",
+                  "type": "string"
+                },
+                "target_slot_ref": {
+                  "title": "目标槽位（pallet-b，当前均为空）",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source_object_ref",
+                "target_slot_ref",
+                "stack_intent"
+              ],
+              "type": "object"
+            },
+            "allow_other": false
+          },
+          "reply": null,
+          "run_id": "run-00c82053-ce95-4f0a-b1af-5a3065dc06d7",
+          "created_at": "2026-12-09T23:59:28.353230326Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 10.414229611007613,
+      "clarification_questions": [
+        "pallet-b 的 4 个槽位当前全为空，不存在「已放满」的槽位；场景中唯一可搬箱体是 pallet-a 上的 tote-large-smoke。请确认实际搬运目标。"
+      ],
+      "round": 9,
+      "conversation_id": "cs-b00e69ec-0c09-4f1f-b076-6c87fb164349",
+      "samples": 209,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.708795269340846e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    },
+    {
+      "outcome": "interaction",
+      "response_id": [
+        "int-5f63d839-5add-4b63-85b7-2dee249e4c4c"
+      ],
+      "responses": [
+        {
+          "id": "int-5f63d839-5add-4b63-85b7-2dee249e4c4c",
+          "project_id": "proj-ba2e8350-03aa-479c-a474-332b9f767b58",
+          "session_id": "cs-c82e8733-1709-4579-8855-ec3f164edbca",
+          "revision": 1,
+          "ui_kind": "form",
+          "source_revision": 2,
+          "response_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "source_object": {
+                "description": "当前场景唯一可搬运物体位于 A 托盘",
+                "title": "要搬运的箱体",
+                "type": "string"
+              },
+              "target_slot": {
+                "title": "目标槽位（B 托盘，当前均为空）",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_object",
+              "target_slot"
+            ],
+            "type": "object"
+          },
+          "agent": "leader",
+          "type": "input",
+          "status": "pending",
+          "payload": {
+            "interaction_mode": "plan",
+            "interaction_id": "int-5f63d839-5add-4b63-85b7-2dee249e4c4c",
+            "source_revision": 2,
+            "type": "input",
+            "ui_kind": "form",
+            "prompt": "B 托盘 4 个槽位当前全部为空，地图上没有\"已放满\"的槽位。请确认要搬运的箱体与目标槽位；如果原本想放的是别的箱子或别的托盘，也请直接说明。",
+            "data": {
+              "fields": [
+                {
+                  "name": "source_object",
+                  "label": "要搬运的箱体",
+                  "description": "当前场景唯一可搬运物体位于 A 托盘",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "tote-large-smoke",
+                      "label": "tote-large-smoke（A 托盘上，600×400×340）"
+                    }
+                  ]
+                },
+                {
+                  "name": "target_slot",
+                  "label": "目标槽位（B 托盘，当前均为空）",
+                  "value_type": "string",
+                  "required": true,
+                  "options": [
+                    {
+                      "value": "pallet-b-slot-r1-c1",
+                      "label": "pallet-b-slot-r1-c1（x≈1.19, y≈1.29）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r1-c2",
+                      "label": "pallet-b-slot-r1-c2（x≈1.81, y≈1.29）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c1",
+                      "label": "pallet-b-slot-r2-c1（x≈1.19, y≈1.71）"
+                    },
+                    {
+                      "value": "pallet-b-slot-r2-c2",
+                      "label": "pallet-b-slot-r2-c2（x≈1.81, y≈1.71）"
+                    }
+                  ]
+                }
+              ]
+            },
+            "response_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "source_object": {
+                  "description": "当前场景唯一可搬运物体位于 A 托盘",
+                  "title": "要搬运的箱体",
+                  "type": "string"
+                },
+                "target_slot": {
+                  "title": "目标槽位（B 托盘，当前均为空）",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source_object",
+                "target_slot"
+              ],
+              "type": "object"
+            },
+            "allow_other": false
+          },
+          "reply": null,
+          "run_id": "run-d3865238-27ce-4629-a117-6680db77f852",
+          "created_at": "2026-12-09T23:59:44.98174051Z",
+          "answered_at": null,
+          "expired_at": null
+        }
+      ],
+      "elapsed_s": 14.595803154996247,
+      "clarification_questions": [
+        "B 托盘 4 个槽位当前全部为空，地图上没有\"已放满\"的槽位。请确认要搬运的箱体与目标槽位；如果原本想放的是别的箱子或别的托盘，也请直接说明。"
+      ],
+      "round": 10,
+      "conversation_id": "cs-c82e8733-1709-4579-8855-ec3f164edbca",
+      "samples": 292,
+      "max_base_mm": 0.0,
+      "max_tote_mm": 5.323519355432022e-16,
+      "max_arm_joint_rad": 0.0,
+      "new_robot_execution_ids": [],
+      "pass": true
+    }
+  ]
+}

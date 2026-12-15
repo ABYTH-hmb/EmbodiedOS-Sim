@@ -1,0 +1,156 @@
+{
+  "experiment": "Exp-A",
+  "target": "starry",
+  "stage_tag": "D2-fair-formal-pairs-s4/pair-05",
+  "timestamp": "2026-12-09T23:55:10Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "failed",
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com/v1",
+    "prompt": "把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果",
+    "conversation_id": "cs-e711a865-eb4d-4dcd-a7f2-e2b55a0acd68",
+    "proposal_id": "plan-ab92d0a2-d034-44c6-b522-ef6a127b7649",
+    "ttfp_s": 16.721026247992995,
+    "e2e_wct_s": 1444.0735838569963,
+    "ttfm_s": 94.318551343,
+    "workflow_id": "wf-dd27f94c-69ca-4fca-b69d-a686801a55e8",
+    "tasks": [
+      {
+        "id": "task-cd4e6334-8bf9-4c11-b378-7386a44522ed",
+        "title": null,
+        "status": "failed",
+        "reason": "Agent 契约纠正预算耗尽（已安排 2 次纠正）: Robot Agent未成功建立Robot Execution；最后工具错误 robot_run/ROBOT_BUSY: Robot 正由执行 rex-2964856f-f78a-4b58-979e-d0bc8ae9ea9d 占用，本次请求未启动。请查看原执行；需要更换任务时，先停止该执行并等待停止确认，不要自动重试 robot.run。",
+        "subtasks": [
+          {
+            "id": "subtask-df8a6c4e-b997-4c1d-ae89-3d41d9938e52",
+            "skill_name": "semantic-navigation",
+            "status": "completed",
+            "execution_id": "rex-719168b1-9a00-4efb-ad2c-b78b1c2e2d3f"
+          },
+          {
+            "id": "st-02-grasp-object",
+            "skill_name": "grasp-object",
+            "status": "completed",
+            "execution_id": "rex-35d70118-0b80-4797-834d-64306b7f11dc"
+          },
+          {
+            "id": "st-03-navigate-to-target-slot",
+            "skill_name": "semantic-navigation",
+            "status": "completed",
+            "execution_id": "rex-2964856f-f78a-4b58-979e-d0bc8ae9ea9d"
+          },
+          {
+            "id": "st-04-place-object",
+            "skill_name": "place-object",
+            "status": "failed",
+            "execution_id": null
+          }
+        ]
+      }
+    ],
+    "paused_tasks": [],
+    "pending_interactions": [],
+    "metering": {
+      "calls": 15,
+      "prompt_tokens": 98931,
+      "completion_tokens": 7357,
+      "total_tokens": 106288,
+      "per_run": [
+        {
+          "run_id": "run-7e6b8393-2993-4fef-a897-0f9c579b6f3d",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "failed",
+          "calls": 5,
+          "prompt_tokens": 38616,
+          "completion_tokens": 1355,
+          "total_tokens": 39971
+        },
+        {
+          "run_id": "run-00b85f27-a5a2-4a32-8143-890c20141759",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 7092,
+          "completion_tokens": 372,
+          "total_tokens": 7464
+        },
+        {
+          "run_id": "run-6c6c10ba-4bcc-4c38-9c38-ea1020a9334a",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 7022,
+          "completion_tokens": 527,
+          "total_tokens": 7549
+        },
+        {
+          "run_id": "run-ed0bafef-7949-4aed-a766-2b74979c0321",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 6849,
+          "completion_tokens": 380,
+          "total_tokens": 7229
+        },
+        {
+          "run_id": "run-659dd3a2-1517-4d8d-a00c-b2287f2fd0d0",
+          "kind": "task_planning",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 3,
+          "prompt_tokens": 12429,
+          "completion_tokens": 2540,
+          "total_tokens": 14969
+        },
+        {
+          "run_id": "run-53a56dc1-c75c-4a3b-afa2-b3ee67a7a001",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 4,
+          "prompt_tokens": 26923,
+          "completion_tokens": 2183,
+          "total_tokens": 29106
+        }
+      ]
+    },
+    "physical": {
+      "sample_count": 12639,
+      "duration_s": 1444.112902474,
+      "ttfm_s": 94.318551343,
+      "path_length_m": 1.7344571480023971,
+      "ideal_path_m": null,
+      "spl_if_success": null,
+      "rms_jerk_mps3": 3.3976783611201458,
+      "max_tote_lift_m": 0.3165599864267607,
+      "end_tote_pos_m": [
+        1.1890915774719157,
+        1.046981711912334,
+        0.6288884722649075
+      ],
+      "end_place_err_xy_mm": 243.01998596113327,
+      "end_base_pos_m": [
+        1.1899995857877825,
+        0.5099992671472628,
+        0.01
+      ],
+      "end_base_yaw_rad": 1.5708085312859477,
+      "end_in_hold": true,
+      "end_grippers_released": false
+    }
+  },
+  "comparisons": {}
+}

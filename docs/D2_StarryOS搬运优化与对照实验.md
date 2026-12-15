@@ -1,16 +1,18 @@
 # StarryOS 双臂搬运优化与六项对照实验
 
+[前三组结果对比](D2_前三组实验结果与对比分析.md) · [三组正式结果索引与校验清单](evidence/d2-first-three/README.md)。本文保留的 `../build/bench/` 链接指向本地开发和诊断材料，未计入正式归档。
+
 ## 正式对照已完成的轮数
 
-数据核对至 2026-12-10 21:58 +0800。
+数据核对至 2026-12-11 00:07 +0800。
 
 | 正式对照平台 | 已取足指定轮数的项目与工况 | 其中固定搬运（空载 / 强干扰） | 连续两箱（空载 / 强干扰） |
 |---|---:|---:|---:|
 | 原生 Linux | 23/23 | 10/10 · 10/10 | 5/5 · 5/5 |
-| StarryOS Fair | 22/23 | 10/10 · 10/10 | 5/5 · 5/5 |
-| StarryOS Opt1 | 24/25 | 10/10 · 10/10 | 5/5 · 5/5 |
+| StarryOS Fair | 23/23 | 10/10 · 10/10 | 5/5 · 5/5 |
+| StarryOS Opt1 | 25/25 | 10/10 · 10/10 | 5/5 · 5/5 |
 
-这里仅统计按指定重复次数重新取证的正式对照。一次核验过工况的失败也进入实测分母。连续两箱须两条指令均已实际提交且有工况回执，才计为一对已测。各箱是否达标、进程是否连续另列。各项目耗时相差很大，项目数只表示数据覆盖范围。各组此前完成的自然语言和六类功能试验见首页与下节。[逐项分母与数据覆盖](../build/bench/D2-hwaccel-verification/cohort-coverage.json)
+这里仅统计按指定重复次数重新取证的正式对照。一次核验过工况的失败也进入实测分母。连续两箱须两条指令均已实际提交且有工况回执，才计为一对已测。各箱是否达标、进程是否连续另列。各项目耗时相差很大，项目数只表示数据覆盖范围。各组此前完成的自然语言和六类功能试验见首页与下节。[逐项分母与数据覆盖](evidence/d2-first-three/D2-hwaccel-verification/cohort-coverage.json)
 
 ## 搬运结果一览
 
@@ -20,11 +22,11 @@
 |---|---|---:|---:|---:|---:|---|
 | Opt1，硬件加速，原求解器，24 秒预算 | 编号提示 | 1/1 | 245.91 | 1.425 | 1.425–1.425 | [记录](../build/bench/D2-opt1-KVM-S3-r1/exp_a/result.json) |
 | Opt1，硬件加速，路点补丁，24 秒预算 | 编号提示 | 1/1 | 224.47 | 1.984 | 1.984–1.984 | [记录](../build/bench/D2-opt1-KVM-waypoint24-r1/exp_a/result.json) |
-| Opt1，同上 | 设计原句 | 5/5 | 217.29 | 1.682 | 0.781–3.722 | [记录](../build/bench/D2-opt1-KVM-design-short) |
+| Opt1，同上 | 设计原句 | 5/5 | 217.29 | 1.682 | 0.781–3.722 | [记录](evidence/d2-first-three/D2-opt1-KVM-design-short) |
 | Fair，硬件加速，路点补丁，原版 3 秒预算 | 编号提示 | 3/3 | 222.52 | 1.501 | 1.328–1.550 | [r1](../build/bench/D2-fair-KVM-waypoint3-r1/exp_a/result.json) · [r2](../build/bench/D2-fair-KVM-waypoint3-r2/exp_a/result.json) · [r3](../build/bench/D2-fair-KVM-waypoint3-r3/exp_a/result.json) |
-| Fair，同上 | 设计原句 | 5/5 | 231.74 | 1.458 | 0.896–2.060 | [记录](../build/bench/D2-fair-KVM-design-short) |
+| Fair，同上 | 设计原句 | 5/5 | 231.74 | 1.458 | 0.896–2.060 | [记录](evidence/d2-first-three/D2-fair-KVM-design-short) |
 | Linux 原生，官方 0.1.4 | 编号提示 | 1/1 | 180.95 | 1.373 | 1.373–1.373 | [记录](../build/bench/L0-KVM-comparison-S3/exp_a/result.json) |
-| Linux 原生，官方 0.1.4 | 设计原句 | 3/5 | 174.19 | 1.309 | 1.241–1.493 | [记录](../build/bench/L0-design-short) |
+| Linux 原生，官方 0.1.4 | 设计原句 | 3/5 | 174.19 | 1.309 | 1.241–1.493 | [记录](evidence/d2-first-three/L0-design-short) |
 | Linux 客户机，官方 0.1.4，同核同内存 | 编号提示 | 1/3 | 198.63 | 1.673 | 1.673–1.673 | [r4](../build/bench/D2-Board-Linux-stock014-r4/exp_a/result.json) · [r5](../build/bench/D2-Board-Linux-stock014-r5/exp_a/result.json) · [r6](../build/bench/D2-Board-Linux-stock014-r6/exp_a/result.json) |
 | Opt1，硬件加速，路点补丁，原版 3 秒预算 | 编号提示 | 2/2 | 213.18 | 1.545 | 1.460–1.630 | [r1](../build/bench/D2-opt1-KVM-waypoint3-r1/exp_a/result.json) · [r4](../build/bench/D2-opt1-KVM-waypoint3-r4/exp_a/result.json) |
 
@@ -133,7 +135,7 @@ unset DEEPSEEK_API_KEY
 
 ## 设计稿原句的连续搬运
 
-将明确写出设备编号的提示换成“把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果”。在同一个 Opt1 客户机和机器人代理上连续提交 5 次，每轮先恢复场景初始状态，重新调用模型并审批计划。冷启动和预热均在计时窗口外。5 轮均完成四个阶段、抬升超过 80 毫米、释放双爪，且落点误差小于 5 毫米。[五轮逐项记录](../build/bench/D2-opt1-KVM-design-short/summary.json)
+将明确写出设备编号的提示换成“把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果”。在同一个 Opt1 客户机和机器人代理上连续提交 5 次，每轮先恢复场景初始状态，重新调用模型并审批计划。冷启动和预热均在计时窗口外。5 轮均完成四个阶段、抬升超过 80 毫米、释放双爪，且落点误差小于 5 毫米。[五轮逐项记录](evidence/d2-first-three/D2-opt1-KVM-design-short/summary.json)
 
 | 轮次 | 提示至计划（秒） | 提示至首动（秒） | 提示至完成（秒） | 落点误差（毫米） | 模型计费词元数（输入与输出的文本单位总数） |
 |---|---:|---:|---:|---:|---:|
@@ -143,19 +145,31 @@ unset DEEPSEEK_API_KEY
 | 4 | 10.78 | 26.28 | 227.62 | 1.689 | 80016 |
 | 5 | 13.16 | 25.07 | 209.90 | 1.682 | 82074 |
 
-中位耗时 217.29 秒，中位误差 1.682 毫米。5 次均无须澄清，合计完成 20 个子步骤。简单独立试次假设下，5/5 成功对应的双侧 95% 精确二项置信区间为 47.8% 至 100%。这 5 次又共用了客户机，不能由此确认长期成功率已超过 90%。[汇总与每轮工作流编号](../build/bench/D2-opt1-KVM-design-short/summary.json)
+中位耗时 217.29 秒，中位误差 1.682 毫米。5 次均无须澄清，合计完成 20 个子步骤。简单独立试次假设下，5/5 成功对应的双侧 95% 精确二项置信区间为 47.8% 至 100%。这 5 次又共用了客户机，不能由此确认长期成功率已超过 90%。[汇总与每轮工作流编号](evidence/d2-first-three/D2-opt1-KVM-design-short/summary.json)
 
 ### Opt1 强干扰连续搬运第 2 对的模型连接中断
 
-这对搬运的负载和平台连续性均已核验。第一箱完成四步，落点误差 2.595 毫米。第二箱完成空载导航与抓取，箱体最大抬升 316.6 毫米。携箱导航进入工作流后，模型请求返回 `unexpected EOF`（连接在读完响应前结束）。这一步没有生成机器人执行编号，随后放置步骤被停止。记录可以定位到模型调用边界，尚不能判明连接由云端、网络中间节点还是客户机关闭。[工作流与执行编号](../build/bench/D2-opt1-formal-pairs-s4/pair-02/round-02/result.json) · [逐步时间记录](../build/bench/D2-opt1-formal-pairs-s4/pair-02/round-02/runner.log) · [强干扰回执](../build/bench/D2-opt1-formal-pairs-s4/background-02/result.json)
+这对搬运的负载和平台连续性均已核验。第一箱完成四步，落点误差 2.595 毫米。第二箱完成空载导航与抓取，箱体最大抬升 316.6 毫米。携箱导航进入工作流后，模型请求返回 `unexpected EOF`（连接在读完响应前结束）。这一步没有生成机器人执行编号，随后放置步骤被停止。记录可以定位到模型调用边界，尚不能判明连接由云端、网络中间节点还是客户机关闭。[工作流与执行编号](evidence/d2-first-three/D2-opt1-formal-pairs-s4/pair-02/round-02/result.json) · [逐步时间记录](../build/bench/D2-opt1-formal-pairs-s4/pair-02/round-02/runner.log) · [强干扰回执](evidence/d2-first-three/D2-opt1-formal-pairs-s4/background-02/result.json)
 
-从输入到失败共 411.08 秒，双夹爪仍持箱，末帧水平距目标 1214.21 毫米，不计为释放后的落点误差。这一对共完成前六个连续子任务，原失败保留在正式分母。[连续两箱汇总](../build/bench/D2-opt1-formal-pairs-s4/result.json)
+从输入到失败共 411.08 秒，双夹爪仍持箱，末帧水平距目标 1214.21 毫米，不计为释放后的落点误差。这一对共完成前六个连续子任务，原失败保留在正式分母。[连续两箱汇总](evidence/d2-first-three/D2-opt1-formal-pairs-s4/result.json)
 
 ### Opt1 强干扰五对搬运的最终结局
 
-五对试验均有完整负载回执，10 条中文指令均已提交。7 箱通过四步、抬升、释放、稳定和水平误差验收，3 对连续完成全部八步。7 个成功试次的端到端耗时中位数为 826.11 秒，落点误差中位数为 2.499 毫米。三个失败试次均记录到 DeepSeek 请求响应提前结束。除前述第 2 对第 2 箱外，第 5 对第 1 箱已完成携箱导航，放置未完成；第 5 对第 2 箱已提交指令，生成计划前报错，没有工作流编号。这两次失败均未产生可用于评价成功放置的落点。最后一箱没有可恢复的首份计划，20 条空载与强干扰指令中可审计首份计划 19 条。[五对逐轮结果](../build/bench/D2-opt1-formal-pairs-s4/result.json) · [第 5 对第 1 箱](../build/bench/D2-opt1-formal-pairs-s4/pair-05/round-01/result.json) · [第 5 对第 2 箱](../build/bench/D2-opt1-formal-pairs-s4/pair-05/round-02/result.json) · [首份计划归档覆盖](../build/bench/D2-opt1-KVM-waypoint3-r1/exp_a/plan-audit-coverage.json)
+五对试验均有完整负载回执，10 条中文指令均已提交。7 箱通过四步、抬升、释放、稳定和水平误差验收，3 对连续完成全部八步。7 个成功试次的端到端耗时中位数为 826.11 秒，落点误差中位数为 2.499 毫米。三个失败试次均记录到 DeepSeek 请求响应提前结束。除前述第 2 对第 2 箱外，第 5 对第 1 箱已完成携箱导航，放置未完成；第 5 对第 2 箱已提交指令，生成计划前报错，没有工作流编号。这两次失败均未产生可用于评价成功放置的落点。最后一箱没有可恢复的首份计划，20 条空载与强干扰指令中可审计首份计划 19 条。[五对逐轮结果](evidence/d2-first-three/D2-opt1-formal-pairs-s4/result.json) · [第 5 对第 1 箱](evidence/d2-first-three/D2-opt1-formal-pairs-s4/pair-05/round-01/result.json) · [第 5 对第 2 箱](evidence/d2-first-three/D2-opt1-formal-pairs-s4/pair-05/round-02/result.json) · [首份计划归档覆盖](../build/bench/D2-opt1-KVM-waypoint3-r1/exp_a/plan-audit-coverage.json)
 
-随后含糊指令试验 10/10 通过。实验场景已停止后，客户机串口留在多行输入提示符，第一次正常关机超时。核对客户机身份、一次性磁盘快照及空闲物理仿真后释放旧客户机，另启同规格 Opt1 复测强干扰并发。关机脚本现会取消多行输入，并用分段回显测试确认完整命令已被客户机解释。两次关机记录分别归档。[含糊指令](../build/bench/D2-opt1-formal-F4-ambiguous/result.json) · [首次关机超时](../build/bench/D2-hwaccel-verification/opt1-formal-release.log) · [客户机释放回执](../build/bench/D2-opt1-KVM-waypoint3-r1/exp_a/scene-release.json) · [独立客户机启动证据](../build/bench/D2-opt1-resident-direct-r2-warmup/exp_a/boot-evidence.json)
+随后含糊指令试验 10/10 通过。实验场景已停止后，客户机串口留在多行输入提示符，第一次正常关机超时。核对客户机身份、一次性磁盘快照及空闲物理仿真后释放旧客户机，另启同规格 Opt1 复测强干扰并发。关机脚本现会取消多行输入，并用分段回显测试确认完整命令已被客户机解释。两次关机记录分别归档。[含糊指令](evidence/d2-first-three/D2-opt1-formal-F4-ambiguous/result.json) · [首次关机超时](../build/bench/D2-hwaccel-verification/opt1-formal-release.log) · [客户机释放回执](../build/bench/D2-opt1-KVM-waypoint3-r1/exp_a/scene-release.json) · [独立客户机启动证据](../build/bench/D2-opt1-resident-direct-r2-warmup/exp_a/boot-evidence.json)
+
+### Opt1 抓箱断线试验的六次注入与一次注入前失败
+
+前六轮在已绑定工作流的抓取执行中切断 Pilot（机器人执行代理）的连接。代理用 1.23 至 1.37 秒重新上线，六次均由原执行编号完成，重复执行数为零。地图更新时，物理轨迹也记录到双爪接触和至少 80 毫米的抬升。第七轮在 10.75 秒时获得计划，空载导航完成。随后抓取子任务请求 DeepSeek 时等待响应头超时，工作流在 346.52 秒时失败。故障代理未观察到可注入的抓取执行，也没有切断连接。这一轮保留在端到端失败记录中，首批结束时距设计要求的十次实际断线还差四次。续跑按已实际断开的不同执行编号计算缺额，另建批次保留原始分母。[七轮回执](evidence/d2-first-three/D2-opt1-fault-only-F2/result.json) · [第七轮日志](../build/bench/D2-opt1-fault-only-F2/workflow-07/round-01/runner.log) · [第七轮动作结果](evidence/d2-first-three/D2-opt1-fault-only-F2/workflow-07/round-01/result.json)
+
+另建同配置客户机后，四次补测均已完成。Opt1 两批合计提交 11 条指令，10 次实际切断抓取连接，10 次均由原抓取执行编号完成抓取，随后整个搬运工作流完成，未产生重复执行。重连耗时 1.23 至 1.96 秒。10 次在地图更新时间均对齐了同一场景的物理轨迹，箱心偏差不超过 5 毫米，且抓取已完成、双爪接触、箱体抬升至少 80 毫米。此时 Opt1 的 25 个正式对照工况均已取足设计轮数。[补测四轮](evidence/d2-first-three/D2-opt1-fault-only-F2-r2/result.json) · [客户机与场景释放回执](../build/bench/D2-opt1-fault-only-warmup-r2/exp_a/scene-release.json)
+
+### Fair 抓箱断线试验的计划解析失败
+
+首批三次实际断线后，原抓取执行均完成，地图与物理轨迹均通过同一项同步核验，没有重复执行。第 4 条自然语言指令在 8.55 秒时获得初次方案，随后模型生成的子任务列表不是合法的 JSON（结构化数据格式）。两次协议纠正机会耗尽，工作流在 23.15 秒时结束，没有生成子任务，底盘路径长度为 0 米。这轮没有可切断的抓取连接。场景和客户机均已释放。续跑在独立目录中沿用同一条提示、相同的纠正次数和物理参数，补测尚缺的七次故障注入。[首批汇总](evidence/d2-first-three/D2-fair-fault-only-F2/result.json) · [第 4 轮原始动作记录](evidence/d2-first-three/D2-fair-fault-only-F2/workflow-04/round-01/result.json) · [模型错误和时间线](../build/bench/D2-fair-fault-only-F2/workflow-04/round-01/runner.log) · [释放回执](../build/bench/D2-fair-fault-only-warmup/exp_a/scene-release.json)
+
+Fair 补测的 7 次均已完成。合并两批，11 条指令中有 10 次在运行中的抓取执行上实际切断连接。10 次均在 1.25 至 2.50 秒内重新上线，原抓取执行和后续搬运全部完成，重复执行为零。10 次地图观测均有同代物理轨迹证实双爪接触和抬升。Linux 的相同试验中，10 次实际断线有 9 次取得同一抓取完成证据，另一次工作流停留在暂停状态。三组第一阶段正式清单累计 71 个工况已采足，保留了动作、模型调用和故障恢复的真实失败。2026 年 12 月 11 日 00:07 末批退出，释放回执与物理端空闲状态一致。[Fair 补测七轮](evidence/d2-first-three/D2-fair-fault-only-F2-r2/result.json) · [末批场景和客户机释放](../build/bench/D2-fair-fault-only-warmup-r2/exp_a/scene-release.json) · [Linux 断线原始记录](evidence/d2-first-three/L0-stock014-pilot-reconnect/result.json)
 
 ## 途中停止的独立核验
 
@@ -251,7 +265,7 @@ python3 -Bu build/bench/D2-hwaccel-verification/install_stock.py new
 
 ## 强干扰与同规格客户机的复核方式
 
-正式强干扰测试先在被测操作系统内启动四路计算、一项以 1 MiB 为单位增长并以 128 MiB 为上限循环的内存负载、后台路径规划、网页快照请求及三维模型下载。GLB 是二进制 glTF 三维场景文件。控制器校验文件头和实际字节数。前台与后台使用不同的路径规划请求，避免同时向机器人发出两个运动命令。原生 Linux 的预检中有 16 次后台规划、5 次快照和 5 次完整模型下载，共 60,199,940 字节，三类请求均零错误。预检用于证明负载能运行。模型下载通过网页接口完成，未测浏览器的图形渲染。[预检原始计数](../build/bench/L0-S4-validation/result.json) · [负载发生器](../build/bench/D2-hwaccel-verification/load_worker.py)
+正式强干扰测试先在被测操作系统内启动四路计算、一项以 1 MiB 为单位增长并以 128 MiB 为上限循环的内存负载、后台路径规划、网页快照请求及三维模型下载。GLB 是二进制 glTF 三维场景文件。控制器校验文件头和实际字节数。前台与后台使用不同的路径规划请求，避免同时向机器人发出两个运动命令。原生 Linux 的预检中有 16 次后台规划、5 次快照和 5 次完整模型下载，共 60,199,940 字节，三类请求均零错误。预检用于证明负载能运行。模型下载通过网页接口完成，未测浏览器的图形渲染。[预检原始计数](evidence/d2-first-three/L0-S4-validation/result.json) · [负载发生器](../build/bench/D2-hwaccel-verification/load_worker.py)
 
 同规格 Linux 客户机使用 1 个虚拟处理器、4 GiB 内存、硬件虚拟化以及与 StarryOS 相同的宿主物理仿真器。首次启动后网页和数据库可用，机器人代理未上线，七项能力均未就绪，等满 300 秒终止。能力框架读取系统信息时因精简镜像的发行版标识不完整而中止。已向专用镜像补入发行版标识并回读核对。启动成功、工作进程就绪和带有物理结果的搬运采取三个独立判据。[首次失败及实例回收](../build/bench/D2-Board-Linux-stock014-r1/result.json) · [客户机启动记录](../build/bench/D2-Board-Linux-stock014-r1/serial.log) · [镜像构建](../build/bench/D2-hwaccel-verification/stage_board.py)
 
@@ -279,9 +293,9 @@ python3 -Bu build/bench/D2-hwaccel-verification/install_stock.py new
 
 第 3 次短指令在 10.76 秒时生成了计划，28.42 秒时出现首次运动。空载导航成功。随后夹持动作中，左钩承重比例约为 1.00，右钩未接触，右侧竖向支撑为 0。两侧报告夹持接触，仍不足以保证钩部承重。技能要求先试抬 40 毫米，内部反馈只抬起 4.33 毫米，报告箱子未跟随工具，转入保持。独立轨迹按其采样基线记录的最大抬升为 2.95 毫米，两种观测都远低于完整搬运的 80 毫米门槛。
 
-前三轮的抓取技能版本、箱体标识、两只工具、最小抬升 80 毫米和自动选择策略一致。前两轮首次试抬 40 毫米时，两侧钩均接触，实际抬升约 40 毫米。第三轮只有左钩接触。第三轮对箱体类别的文字提示为 `large_tote`，前两轮为 `tote`，位姿提示也不完全相同。日志直接确认了右钩未能承重，但这三次试验未单独控制类别或位姿提示，不能断定是哪一个输入造成差异。[三轮实际输入与试抬反馈](../build/bench/L0-design-short/grasp-input-comparison.json)
+前三轮的抓取技能版本、箱体标识、两只工具、最小抬升 80 毫米和自动选择策略一致。前两轮首次试抬 40 毫米时，两侧钩均接触，实际抬升约 40 毫米。第三轮只有左钩接触。第三轮对箱体类别的文字提示为 `large_tote`，前两轮为 `tote`，位姿提示也不完全相同。日志直接确认了右钩未能承重，但这三次试验未单独控制类别或位姿提示，不能断定是哪一个输入造成差异。[三轮实际输入与试抬反馈](evidence/d2-first-three/L0-design-short/grasp-input-comparison.json)
 
-重新接近时，左钩在规划起点与箱体碰撞，三个候选策略均失败。机器人技能最终返回 `AGENT_ABORTED_GRASP`（终止本次抓取），工作流以 `execution_state_unknown`（上层未能确认执行的物理终态）暂停。106.4 秒是测试检测到持续暂停的时间，这一轮没有发生携物导航或放置。暂停时的 1208 毫米是箱子仍在来源附近时到目标槽的距离，不应纳入成功放置的误差分布。基准驱动请求结束工作流时收到 `OPERATOR_CONFIRMATION_REQUIRED`（需要操作员确认），私有仿真实例已由官方停止入口回收。保留原工作流和技能记录，后续独立试次可使用新仿真场景。[第三轮完整结果](../build/bench/L0-design-short/round-03/result.json) · [抓取事件与传感器反馈](../build/bench/L0-design-short/round-03/grasp-events.json) · [驱动记录](../build/bench/D2-hwaccel-verification/Linux-short.log)
+重新接近时，左钩在规划起点与箱体碰撞，三个候选策略均失败。机器人技能最终返回 `AGENT_ABORTED_GRASP`（终止本次抓取），工作流以 `execution_state_unknown`（上层未能确认执行的物理终态）暂停。106.4 秒是测试检测到持续暂停的时间，这一轮没有发生携物导航或放置。暂停时的 1208 毫米是箱子仍在来源附近时到目标槽的距离，不应纳入成功放置的误差分布。基准驱动请求结束工作流时收到 `OPERATOR_CONFIRMATION_REQUIRED`（需要操作员确认），私有仿真实例已由官方停止入口回收。保留原工作流和技能记录，后续独立试次可使用新仿真场景。[第三轮完整结果](evidence/d2-first-three/L0-design-short/round-03/result.json) · [抓取事件与传感器反馈](evidence/d2-first-three/L0-design-short/round-03/grasp-events.json) · [驱动记录](../build/bench/D2-hwaccel-verification/Linux-short.log)
 
 ## 如何归因优化效果
 
@@ -359,7 +373,7 @@ Opt1 换回与官方一致的每次求解 3 秒预算，保留硬件虚拟化、
 
 在同一 Fair 客户机分别运行空载和强干扰，七类能力在两种条件下各成功 210/210 次，单段导航各成功 10/10 次。导航从提交到终态的中位数由 11.80 增至 42.78 秒（3.62 倍），到首次物理运动由 4.37 增至 28.76 秒（6.58 倍）。单次候选抓取位姿生成的中位数由 1.48 增至 11.25 秒。命名姿态请求由 0.60 增至 2.28 秒，夹爪开合由 0.59 增至 2.84 秒。两组使用同一套前台命令，强干扰组记录了四路计算和一项有界内存负载的启动配置，并实测了后台规划、快照与三维模型传输。该轮未保存各进程的处理器占用率。强干扰的四类基础能力与导航测试期间，后台共返回 874 次路径规划和 85 次完整模型下载。额外三类能力另有自己的后台计数文件。
 
-这些数据把等待定位到运动启动以前和能力调用内部。单虚拟处理器上同时运行的后台规划、下载和计算都可能影响它们，当前组合负载不能把退化单独分摊给某一种后台任务。用于估算普通单箱体验时应查空载 S3 数据，用于判断竞争下的控制表现则应查相同强干扰条件下各平台的实测值。[七类能力与导航汇总](../build/bench/D2-fair-formal/summary.json) · [基础能力测试的后台计数](../build/bench/D2-fair-formal/exp_a_resident-background/result.json) · [额外三类能力的后台计数](../build/bench/D2-fair-formal/exp_a_supplement_resident-background/result.json)
+这些数据把等待定位到运动启动以前和能力调用内部。单虚拟处理器上同时运行的后台规划、下载和计算都可能影响它们，当前组合负载不能把退化单独分摊给某一种后台任务。用于估算普通单箱体验时应查空载 S3 数据，用于判断竞争下的控制表现则应查相同强干扰条件下各平台的实测值。[七类能力与导航汇总](evidence/d2-first-three/D2-fair-formal/summary.json) · [基础能力测试的后台计数](evidence/d2-first-three/D2-fair-formal/exp_a_resident-background/result.json) · [额外三类能力的后台计数](evidence/d2-first-three/D2-fair-formal/exp_a_supplement_resident-background/result.json)
 
 ## 同一编号任务的 41.57 秒差在哪里
 
@@ -386,7 +400,7 @@ Opt1 换回与官方一致的每次求解 3 秒预算，保留硬件虚拟化、
 | 空载，10/10 完成 | 14.42 | 4.68 | 3.78 | 5.95 | 23.18 | 45.97 |
 | 同系统强干扰，10/10 完成 | 56.16 | 30.85 | 3.79 | 22.45 | 12.29 | 48.45 |
 
-两种工况的行驶距离中位数都约为 0.499 米。强干扰使整轮多出约 42 秒，主要出现在底盘开始移动前和抵达后。用整轮全部样本计算时，较长的静止时段拉低了均方根。只取行驶段，强干扰数值略高。两组采样间隔的轮内第 99 百分位中位数分别为 52.17 和 52.77 毫秒。两组底盘终点误差中位数为 0.00279 和 0.00345 毫米；它们描述仿真底盘的定位，与前述箱体最终落点误差分别测量。[空载逐轮数据](../build/bench/D2-fair-formal/exp_e/physical-motion-window.json) · [强干扰逐轮数据](../build/bench/D2-fair-formal/exp_e_resident/physical-motion-window.json) · [强干扰并发计数](../build/bench/D2-fair-formal/exp_e_resident-background/result.json)
+两种工况的行驶距离中位数都约为 0.499 米。强干扰使整轮多出约 42 秒，主要出现在底盘开始移动前和抵达后。用整轮全部样本计算时，较长的静止时段拉低了均方根。只取行驶段，强干扰数值略高。两组采样间隔的轮内第 99 百分位中位数分别为 52.17 和 52.77 毫秒。两组底盘终点误差中位数为 0.00279 和 0.00345 毫米；它们描述仿真底盘的定位，与前述箱体最终落点误差分别测量。[空载逐轮数据](evidence/d2-first-three/D2-fair-formal/exp_e/physical-motion-window.json) · [强干扰逐轮数据](evidence/d2-first-three/D2-fair-formal/exp_e_resident/physical-motion-window.json) · [强干扰并发计数](evidence/d2-first-three/D2-fair-formal/exp_e_resident-background/result.json)
 
 ## 重复正式试验与检验连续性
 
@@ -411,7 +425,7 @@ python3 "$w/formal_summary.py" "$tag"
 
 ## 携箱急停的两个起算时刻
 
-Fair 组按正式设计做了 10 次携物途中停止。每次先导航到箱前、真实抓箱，验证抬升超过 80 毫米并且双爪接触，然后以最高 0.05 米/秒提交携物导航。观测到底盘移动超过 5 毫米才发停止请求，最后核对技能的停止确认、物理保持状态、底盘位置及箱体接触。10 次均进入物理保持，终止后 10 次仍有双侧接触，箱心最低仍在 0.629 米附近。[逐轮结果](../build/bench/D2-fair-formal/exp_f/loaded-stop/result.json)
+Fair 组按正式设计做了 10 次携物途中停止。每次先导航到箱前、真实抓箱，验证抬升超过 80 毫米并且双爪接触，然后以最高 0.05 米/秒提交携物导航。观测到底盘移动超过 5 毫米才发停止请求，最后核对技能的停止确认、物理保持状态、底盘位置及箱体接触。10 次均进入物理保持，终止后 10 次仍有双侧接触，箱心最低仍在 0.629 米附近。[逐轮结果](evidence/d2-first-three/D2-fair-formal/exp_f/loaded-stop/result.json)
 
 | 起止点或判据 | 10 次实测 |
 |---|---:|
@@ -421,7 +435,7 @@ Fair 组按正式设计做了 10 次携物途中停止。每次先导航到箱�
 | 从请求起算，滑移低于 5 毫米 | 2/10 |
 | 从首次采样到保持起算，滑移低于 5 毫米 | 10/10，最大 0.04975 毫米 |
 
-设计稿的指标表从中止指令起算，F 的验收条款另写了触发保持以后。两种解释会改变验收结论。实际收到请求、接口返回以及物理层进入保持是三个时刻。接口应答后底盘仍可能继续移动，时长还受技能处理和物理快照采样间隔影响。空载导航的另一组 10 次试验也全部返回已停止，请求后滑移为 8.44–23.50 毫米，中位数 11.60 毫米。携箱停止距离和完成搬运后箱体的落点误差分别验收。[按物理轨迹划分时段](../build/bench/D2-fair-formal/exp_f/loaded-stop/hold-metrics.json) · [空载停止与重复请求](../build/bench/D2-fair-formal/exp_f)
+设计稿的指标表从中止指令起算，F 的验收条款另写了触发保持以后。两种解释会改变验收结论。实际收到请求、接口返回以及物理层进入保持是三个时刻。接口应答后底盘仍可能继续移动，时长还受技能处理和物理快照采样间隔影响。空载导航的另一组 10 次试验也全部返回已停止，请求后滑移为 8.44–23.50 毫米，中位数 11.60 毫米。携箱停止距离和完成搬运后箱体的落点误差分别验收。[按物理轨迹划分时段](evidence/d2-first-three/D2-fair-formal/exp_f/loaded-stop/hold-metrics.json) · [空载停止与重复请求](evidence/d2-first-three/D2-fair-formal/exp_f)
 
 在专用仿真实例上复测真实机器人代理断线时，Linux 用 `python3 -Bu "$w/reconnect_linux.py" --out "build/bench/$tag-reconnect"`。StarryOS 用 `python3 -Bu "$w/reconnect_starry.py" fair --run-id 2`，Opt1 将 `fair` 换为 `opt1`。每个重复使用新的正整数编号。客户机脚本从本实验的同组镜像复制独立磁盘，只调整测试代理的连接地址，并在自有仿真器空闲时预热。随后在真实抓取已启动时断开该测试代理的一条连接。检查结果中的原执行编号、同一请求的执行条数、重连后状态、同代地图修订号和地图箱体中心相对物理快照的毫米差。[Linux 故障脚本](../build/bench/D2-hwaccel-verification/reconnect_linux.py) · [StarryOS 故障脚本](../build/bench/D2-hwaccel-verification/reconnect_starry.py)
 
@@ -433,19 +447,19 @@ F2 是机器人代理（Pilot）在抓取中断开私有连接、重新上线后
 
 ### 强干扰第九箱为何没有放箱
 
-Fair 连续搬运第 5 对的第一箱在 15.03 秒取得第一版计划，空载导航和抓箱均完成。第 919.72 秒，评测程序以执行状态未知结束观测。当时箱体依然双侧接触且处于保持状态，距离最终槽位约 245 毫米。这是中断时的箱体位置，不能作为完成放置的落点误差。该试次计入原组失败。[试次与物理轨迹](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-01/result.json)
+Fair 连续搬运第 5 对的第一箱在 15.03 秒取得第一版计划，空载导航和抓箱均完成。第 919.72 秒，评测程序以执行状态未知结束观测。当时箱体依然双侧接触且处于保持状态，距离最终槽位约 245 毫米。这是中断时的箱体位置，不能作为完成放置的落点误差。该试次计入原组失败。[试次与物理轨迹](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-01/result.json)
 
-12 月 10 日 07:24:11.735，机器人代理给同一个携箱导航编号生成了完成事件（第 104 条）；最初读取时，服务端只返回至第 92 条。07:27:55.840 的执行记录仍为中断，07:28:36.672 才更新为完成，距完成事件上的时间约 265 秒。原评测程序在任务以执行状态未知暂停超过 30 秒后退出，外层按原流程请求停止工作流。停止期间底层导航的完成回执到达，工作流记录了 `robot_execution_completed_during_stop`（停止期间收到原执行的完成回执）。放箱子任务未获执行编号。这个时序能解释本轮为何停在第三步。[初次查询](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-01/execution-evidence.json) · [后到的原执行事件](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-01/carry-late-events.json) · [服务端记录](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-01/interrupted-navigation.json) · [工作流终态](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-01/late-workflow-state.json)
+12 月 10 日 07:24:11.735，机器人代理给同一个携箱导航编号生成了完成事件（第 104 条）；最初读取时，服务端只返回至第 92 条。07:27:55.840 的执行记录仍为中断，07:28:36.672 才更新为完成，距完成事件上的时间约 265 秒。原评测程序在任务以执行状态未知暂停超过 30 秒后退出，外层按原流程请求停止工作流。停止期间底层导航的完成回执到达，工作流记录了 `robot_execution_completed_during_stop`（停止期间收到原执行的完成回执）。放箱子任务未获执行编号。这个时序能解释本轮为何停在第三步。[初次查询](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-01/execution-evidence.json) · [后到的原执行事件](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-01/carry-late-events.json) · [服务端记录](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-01/interrupted-navigation.json) · [工作流终态](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-01/late-workflow-state.json)
 
-恢复期间，WSL（Windows 上的 Linux 运行环境）仅余约 232 MiB 可用内存，2 GiB 交换空间已用满。物理仿真进程有约 2.8 GiB 常驻内存、1.9 GiB 已换出；虚拟机进程常驻约 3.1 GiB。内存压力和输入输出等待是伴随现象，现有记录无法把这 265 秒逐秒归因到换页、代理重连或服务端写入。内核最近一次因内存不足终止进程发生在前一天，与本次不是同一事件。[宿主内存记录](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-01/host-pressure-during-recovery.json)
+恢复期间，WSL（Windows 上的 Linux 运行环境）仅余约 232 MiB 可用内存，2 GiB 交换空间已用满。物理仿真进程有约 2.8 GiB 常驻内存、1.9 GiB 已换出；虚拟机进程常驻约 3.1 GiB。内存压力和输入输出等待是伴随现象，现有记录无法把这 265 秒逐秒归因到换页、代理重连或服务端写入。内核最近一次因内存不足终止进程发生在前一天，与本次不是同一事件。[宿主内存记录](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-01/host-pressure-during-recovery.json)
 
 据此修改了[自然语言评测脚本](../scripts/bench/exp_a_latency.py)。出现执行状态未知时，它只读查询原子任务已绑定的唯一执行编号。如果代理仍可能补交该编号的终态，则在原有整轮期限内继续观测，等待工作流自行推进。出现明确的人机交互请求仍单独记录。补测在同一 Fair 客户机上用原设计指令和同样的强干扰连续搬两箱，补测结果独立归档，原 5 对的分母和失败记录保留。箱体轨迹还显示，原组最后一箱与补测第一箱位于不同的物理场景实例；这是同一客户机内重新建立场景后的复测，不能把两者的耗时差全部归因于观测逻辑。
 
 ### 强干扰第十箱为何无法启动放置
 
-同一对的第二箱运行了 1,444.07 秒。三个前置子任务均显示完成，箱体抬高了 316.56 毫米。放箱没有生成执行编号，任务在箱体仍被双爪握持时失败，不能把该时刻的 243.02 毫米计入成功落箱误差。机器人代理在 07:42:52.050 为携箱导航生成完成事件。07:52:31.220，放箱的 `robot_run`（申请执行机器人技能）仍收到 `ROBOT_BUSY`（机器人被已有执行占用），占用者编号正是同一工作流刚结束的携箱导航。两条事件记录相隔 579.17 秒。智能体耗尽了纠正预算；该次失败发生在放置动作获得准入之前。[时间及编号核对](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-02/placement-admission.json) · [四步终态与轨迹指标](../build/bench/D2-fair-formal-pairs-s4/pair-05/round-02/result.json)
+同一对的第二箱运行了 1,444.07 秒。三个前置子任务均显示完成，箱体抬高了 316.56 毫米。放箱没有生成执行编号，任务在箱体仍被双爪握持时失败，不能把该时刻的 243.02 毫米计入成功落箱误差。机器人代理在 07:42:52.050 为携箱导航生成完成事件。07:52:31.220，放箱的 `robot_run`（申请执行机器人技能）仍收到 `ROBOT_BUSY`（机器人被已有执行占用），占用者编号正是同一工作流刚结束的携箱导航。两条事件记录相隔 579.17 秒。智能体耗尽了纠正预算；该次失败发生在放置动作获得准入之前。[时间及编号核对](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-02/placement-admission.json) · [四步终态与轨迹指标](evidence/d2-first-three/D2-fair-formal-pairs-s4/pair-05/round-02/result.json)
 
-原强干扰批次 5 对全部实际提交，两箱都成功且不中断的有 4 对。共 8/10 箱通过物理验收，连续完成步数平均 6.8/8；这 8 箱的单箱耗时中位数为 681.71 秒，落点误差中位数为 2.21 毫米，最大为 2.83 毫米。首箱的迟到回执和第二箱的机器人忙拒绝分别保留。宿主仿真器源码还显示，每个物理周期的命令推进会扫描所有保留的命令，场景重置保留历史命令。该实现会让扫描成本随历史长度上升，但本次没有直接测到实例内的命令总数或每次扫描耗时，不能把 579 秒都归给这个循环。[两箱成对回执](../build/bench/D2-fair-formal-pairs-s4/result.json) · [宿主源码核对](../build/bench/D2-hwaccel-verification/runtime-command-history-audit.json)
+原强干扰批次 5 对全部实际提交，两箱都成功且不中断的有 4 对。共 8/10 箱通过物理验收，连续完成步数平均 6.8/8；这 8 箱的单箱耗时中位数为 681.71 秒，落点误差中位数为 2.21 毫米，最大为 2.83 毫米。首箱的迟到回执和第二箱的机器人忙拒绝分别保留。宿主仿真器源码还显示，每个物理周期的命令推进会扫描所有保留的命令，场景重置保留历史命令。该实现会让扫描成本随历史长度上升，但本次没有直接测到实例内的命令总数或每次扫描耗时，不能把 579 秒都归给这个循环。[两箱成对回执](evidence/d2-first-three/D2-fair-formal-pairs-s4/result.json) · [宿主源码核对](../build/bench/D2-hwaccel-verification/runtime-command-history-audit.json)
 
 ### 机器人代理尚未准备好时如何保护下一步
 
@@ -457,11 +471,11 @@ Fair 连续搬运第 5 对的第一箱在 15.03 秒取得第一版计划，空�
 
 ## Linux 设计原句的两次抓取失败与正式对照的隔离
 
-五次原句的第 1、2、4 次完成四步。第 3、5 次均已完成空载导航，抓箱执行记录给出的错误码均为 `AGENT_ABORTED_GRASP`，表示机器人代理结束了此次抓取。第 5 次的计划在 11.25 秒产生，94.48 秒时观察器核实同一抓箱执行已经失败。此时工作流仍标为暂停。失败箱均未形成落点，五轮成功率是 3/5，三次成功的单箱时间中位数为 174.19 秒，水平误差中位数为 1.309 毫米。[逐次数据](../build/bench/L0-design-short/summary.json)
+五次原句的第 1、2、4 次完成四步。第 3、5 次均已完成空载导航，抓箱执行记录给出的错误码均为 `AGENT_ABORTED_GRASP`，表示机器人代理结束了此次抓取。第 5 次的计划在 11.25 秒产生，94.48 秒时观察器核实同一抓箱执行已经失败。此时工作流仍标为暂停。失败箱均未形成落点，五轮成功率是 3/5，三次成功的单箱时间中位数为 174.19 秒，水平误差中位数为 1.309 毫米。[逐次数据](evidence/d2-first-three/L0-design-short/summary.json)
 
-两次原始抓取回执都指向同一个具体障碍。运动规划器检查候选路径起点时发现左挂钩与箱体相交，左右侧先行及双侧直接接近三种策略均已用尽，代理结束抓取。采样中两轮分别有 161 和 133 个双爪接触样本，但箱体最大抬升只有 2.95 和 3.21 毫米，均低于 80 毫米验收线。接触信号与稳定抓起要分别判断。[第 3 次物理与服务证据](../build/bench/L0-design-short/round-03/grasp-terminal-evidence.json) · [第 5 次物理与服务证据](../build/bench/L0-design-short/round-05/grasp-terminal-evidence.json)
+两次原始抓取回执都指向同一个具体障碍。运动规划器检查候选路径起点时发现左挂钩与箱体相交，左右侧先行及双侧直接接近三种策略均已用尽，代理结束抓取。采样中两轮分别有 161 和 133 个双爪接触样本，但箱体最大抬升只有 2.95 和 3.21 毫米，均低于 80 毫米验收线。接触信号与稳定抓起要分别判断。[第 3 次物理与服务证据](evidence/d2-first-three/L0-design-short/round-03/grasp-terminal-evidence.json) · [第 5 次物理与服务证据](evidence/d2-first-three/L0-design-short/round-05/grasp-terminal-evidence.json)
 
-第 5 次失败后，官方 0.1.4 服务保留了旧任务的机器人占用。随后开启的独立导航在提交阶段连续 10 次收到 `ROBOT_BUSY`（机器人仍由上一任务占用），没有产生新的导航执行。这一批单独归档。停止这套私有服务后，保留整个原数据库和工作区，仍用同一官方二进制、配置、技能及本地端口启动新数据库，验证项目标识和数据库文件标识都已变化，再从实验 A 开始重跑。归档试次能说明失败后的恢复行为，不能用来估计成功导航的时间。[被拒绝的试次](../build/bench/L0-formal-guarded-entry-r1/exp_a/result.json) · [部署切换记录](../build/bench/L0-design-short/round-05/installation-boundary.json)
+第 5 次失败后，官方 0.1.4 服务保留了旧任务的机器人占用。随后开启的独立导航在提交阶段连续 10 次收到 `ROBOT_BUSY`（机器人仍由上一任务占用），没有产生新的导航执行。这一批单独归档。停止这套私有服务后，保留整个原数据库和工作区，仍用同一官方二进制、配置、技能及本地端口启动新数据库，验证项目标识和数据库文件标识都已变化，再从实验 A 开始重跑。归档试次能说明失败后的恢复行为，不能用来估计成功导航的时间。[被拒绝的试次](../build/bench/L0-formal-guarded-entry-r1/exp_a/result.json) · [部署切换记录](evidence/d2-first-three/L0-design-short/round-05/installation-boundary.json)
 
 ## 实验 E 的单关节定位口径
 
@@ -492,35 +506,35 @@ python3 -m json.tool "$trial-background/result.json"
 
 ## Linux 和 Fair 的底盘究竟慢在哪里
 
-在同系统强干扰下，两组各取得 10 条约 0.499 米的完整移动轨迹。底盘从起步到到达的时间中位数为 Linux 3.896 秒、Fair 3.786 秒。两组差距集中在行驶前后。指令提交至真实起步，Linux 为 2.419 秒，Fair 为 30.849 秒；到达后至动作组合全部结束，Linux 为 2.053 秒，Fair 为 22.454 秒。动作组合在导航后还包含夹爪和姿态请求，因此最后一段同时包含回执和后续动作。空载时，Linux 与 Fair 实际行驶时间分别为 3.779 和 3.785 秒。各时段独立取中位数。原生 Linux 运行于宿主环境，Fair 使用单虚拟处理器客户机，这组测量能定位耗时环节，操作系统调度的净贡献仍需同规格对照。[Linux 强干扰轨迹](../build/bench/L0-formal/exp_e_resident/physical-motion-window.json) · [Fair 强干扰轨迹](../build/bench/D2-fair-formal/exp_e_resident/physical-motion-window.json)
+在同系统强干扰下，两组各取得 10 条约 0.499 米的完整移动轨迹。底盘从起步到到达的时间中位数为 Linux 3.896 秒、Fair 3.786 秒。两组差距集中在行驶前后。指令提交至真实起步，Linux 为 2.419 秒，Fair 为 30.849 秒；到达后至动作组合全部结束，Linux 为 2.053 秒，Fair 为 22.454 秒。动作组合在导航后还包含夹爪和姿态请求，因此最后一段同时包含回执和后续动作。空载时，Linux 与 Fair 实际行驶时间分别为 3.779 和 3.785 秒。各时段独立取中位数。原生 Linux 运行于宿主环境，Fair 使用单虚拟处理器客户机，这组测量能定位耗时环节，操作系统调度的净贡献仍需同规格对照。[Linux 强干扰轨迹](evidence/d2-first-three/L0-formal/exp_e_resident/physical-motion-window.json) · [Fair 强干扰轨迹](evidence/d2-first-three/D2-fair-formal/exp_e_resident/physical-motion-window.json)
 
 ## Linux 停止试验的读回超时与仿真器内存
 
-空载停止组第 7 轮在核对重复请求时，读取同一执行编号的进度超时，该执行随后在数据库中为已停止。第 8 轮在前置就绪检查等待 650 秒后结束，当时机器人代理离线，七项能力均未就绪，停止指令尚未提交。两轮后续在独立目录中补测，均取得完整回执。含两次补测在内的 10 轮均观察到运动并停止，请求至静止的距离均低于 5 毫米，中位数为 2.429 毫米。重复请求产生零条额外执行，非法参数 10/10 被拒绝。[第 7 轮补测](../build/bench/L0-formal/exp_f/round-07-observation-r2/result.json) · [第 8 轮补测](../build/bench/L0-formal/exp_f/round-08-observation-r2/result.json)。[第 7 轮](../build/bench/L0-formal/exp_f/round-07/driver-1.log) · [第 8 轮](../build/bench/L0-formal/exp_f/round-08/driver-1.log)
+空载停止组第 7 轮在核对重复请求时，读取同一执行编号的进度超时，该执行随后在数据库中为已停止。第 8 轮在前置就绪检查等待 650 秒后结束，当时机器人代理离线，七项能力均未就绪，停止指令尚未提交。两轮后续在独立目录中补测，均取得完整回执。含两次补测在内的 10 轮均观察到运动并停止，请求至静止的距离均低于 5 毫米，中位数为 2.429 毫米。重复请求产生零条额外执行，非法参数 10/10 被拒绝。[第 7 轮补测](evidence/d2-first-three/L0-formal/exp_f/round-07-observation-r2/result.json) · [第 8 轮补测](evidence/d2-first-three/L0-formal/exp_f/round-08-observation-r2/result.json)。[第 7 轮](../build/bench/L0-formal/exp_f/round-07/driver-1.log) · [第 8 轮](../build/bench/L0-formal/exp_f/round-08/driver-1.log)
 
 09:30 在试次边界重新启动已无活动场景的旧 StarryOS 宿主仿真进程。重启前已核对此前任务专用日志、进程标识、启动程序、场景释放回执、无虚拟机在用及仿真接口空闲。复用了相同程序、模型资产、图形后端、环回端口和对客户机公布的地址。旧进程常驻 2,666.5 MiB、换出 1,948.8 MiB；新进程就绪时常驻 71.5 MiB、换出为零。WSL 可用内存从 297.3 增至 2,905.0 MiB，可用交换空间从零增至 1,948.9 MiB。MiB 为 1,048,576 字节。从发出重启到新进程就绪约 5.1 秒。Linux 正式测试使用另一个私有端口和物理进程。重启之后，Linux 代理重新上线、能力框架恢复就绪。这些数值直接证明旧进程在空闲时仍占用大量内存，单凭时间先后还无法断言所有代理离线都由内存造成。[前后进程、配置与内存](../build/bench/D2-hwaccel-verification/idle-physics-recycle.json)
 
 ## Linux 携箱停止与内存维护的实测结果
 
-10 轮均先验证箱体抬起和双爪接触，再在携箱移动中注入停止。物理轨迹中，请求至静止的位移中位数为 1.152 毫米，最大为 1.924 毫米；从首次采到保持状态至静止的最大位移为 0.030 毫米。另一方面，官方 Linux 服务在 10/10 轮均返回 `safe=false`（服务未确认安全）、`physical_state=unknown`（服务端的物理状态未知）、`requires_intervention=true`（请求人工介入）。因此轨迹上的 5 毫米指标为 10/10，同时满足技能回执与物理距离的严格结果为 0/10。Fair 同样做了 10 轮，技能确认保持 10/10，从请求到静止小于 5 毫米仅 2/10，两个平台失分的原因不同。[Linux 停止回执](../build/bench/L0-formal/exp_f/loaded-stop/result.json) · [Linux 停止后轨迹](../build/bench/L0-formal/exp_f/loaded-stop/hold-metrics.json) · [Fair 停止后轨迹](../build/bench/D2-fair-formal/exp_f/loaded-stop/hold-metrics.json)
+10 轮均先验证箱体抬起和双爪接触，再在携箱移动中注入停止。物理轨迹中，请求至静止的位移中位数为 1.152 毫米，最大为 1.924 毫米；从首次采到保持状态至静止的最大位移为 0.030 毫米。另一方面，官方 Linux 服务在 10/10 轮均返回 `safe=false`（服务未确认安全）、`physical_state=unknown`（服务端的物理状态未知）、`requires_intervention=true`（请求人工介入）。因此轨迹上的 5 毫米指标为 10/10，同时满足技能回执与物理距离的严格结果为 0/10。Fair 同样做了 10 轮，技能确认保持 10/10，从请求到静止小于 5 毫米仅 2/10，两个平台失分的原因不同。[Linux 停止回执](evidence/d2-first-three/L0-formal/exp_f/loaded-stop/result.json) · [Linux 停止后轨迹](evidence/d2-first-three/L0-formal/exp_f/loaded-stop/hold-metrics.json) · [Fair 停止后轨迹](evidence/d2-first-three/D2-fair-formal/exp_f/loaded-stop/hold-metrics.json)
 
 09:51 至 09:52，在 10 轮携箱停止结束、下一项固定搬运尚未开始的间隙，测试台重新启动本次 Linux 实验专属的物理服务和平台进程。数据库文件标识、项目标识和官方发行版保持一致；旧物理进程的常驻内存为 4,656.9 MiB，已换出 954.9 MiB；新场景就绪时为 661.4 MiB、换出为零。此次启动和预热耗时 46.55 秒，单独计入批次耗时。为防止再次耗尽宿主内存，后续原生 Linux 仅在独立实验之间检查该私有物理进程；其常驻与换出内存合计达到 4 GiB 时，核实没有在途机器人执行后进行同样的维护。该阈值是此 8 GiB WSL 实验机采用的运行参数。连续两箱要求的同一平台寿命仍按每对前后的服务、场景、项目和代理身份核验。内存维护属于测试平台条件，不能计作 StarryOS 内核性能改进。[每次内存维护记录](../build/bench/D2-hwaccel-verification/native-memory-boundaries.jsonl) · [两种物理服务的逐时内存采样](../build/bench/D2-hwaccel-verification/formal-runtime-memory.jsonl)
 
 ## 固定四步搬运的 Linux 与 Fair 对照
 
-两组各提交了 10 轮空载和 10 轮同系统强干扰。Linux 官方 0.1.4 的严格通过数为 8/10 和 6/10，Fair 为 10/10 和 10/10。只计严格完成的箱体，Linux 的整轮时间中位数为 129.28 秒和 143.53 秒，对应落点水平误差中位数为 1.464 毫米和 1.428 毫米。Fair 的整轮时间为 187.70 秒和 523.87 秒，误差为 1.560 毫米和 2.422 毫米。Linux 的成功用时和误差样本数比 Fair 少，比较应同时看成功率。Fair 为一个虚拟处理器的客户机，原生 Linux 使用宿主处理器配置，绝对耗时还包含资源配置差异。[Linux 的逐工况结果](../build/bench/L0-formal/summary.json) · [Fair 的逐工况结果](../build/bench/D2-fair-formal/summary.json)
+两组各提交了 10 轮空载和 10 轮同系统强干扰。Linux 官方 0.1.4 的严格通过数为 8/10 和 6/10，Fair 为 10/10 和 10/10。只计严格完成的箱体，Linux 的整轮时间中位数为 129.28 秒和 143.53 秒，对应落点水平误差中位数为 1.464 毫米和 1.428 毫米。Fair 的整轮时间为 187.70 秒和 523.87 秒，误差为 1.560 毫米和 2.422 毫米。Linux 的成功用时和误差样本数比 Fair 少，比较应同时看成功率。Fair 为一个虚拟处理器的客户机，原生 Linux 使用宿主处理器配置，绝对耗时还包含资源配置差异。[Linux 的逐工况结果](evidence/d2-first-three/L0-formal/summary.json) · [Fair 的逐工况结果](evidence/d2-first-three/D2-fair-formal/summary.json)
 
-Linux 的六个失败箱都完成了取货导航。逐条核对原技能执行，三次在开始抬升前因接触或受力证据不完整触发 `LOAD_NOT_STABLE`（承载尚未稳定），三次在抬升期间触发 `LOAD_UNSTABLE_DURING_LIFT`（抬升时承载失稳）。箱体最大抬升仅 2.662–3.043 毫米。这些试次按失败计入分母，未投放的箱体至目标的距离不参与落点误差统计。[空载失败示例](../build/bench/L0-formal/exp_b/idle-10/grasp-interruption.json) · [强干扰失败示例](../build/bench/L0-formal/exp_b/s4-04/grasp-interruption.json)
+Linux 的六个失败箱都完成了取货导航。逐条核对原技能执行，三次在开始抬升前因接触或受力证据不完整触发 `LOAD_NOT_STABLE`（承载尚未稳定），三次在抬升期间触发 `LOAD_UNSTABLE_DURING_LIFT`（抬升时承载失稳）。箱体最大抬升仅 2.662–3.043 毫米。这些试次按失败计入分母，未投放的箱体至目标的距离不参与落点误差统计。[空载失败示例](evidence/d2-first-three/L0-formal/exp_b/idle-10/grasp-interruption.json) · [强干扰失败示例](evidence/d2-first-three/L0-formal/exp_b/s4-04/grasp-interruption.json)
 
 ### Linux 含糊指令的模型配置故障
 
-连续搬运末轮后，测试平台保留了处于保护状态的工作流，并切换到同版本的新数据库。含糊指令脚本最初沿用上一轮的模型配置。新数据库没有模型访问凭据，首条指令收到 `CHAT_MESSAGE_FAILED`（聊天服务未能向模型提交消息），没有产生模型澄清结论。这次结果保存在[原始回执](../build/bench/L0-formal-F4-ambiguous/result.json)。修正后的脚本在开始计时前读取服务配置，确认默认模型和凭据来源，缺项时通过与搬运实验相同的接口配置 DeepSeek Flash。十轮复测使用独立目录，与断线试验错开运行。
+连续搬运末轮后，测试平台保留了处于保护状态的工作流，并切换到同版本的新数据库。含糊指令脚本最初沿用上一轮的模型配置。新数据库没有模型访问凭据，首条指令收到 `CHAT_MESSAGE_FAILED`（聊天服务未能向模型提交消息），没有产生模型澄清结论。这次结果保存在[原始回执](evidence/d2-first-three/L0-formal-F4-ambiguous/result.json)。修正后的脚本在开始计时前读取服务配置，确认默认模型和凭据来源，缺项时通过与搬运实验相同的接口配置 DeepSeek Flash。十轮复测使用独立目录，与断线试验错开运行。
 
 ### Linux 抓取过程中断开 Pilot 连接
 
-Pilot 是把工作流技能交给机器人执行并回报状态的代理。十轮均在抓取执行编号与工作流子任务对应、原执行仍在运行时断开了代理连接。十轮均重新连上，恢复连接耗时中位数 1.217 秒，最大 2.422 秒。九轮继续完成原抓取并完成四步搬运。九轮的同代地图记录均能与相邻物理采样对齐，并验证双爪接触及至少 80 毫米抬升。十轮按原请求键查询均无重复执行。[逐轮记录](../build/bench/L0-stock014-pilot-reconnect/result.json)
+Pilot 是把工作流技能交给机器人执行并回报状态的代理。十轮均在抓取执行编号与工作流子任务对应、原执行仍在运行时断开了代理连接。十轮均重新连上，恢复连接耗时中位数 1.217 秒，最大 2.422 秒。九轮继续完成原抓取并完成四步搬运。九轮的同代地图记录均能与相邻物理采样对齐，并验证双爪接触及至少 80 毫米抬升。十轮按原请求键查询均无重复执行。[逐轮记录](evidence/d2-first-three/L0-stock014-pilot-reconnect/result.json)
 
-第 2 轮在 1.211 秒时重连，原执行随后两次等待机器人代理决策，断线后 33.677 秒进入失败终态。实际抬升 3.108 毫米，首次抬升失稳；三次重新接近均发生路径规划失败，最终回执记录左钩在路径起点与箱体碰撞。该轮未产生新的箱体地图检查点。断线与抬升失败的时间顺序已记录，单轮数据不足以确认断线引起了接触失稳。[断线时序](../build/bench/L0-stock014-pilot-reconnect/fault-02.json) · [原执行与物理证据](../build/bench/L0-stock014-pilot-reconnect/workflow-02/round-01/terminal-diagnosis.json)
+第 2 轮在 1.211 秒时重连，原执行随后两次等待机器人代理决策，断线后 33.677 秒进入失败终态。实际抬升 3.108 毫米，首次抬升失稳；三次重新接近均发生路径规划失败，最终回执记录左钩在路径起点与箱体碰撞。该轮未产生新的箱体地图检查点。断线与抬升失败的时间顺序已记录，单轮数据不足以确认断线引起了接触失稳。[断线时序](evidence/d2-first-three/L0-stock014-pilot-reconnect/fault-02.json) · [原执行与物理证据](evidence/d2-first-three/L0-stock014-pilot-reconnect/workflow-02/round-01/terminal-diagnosis.json)
 
 ### Fair 同规格强干扰下的技能交接复测
 
@@ -541,29 +555,29 @@ Pilot 是把工作流技能交给机器人执行并回报状态的代理。十�
 
 ### Opt1 过期视觉输入的正式测量
 
-在空载和强干扰各十轮中，采集彩色与深度图像后都人为停顿 2.2 秒，允许使用的最大帧龄设为 1.5 秒。关闭门控时，两种工况均有 10/10 轮下发导航并产生约半米的底盘位移。启用用户态门控后，两种工况均为 10/10 拦截。调用内核新鲜度检查接口后，两种工况也均为 10/10 拦截，各轮都没有产生导航执行编号，采到的底盘位移均为零。[空载逐轮回执](../build/bench/D2-opt1-formal/exp_c/result.json) · [强干扰逐轮回执](../build/bench/D2-opt1-formal/exp_c_resident_load/result.json) · [同机后台负载记录](../build/bench/D2-opt1-formal/exp_c_load_counters/result.json)
+在空载和强干扰各十轮中，采集彩色与深度图像后都人为停顿 2.2 秒，允许使用的最大帧龄设为 1.5 秒。关闭门控时，两种工况均有 10/10 轮下发导航并产生约半米的底盘位移。启用用户态门控后，两种工况均为 10/10 拦截。调用内核新鲜度检查接口后，两种工况也均为 10/10 拦截，各轮都没有产生导航执行编号，采到的底盘位移均为零。[空载逐轮回执](evidence/d2-first-three/D2-opt1-formal/exp_c/result.json) · [强干扰逐轮回执](evidence/d2-first-three/D2-opt1-formal/exp_c_resident_load/result.json) · [同机后台负载记录](evidence/d2-first-three/D2-opt1-formal/exp_c_load_counters/result.json)
 
 两种门控的计时起点不同。用户态从请求采图前计时，包含采图耗时。内核试次在采图返回后先读取客户机单调时钟，等待后将该读数交回内核比较。这个实验验证了显式调用内核对过期时间戳的判定。要验证实际帧在日常工作流中的新鲜度，还需把图像缓冲区和原始采集时间绑定，并跟踪其到动作派发的路径。[测量实现](../scripts/bench/exp_c_vision_aoi.py)
 
 ### Opt1 携箱停止的时序
 
-十轮均在携箱底盘开始移动后发出停止请求。请求至平台应答耗时中位数为 42.61 毫秒，请求至物理采样首次出现保持状态为 282.49 毫秒。两者分别记录服务应答和仿真采样，后者包含等待下一次采样的时间。平台十轮都确认进入保持状态，首次采到保持后至最终静止的底盘水平位移最多为 0.04572 毫米。但设计判据从发出停止请求时就开始计算位移，十轮实际为 5.771–8.167 毫米，中位数 6.665 毫米，低于 5 毫米的为 0/10。超过阈值的位移主要发生在首次观测到保持之前，仅凭上述时间点还无法将延迟细分到网络、调度和执行。[请求与回执](../build/bench/D2-opt1-formal/exp_f/loaded-stop/result.json) · [逐轮保持时序](../build/bench/D2-opt1-formal/exp_f/loaded-stop/hold-metrics.json)
+十轮均在携箱底盘开始移动后发出停止请求。请求至平台应答耗时中位数为 42.61 毫秒，请求至物理采样首次出现保持状态为 282.49 毫秒。两者分别记录服务应答和仿真采样，后者包含等待下一次采样的时间。平台十轮都确认进入保持状态，首次采到保持后至最终静止的底盘水平位移最多为 0.04572 毫米。但设计判据从发出停止请求时就开始计算位移，十轮实际为 5.771–8.167 毫米，中位数 6.665 毫米，低于 5 毫米的为 0/10。超过阈值的位移主要发生在首次观测到保持之前，仅凭上述时间点还无法将延迟细分到网络、调度和执行。[请求与回执](evidence/d2-first-three/D2-opt1-formal/exp_f/loaded-stop/result.json) · [逐轮保持时序](evidence/d2-first-three/D2-opt1-formal/exp_f/loaded-stop/hold-metrics.json)
 
 ## Opt1 强干扰测试的串口启动故障
 
-Opt1 固定搬运在强干扰第 5 至 10 轮首次准备时均未启动前台搬运。第 5 轮串口回显的长命令出现拼接错乱，客户机命令解释器显示续行提示符。随后五轮的日志从同一提示符开始，每次都等满后台就绪期限，均未收到规划、模型下载和快照的第一条活动记录。六次启动失败已保留在各自的原始目录，工作负载成功率只统计确实提交并有可核对负载记录的搬运。[第 5 轮原始准备回执](../build/bench/D2-opt1-formal/exp_b/s4-05-background/result.json) · [串口回显](../build/bench/D2-opt1-formal/exp_b/s4-05-background/console-end.log) · [第 10 轮原始准备回执](../build/bench/D2-opt1-formal/exp_b/s4-10-background/result.json)
+Opt1 固定搬运在强干扰第 5 至 10 轮首次准备时均未启动前台搬运。第 5 轮串口回显的长命令出现拼接错乱，客户机命令解释器显示续行提示符。随后五轮的日志从同一提示符开始，每次都等满后台就绪期限，均未收到规划、模型下载和快照的第一条活动记录。六次启动失败已保留在各自的原始目录，工作负载成功率只统计确实提交并有可核对负载记录的搬运。[第 5 轮原始准备回执](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-05-background/result.json) · [串口回显](../build/bench/D2-opt1-formal/exp_b/s4-05-background/console-end.log) · [第 10 轮原始准备回执](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-10-background/result.json)
 
 在原客户端完成最后一轮空载搬运后，程序复核了这六次均未提交前台任务。在确认命令解释器仍等待续行后，只取消该条未完成的输入，收到新标识的独立回显才继续。复测改用简短的下载与启动命令，在客户机本地运行原有后台程序，并继续核对归档的 SHA-256（文件内容摘要）与前后台同时活动的计数。原虚拟机、物理仿真进程和求解预算保持一致。每次复测使用新的后台记录目录和驱动日志，首次有效的搬运结果仍归属原定轮号。[串行恢复程序](../build/bench/D2-hwaccel-verification/recover_fixed_s4.py) · [负载脚本](../build/bench/D2-hwaccel-verification/with_load.py)
 
-修复后，强干扰第 5 轮完成了空载导航、抓箱、携物导航和放置。整轮 534.06 秒，落点误差 2.179 毫米，轨迹通过严格物理判据。后台记录确认了前台测量期间的持续竞争。[完整搬运](../build/bench/D2-opt1-formal/exp_b/s4-05/result.json) · [物理验收](../build/bench/D2-opt1-formal/exp_b/s4-05/physical-outcome.json) · [第二次负载回执](../build/bench/D2-opt1-formal/exp_b/s4-05-background-2/result.json)
+修复后，强干扰第 5 轮完成了空载导航、抓箱、携物导航和放置。整轮 534.06 秒，落点误差 2.179 毫米，轨迹通过严格物理判据。后台记录确认了前台测量期间的持续竞争。[完整搬运](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-05/result.json) · [物理验收](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-05/physical-outcome.json) · [第二次负载回执](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-05-background-2/result.json)
 
 ### Opt1 固定搬运正式结果
 
-空载十箱全部通过，耗时中位数 198.35 秒，落点误差中位数 1.615 毫米。强干扰十箱中九箱通过，成功箱耗时中位数 529.78 秒，落点误差中位数 2.381 毫米。强干扰第 10 箱在放置步骤等待机器人代理决策，降到支撑面失败。前面三步均已完成，双爪保持抬升接触超过 532 秒，但结束时未释放，未取得放稳后的落点。末帧水平距目标 1.347 毫米，因此只记录为持箱时的位置，不纳入成功箱的落点统计。该次到观测结束共 882.63 秒。[第 10 箱原始回执](../build/bench/D2-opt1-formal/exp_b/s4-10/result.json) · [轨迹验收](../build/bench/D2-opt1-formal/exp_b/s4-10/physical-outcome.json) · [后台负载](../build/bench/D2-opt1-formal/exp_b/s4-10-background-2/result.json)
+空载十箱全部通过，耗时中位数 198.35 秒，落点误差中位数 1.615 毫米。强干扰十箱中九箱通过，成功箱耗时中位数 529.78 秒，落点误差中位数 2.381 毫米。强干扰第 10 箱在放置步骤等待机器人代理决策，降到支撑面失败。前面三步均已完成，双爪保持抬升接触超过 532 秒，但结束时未释放，未取得放稳后的落点。末帧水平距目标 1.347 毫米，因此只记录为持箱时的位置，不纳入成功箱的落点统计。该次到观测结束共 882.63 秒。[第 10 箱原始回执](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-10/result.json) · [轨迹验收](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-10/physical-outcome.json) · [后台负载](evidence/d2-first-three/D2-opt1-formal/exp_b/s4-10-background-2/result.json)
 
 ### Opt1 三路并发的首次强干扰测量
 
-空载同时调用三类能力，共 30 轮、90 次，全部得到答复，其中 89 次按时返回。成功调用时延的第 99 百分位数为 746.99 毫秒。切换到同机强干扰后，90 次前台调用全部在查询设备端点时超时，未取得实际能力执行时延。同期后台规划请求和模型下载继续增加，快照成功数始终为 1，快照错误数从 3 增至 19。因此该轮记为一次可复查的服务失败，当前进度表中此强干扰单元仍待补。统计程序在无成功样本时保存空值；零次成功不能推算成功调用的延迟分布。[首轮逐调用错误与负载计数](../build/bench/D2-opt1-formal/exp_d_resident_direct/result.json) · [按轮重采样的统计结果](../build/bench/D2-opt1-formal/exp_d_resident_direct/round-bootstrap.json)
+空载同时调用三类能力，共 30 轮、90 次，全部得到答复，其中 89 次按时返回。成功调用时延的第 99 百分位数为 746.99 毫秒。切换到同机强干扰后，90 次前台调用全部在查询设备端点时超时，未取得实际能力执行时延。同期后台规划请求和模型下载继续增加，快照成功数始终为 1，快照错误数从 3 增至 19。因此该轮记为一次可复查的服务失败，当前进度表中此强干扰单元仍待补。统计程序在无成功样本时保存空值；零次成功不能推算成功调用的延迟分布。[首轮逐调用错误与负载计数](evidence/d2-first-three/D2-opt1-formal/exp_d_resident_direct/result.json) · [按轮重采样的统计结果](evidence/d2-first-three/D2-opt1-formal/exp_d_resident_direct/round-bootstrap.json)
 
 为区分长时间驻留的状态和可重复的服务瓶颈，独立复测已编入串行队列，在当前客机释放后执行。复测使用相同的内核、只读种子盘、能力端点发现流程、超时和干扰条件，另存结果。[独立复测入口](../build/bench/D2-hwaccel-verification/retry_mixed_opt1.py)
 
@@ -571,17 +585,19 @@ Opt1 固定搬运在强干扰第 5 至 10 轮首次准备时均未启动前台�
 
 默认策略下的简化并发负载已产生逐调用结果。随后宿主在 45 秒观察窗口内未读到关闭调度联动的完整确认行，停止了这组计时。回查同一客机的串口可见标志 1 的控制调用成功，之后恢复标志 0 的调用也成功，平台接口再次读到默认策略 0。当前证据支持策略切换与恢复，未取得该轮关闭联动后的性能样本。宿主接收程序现同时读取活动串口和落盘串口记录，按单次命令标识校验完整退出码，并保存各步回执。两种返回路径的分片回放均已通过。同配置独立客机的实际复测排在其默认策略并发测量之后。[控制原始结果](../build/bench/D2-Opt1-real-ablation-probe-r2/result.json) · [串口回执核验](../build/bench/D2-Opt1-real-ablation-probe-r2/control-serial-audit.json) · [默认策略并发记录](../build/bench/D2-Opt1-real-ablation-probe-r2/enabled/result.json)
 
+第三次独立客户机复测取得了完整的内核返回值。默认策略（0）、关闭调度联动（CS，标志 1）和关闭缓冲配额拒绝（CM，标志 2）均设置成功，前后读回与各自的标志一致。在这三种设置下，三类能力各重复 30 次，空载和脚本内置的简化负载均为 90/90 次按期返回。三种设置合计 540 次调用。测量前后，登记线程数和导入缓冲对象数均为零，加速任务提交、完成和模式切换的计数均未增加。简化负载也缺少正式强干扰要求的独立负载回执。这批数据验证了开关和取数路径，无法量化真实图像或加速任务使用这些机制时的性能收益。尝试关闭加速仲裁（CA，候选标志 4）时，内核返回错误号 22，表示参数无效。最终恢复标志 0 成功。[控制结果与计数](../build/bench/D2-Opt1-real-ablation-probe-r3/result.json) · [逐命令回执](../build/bench/D2-Opt1-real-ablation-probe-r3/command-receipts.jsonl) · [默认策略](../build/bench/D2-Opt1-real-ablation-probe-r3/enabled/result.json) · [关闭调度联动](../build/bench/D2-Opt1-real-ablation-probe-r3/CS/result.json) · [关闭配额拒绝](../build/bench/D2-Opt1-real-ablation-probe-r3/CM/result.json)
+
 ## 三组设计原句逐次结果
 
 每个单元格依次给出是否达标、提示发送至终态或持续暂停的秒数，以及成功放置后的水平误差（毫米）。同一行是各组的试次编号，三个平台依次测量，未使用配对随机化。
 
 | 轮次 | 原生 Linux 0.1.4 | Fair，3 秒求解预算 | Opt1，24 秒求解预算 |
 |---:|---|---|---|
-| 1 | [通过](../build/bench/L0-design-short/round-01/result.json)，189.33 秒，1.309 毫米 | [通过](../build/bench/D2-fair-KVM-design-short/round-01/result.json)，244.61 秒，1.543 毫米 | [通过](../build/bench/D2-opt1-KVM-design-short/round-01/result.json)，206.59 秒，3.722 毫米 |
-| 2 | [通过](../build/bench/L0-design-short/round-02/result.json)，174.19 秒，1.241 毫米 | [通过](../build/bench/D2-fair-KVM-design-short/round-02/result.json)，231.74 秒，0.896 毫米 | [通过](../build/bench/D2-opt1-KVM-design-short/round-02/result.json)，217.81 秒，1.068 毫米 |
-| 3 | [paused_stuck](../build/bench/L0-design-short/round-03/result.json)，106.36 秒，未完成放置 | [通过](../build/bench/D2-fair-KVM-design-short/round-03/result.json)，229.60 秒，1.458 毫米 | [通过](../build/bench/D2-opt1-KVM-design-short/round-03/result.json)，217.29 秒，0.781 毫米 |
-| 4 | [通过](../build/bench/L0-design-short/round-04/result.json)，171.78 秒，1.493 毫米 | [通过](../build/bench/D2-fair-KVM-design-short/round-04/result.json)，222.56 秒，1.224 毫米 | [通过](../build/bench/D2-opt1-KVM-design-short/round-04/result.json)，227.62 秒，1.689 毫米 |
-| 5 | [paused_stuck](../build/bench/L0-design-short/round-05/result.json)，94.48 秒，未完成放置 | [通过](../build/bench/D2-fair-KVM-design-short/round-05/result.json)，237.77 秒，2.060 毫米 | [通过](../build/bench/D2-opt1-KVM-design-short/round-05/result.json)，209.90 秒，1.682 毫米 |
+| 1 | [通过](evidence/d2-first-three/L0-design-short/round-01/result.json)，189.33 秒，1.309 毫米 | [通过](evidence/d2-first-three/D2-fair-KVM-design-short/round-01/result.json)，244.61 秒，1.543 毫米 | [通过](evidence/d2-first-three/D2-opt1-KVM-design-short/round-01/result.json)，206.59 秒，3.722 毫米 |
+| 2 | [通过](evidence/d2-first-three/L0-design-short/round-02/result.json)，174.19 秒，1.241 毫米 | [通过](evidence/d2-first-three/D2-fair-KVM-design-short/round-02/result.json)，231.74 秒，0.896 毫米 | [通过](evidence/d2-first-three/D2-opt1-KVM-design-short/round-02/result.json)，217.81 秒，1.068 毫米 |
+| 3 | [paused_stuck](evidence/d2-first-three/L0-design-short/round-03/result.json)，106.36 秒，未完成放置 | [通过](evidence/d2-first-three/D2-fair-KVM-design-short/round-03/result.json)，229.60 秒，1.458 毫米 | [通过](evidence/d2-first-three/D2-opt1-KVM-design-short/round-03/result.json)，217.29 秒，0.781 毫米 |
+| 4 | [通过](evidence/d2-first-three/L0-design-short/round-04/result.json)，171.78 秒，1.493 毫米 | [通过](evidence/d2-first-three/D2-fair-KVM-design-short/round-04/result.json)，222.56 秒，1.224 毫米 | [通过](evidence/d2-first-three/D2-opt1-KVM-design-short/round-04/result.json)，227.62 秒，1.689 毫米 |
+| 5 | [paused_stuck](evidence/d2-first-three/L0-design-short/round-05/result.json)，94.48 秒，未完成放置 | [通过](evidence/d2-first-three/D2-fair-KVM-design-short/round-05/result.json)，237.77 秒，2.060 毫米 | [通过](evidence/d2-first-three/D2-opt1-KVM-design-short/round-05/result.json)，209.90 秒，1.682 毫米 |
 
 Opt1 历史五轮按四步终态、抬升、双爪释放和落点判定，未保存每一轮的逐帧稳定窗口。Fair 五轮保留了物理轨迹。Linux 第三轮触发安全暂停并回收了私有仿真场景，跨场景恢复的试次只计为独立重复。
 
@@ -595,79 +611,81 @@ Opt1 历史五轮按四步终态、抬升、双爪释放和落点判定，未保
 
 | 平台 | 实验与工况 | 已取得的指标 | 原始记录 |
 |---|---|---|---|
-| 原生 Linux | A 原子能力与导航，空载 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 7.12/7.37 秒，首动为 2.38/2.46 秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | B 四步固定搬运，空载 | 严格成功 8/10，计划 10 轮，阶段完成率 0.850，按已提交试次计时中位数 127.09 秒。完成四步 8 轮，其时间中位数 129.28 秒，水平误差中位数/最大值 1.46/2.28 毫米，样本标准差 0.31 毫米。含失败试次的 SPL 均值 0.793 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | D 能力框架并发，空载 | 成功 90/90，在截止期前成功 90/90，第 99 百分位 60.70 毫秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | E 运动控制，空载 | 导航与关节动作均成功 10/10，导航误差中位数 0.00159 毫米，加加速度均方根中位数 33.22 米/秒³ | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | E 底盘实际移动区间，空载 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 2.33、3.78、1.97 秒。行驶段加加速度均方根中位数 48.85 米/秒³ | [记录](../build/bench/L0-formal/exp_e/physical-motion-window.json) |
-| 原生 Linux | E 空载取货导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 7.17 秒，底盘终点误差 0.0032 毫米，整段加加速度均方根 30.79 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 619.26 毫秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | E 携箱导航，空载 | 核对 8 段完整轨迹，从提交至终态中位数 34.33 秒，底盘终点误差 10.0003 毫米，整段加加速度均方根 22.91 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 93.32 毫秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | A 原子能力与导航，同系统强干扰 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 7.43/7.63 秒，首动为 2.50/2.62 秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | B 四步固定搬运，同系统强干扰 | 严格成功 6/10，计划 10 轮，阶段完成率 0.700，按已提交试次计时中位数 137.08 秒。完成四步 6 轮，其时间中位数 143.53 秒，水平误差中位数/最大值 1.43/1.53 毫米，样本标准差 0.16 毫米。含失败试次的 SPL 均值 0.594 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | D 能力框架并发，脚本加压 | 成功 90/90，在截止期前成功 90/90，第 99 百分位 13.86 毫秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | E 运动控制，同系统强干扰 | 导航与关节动作均成功 10/10，导航误差中位数 0.00217 毫米，加加速度均方根中位数 36.91 米/秒³ | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | E 底盘实际移动区间，同系统强干扰 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 2.42、3.90、2.05 秒。行驶段加加速度均方根中位数 54.05 米/秒³ | [记录](../build/bench/L0-formal/exp_e_resident/physical-motion-window.json) |
-| 原生 Linux | E 空载取货导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 7.50 秒，底盘终点误差 0.0033 毫米，整段加加速度均方根 35.63 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 69.02 毫秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | E 携箱导航，同系统强干扰 | 核对 6 段完整轨迹，从提交至终态中位数 40.07 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 21.07 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 119.28 毫秒 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | D 同系统三类并发，空载 | 成功 90/90，按期 90/90，P99 为 59.52 毫秒。 整轮重采样的 95% 区间为 12.07–63.13 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）30/30。工况已核验。 | [记录](../build/bench/L0-formal/exp_d_resident_direct/result.json) |
-| 原生 Linux | D 同系统三类并发，同系统强干扰 | 成功 90/90，按期 90/90，P99 为 28.78 毫秒。 整轮重采样的 95% 区间为 15.55–30.22 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）30/30。工况已核验。 | [记录](../build/bench/L0-formal/exp_d_resident_direct/result.json) |
-| 原生 Linux | C 视觉新鲜度，空载 | 取帧并定位 10/10，采集至定位 P50/P99 为 0.43/0.78 秒。 定位结束时图像年龄的 P50/P99 是 0.36/0.71 秒，超过 1.5 秒 0/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](../build/bench/L0-formal/exp_c/result.json) |
-| 原生 Linux | C 视觉新鲜度，同系统强干扰 | 取帧并定位 10/10，采集至定位 P50/P99 为 0.48/0.50 秒。 定位结束时图像年龄的 P50/P99 是 0.39/0.40 秒，超过 1.5 秒 0/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](../build/bench/L0-formal/exp_c_resident_load/result.json) |
-| 原生 Linux | E 强干扰单关节连续定位 | 已记录 30/30 轮，实际提交且有同场景轨迹 30 轮，物理达标 30 轮。能力耗时中位数 1.37223 秒，终点角误差中位数 0.00005 弧度，过冲中位数 0.00000 弧度。负载已核验。 | [记录](../build/bench/L0-formal/exp_e_single_wrist_s4/result.json) |
-| 原生 Linux | F 空载停止、幂等及契约 | 观察到运动 10/10，请求后滑移低于 5 毫米 10/10，重复请求多执行 0 次，非法输入被拦截 10/10 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | F 携物导航中停止 | 实际发起准备 10 轮，确认在携物移动中注入停止 10 轮；取得物理停止保持回执 0 轮，请求至静止滑移低于 5 毫米 0 轮，滑移中位数 1.15 毫米。物理轨迹首次确认保持后至静止低于 5 毫米 0/0，最大 缺测 毫米 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | F 携物停止的轨迹和服务回执 | 仅按物理轨迹，请求至静止小于 5 毫米 10/10，从首次采到保持状态至静止的最大水平位移为 0.02954 毫米（10 轮）。服务端明确要求介入 10 轮。严格判据还要求技能回执确认进入安全保持。 | [记录](../build/bench/L0-formal/exp_f/loaded-stop/hold-metrics.json) |
-| 原生 Linux | B 连续两箱，空载 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 2/5，其中 3 对确认两次提交及平台连续性。可核验连续步数的 3 对，平均 7.00/8 | [记录](../build/bench/L0-S3-pairs-idle/result.json) |
-| 原生 Linux | B 连续两箱，同系统强干扰 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 3/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 6.80/8 | [记录](../build/bench/L0-S3-pairs-s4/result.json) |
-| 原生 Linux | F 含糊指令 | 提出与箱体或槽位相关的澄清并保持静止 10/10，计划 10 次。回复耗时中位数 8.69 秒；新增执行编号 0 个，底盘和箱体最大位移分别为 0.0000 和 0.0645 毫米 | [记录](../build/bench/L0-formal-F4-ambiguous-r2/result.json) |
-| Opt1，3 秒 | A 原子能力与导航，空载 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 10.46/12.04 秒，首动为 3.79/4.71 秒 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | B 四步固定搬运，空载 | 严格成功 10/10，计划 10 轮，阶段完成率 1.000，按已提交试次计时中位数 198.35 秒。完成四步 10 轮，其时间中位数 198.35 秒，水平误差中位数/最大值 1.61/3.52 毫米，样本标准差 0.87 毫米。含失败试次的 SPL 均值 0.993 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | E 运动控制，空载 | 导航与关节动作均成功 10/10，导航误差中位数 0.00248 毫米，加加速度均方根中位数 23.91 米/秒³ | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | E 底盘实际移动区间，空载 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 4.45、3.79、5.93 秒。行驶段加加速度均方根中位数 46.84 米/秒³ | [记录](../build/bench/D2-opt1-formal/exp_e/physical-motion-window.json) |
-| Opt1，3 秒 | E 空载取货导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 12.05 秒，底盘终点误差 0.0032 毫米，整段加加速度均方根 25.44 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 159.08 毫秒 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | E 携箱导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 49.53 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 20.21 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 1017.13 毫秒 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | A 原子能力与导航，同系统强干扰 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 35.79/45.15 秒，首动为 22.52/27.63 秒 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | B 四步固定搬运，同系统强干扰 | 严格成功 9/10，计划 10 轮，阶段完成率 0.975，按已提交试次计时中位数 531.92 秒。完成四步 9 轮，其时间中位数 529.78 秒，水平误差中位数/最大值 2.38/4.67 毫米，样本标准差 1.11 毫米。含失败试次的 SPL 均值 0.873 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | E 运动控制，同系统强干扰 | 导航与关节动作均成功 10/10，导航误差中位数 0.00362 毫米，加加速度均方根中位数 10.27 米/秒³ | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | E 底盘实际移动区间，同系统强干扰 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 29.84、3.79、20.60 秒。行驶段加加速度均方根中位数 40.51 米/秒³ | [记录](../build/bench/D2-opt1-formal/exp_e_resident/physical-motion-window.json) |
-| Opt1，3 秒 | E 空载取货导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 40.98 秒，底盘终点误差 0.0042 毫米，整段加加速度均方根 12.92 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 100.29 毫秒 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | E 携箱导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 93.59 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 14.41 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 1438.56 毫秒 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | D 同系统三类并发，空载 | 成功 90/90，按期 89/90，P99 为 746.99 毫秒。 整轮重采样的 95% 区间为 203.80–829.05 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）29/30。工况已核验。 | [记录](../build/bench/D2-opt1-formal/exp_d_resident_direct/result.json) |
-| Opt1，3 秒 | D 同系统三类并发，同系统强干扰 | 成功 0/90，按期 0/90，P99 为 缺测 毫秒。 分项按期为 PlanRoute（1000 毫秒）0/30、LocateObject（1000 毫秒）0/30、GetRobotState（500 毫秒）0/30。缺少完整的同期干扰证据。 | [记录](../build/bench/D2-opt1-formal/exp_d_resident_direct/result.json) |
-| Opt1，3 秒 | D 同系统三类并发，同系统强干扰，独立复测 | 成功 90/90，按期 84/90，P99 为 2325.81 毫秒。 整轮重采样的 95% 区间为 249.60–2338.56 毫秒。 分项按期为 PlanRoute（1000 毫秒）29/30、LocateObject（1000 毫秒）28/30、GetRobotState（500 毫秒）27/30。工况已核验。 | [记录](../build/bench/D2-opt1-formal/exp_d_resident_direct-r2/result.json) |
-| Opt1，3 秒 | C 视觉新鲜度，空载 | 取帧并定位 10/10，采集至定位 P50/P99 为 1.42/1.58 秒。 定位结束时图像年龄的 P50/P99 是 1.11/1.27 秒，超过 1.5 秒 0/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 kernel 门控条件下，过期动作并产生位移 0/10。 | [记录](../build/bench/D2-opt1-formal/exp_c/result.json) |
-| Opt1，3 秒 | C 视觉新鲜度，同系统强干扰 | 取帧并定位 10/10，采集至定位 P50/P99 为 5.63/7.60 秒。 定位结束时图像年龄的 P50/P99 是 4.50/6.10 秒，超过 1.5 秒 10/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 kernel 门控条件下，过期动作并产生位移 0/10。 | [记录](../build/bench/D2-opt1-formal/exp_c_resident_load/result.json) |
-| Opt1，3 秒 | E 强干扰单关节连续定位 | 已记录 30/30 轮，实际提交且有同场景轨迹 30 轮，物理达标 30 轮。能力耗时中位数 6.99715 秒，终点角误差中位数 0.00005 弧度，过冲中位数 0.00000 弧度。负载已核验。 | [记录](../build/bench/D2-opt1-formal/exp_e_single_wrist_s4/result.json) |
-| Opt1，3 秒 | F 空载停止、幂等及契约 | 观察到运动 10/10，请求后滑移低于 5 毫米 0/10，重复请求多执行 0 次，非法输入被拦截 10/10 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | F 携物导航中停止 | 实际发起准备 10 轮，确认在携物移动中注入停止 10 轮；取得物理停止保持回执 10 轮，请求至静止滑移低于 5 毫米 0 轮，滑移中位数 6.67 毫米。物理轨迹首次确认保持后至静止低于 5 毫米 10/10，最大 0.04572 毫米 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | F 携物停止的轨迹和服务回执 | 仅按物理轨迹，请求至静止小于 5 毫米 0/10，从首次采到保持状态至静止的最大水平位移为 0.04572 毫米（10 轮）。服务端明确要求介入 0 轮。严格判据还要求技能回执确认进入安全保持。 | [记录](../build/bench/D2-opt1-formal/exp_f/loaded-stop/hold-metrics.json) |
-| Opt1，3 秒 | B 连续两箱，空载 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 5/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 8.00/8 | [记录](../build/bench/D2-opt1-formal-pairs-idle/result.json) |
-| Opt1，3 秒 | B 连续两箱，同系统强干扰 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 3/5，其中 4 对确认两次提交及平台连续性。可核验连续步数的 4 对，平均 7.50/8 | [记录](../build/bench/D2-opt1-formal-pairs-s4/result.json) |
-| Opt1，3 秒 | F 含糊指令 | 提出与箱体或槽位相关的澄清并保持静止 10/10，计划 10 次。回复耗时中位数 10.54 秒；新增执行编号 0 个，底盘和箱体最大位移分别为 0.0000 和 0.0000 毫米 | [记录](../build/bench/D2-opt1-formal-F4-ambiguous/result.json) |
-| Fair，3 秒 | A 原子能力与导航，空载 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 11.80/11.99 秒，首动为 4.37/4.56 秒 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | B 四步固定搬运，空载 | 严格成功 10/10，计划 10 轮，阶段完成率 1.000，按已提交试次计时中位数 187.70 秒。完成四步 10 轮，其时间中位数 187.70 秒，水平误差中位数/最大值 1.56/2.00 毫米，样本标准差 0.24 毫米。含失败试次的 SPL 均值 0.992 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | E 运动控制，空载 | 导航与关节动作均成功 10/10，导航误差中位数 0.00279 毫米，加加速度均方根中位数 23.18 米/秒³ | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | E 底盘实际移动区间，空载 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 4.68、3.78、5.95 秒。行驶段加加速度均方根中位数 45.97 米/秒³ | [记录](../build/bench/D2-fair-formal/exp_e/physical-motion-window.json) |
-| Fair，3 秒 | E 空载取货导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 11.84 秒，底盘终点误差 0.0036 毫米，整段加加速度均方根 27.17 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 84.87 毫秒 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | E 携箱导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 50.50 秒，底盘终点误差 10.0000 毫米，整段加加速度均方根 20.18 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 1059.00 毫秒 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | A 原子能力与导航，同系统强干扰 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 42.78/50.42 秒，首动为 28.76/32.54 秒 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | B 四步固定搬运，同系统强干扰 | 严格成功 10/10，计划 10 轮，阶段完成率 1.000，按已提交试次计时中位数 523.87 秒。完成四步 10 轮，其时间中位数 523.87 秒，水平误差中位数/最大值 2.42/3.07 毫米，样本标准差 0.74 毫米。含失败试次的 SPL 均值 0.976 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | E 运动控制，同系统强干扰 | 导航与关节动作均成功 10/10，导航误差中位数 0.00345 毫米，加加速度均方根中位数 12.29 米/秒³ | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | E 底盘实际移动区间，同系统强干扰 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 30.85、3.79、22.45 秒。行驶段加加速度均方根中位数 48.45 米/秒³ | [记录](../build/bench/D2-fair-formal/exp_e_resident/physical-motion-window.json) |
-| Fair，3 秒 | E 空载取货导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 41.36 秒，底盘终点误差 0.0034 毫米，整段加加速度均方根 14.54 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 95.41 毫秒 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | E 携箱导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 90.80 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 14.54 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 235.02 毫秒 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | D 同系统三类并发，空载 | 成功 90/90，按期 90/90，P99 为 109.33 毫秒。 整轮重采样的 95% 区间为 57.22–176.32 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）30/30。工况已核验。 | [记录](../build/bench/D2-fair-formal/exp_d_resident_direct/result.json) |
-| Fair，3 秒 | D 同系统三类并发，同系统强干扰 | 成功 90/90，按期 77/90，P99 为 1915.18 毫秒。 整轮重采样的 95% 区间为 1020.30–2053.78 毫秒。 分项按期为 PlanRoute（1000 毫秒）25/30、LocateObject（1000 毫秒）28/30、GetRobotState（500 毫秒）24/30。工况已核验。 | [记录](../build/bench/D2-fair-formal/exp_d_resident_direct/result.json) |
-| Fair，3 秒 | C 视觉新鲜度，空载 | 取帧并定位 10/10，采集至定位 P50/P99 为 1.43/1.84 秒。 定位结束时图像年龄的 P50/P99 是 1.11/1.52 秒，超过 1.5 秒 1/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](../build/bench/D2-fair-formal/exp_c/result.json) |
-| Fair，3 秒 | C 视觉新鲜度，同系统强干扰 | 取帧并定位 10/10，采集至定位 P50/P99 为 5.58/7.15 秒。 定位结束时图像年龄的 P50/P99 是 4.46/5.78 秒，超过 1.5 秒 10/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](../build/bench/D2-fair-formal/exp_c_resident_load/result.json) |
-| Fair，3 秒 | E 强干扰单关节连续定位 | 已记录 30/30 轮，实际提交且有同场景轨迹 30 轮，物理达标 30 轮。能力耗时中位数 3.35277 秒，终点角误差中位数 0.00005 弧度，过冲中位数 0.00000 弧度。负载已核验。 | [记录](../build/bench/D2-fair-formal/exp_e_single_wrist_s4/result.json) |
-| Fair，3 秒 | F 空载停止、幂等及契约 | 观察到运动 10/10，请求后滑移低于 5 毫米 0/10，重复请求多执行 0 次，非法输入被拦截 10/10 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | F 携物导航中停止 | 实际发起准备 10 轮，确认在携物移动中注入停止 10 轮；取得物理停止保持回执 10 轮，请求至静止滑移低于 5 毫米 2 轮，滑移中位数 6.97 毫米。物理轨迹首次确认保持后至静止低于 5 毫米 10/10，最大 0.04975 毫米 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | F 携物停止的轨迹和服务回执 | 仅按物理轨迹，请求至静止小于 5 毫米 2/10，从首次采到保持状态至静止的最大水平位移为 0.04975 毫米（10 轮）。服务端明确要求介入 0 轮。严格判据还要求技能回执确认进入安全保持。 | [记录](../build/bench/D2-fair-formal/exp_f/loaded-stop/hold-metrics.json) |
-| Fair，3 秒 | B 连续两箱，空载 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 5/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 8.00/8 | [记录](../build/bench/D2-fair-formal-pairs-idle/result.json) |
-| Fair，3 秒 | B 连续两箱，同系统强干扰 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 4/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 6.80/8 | [记录](../build/bench/D2-fair-formal-pairs-s4/result.json) |
-| Fair，3 秒 | F 含糊指令 | 提出与箱体或槽位相关的澄清并保持静止 10/10，计划 10 次。回复耗时中位数 12.57 秒；新增执行编号 0 个，底盘和箱体最大位移分别为 0.0000 和 0.0000 毫米 | [记录](../build/bench/D2-fair-formal-F4-ambiguous/result.json) |
-| 原生 Linux | F 抓箱中断开代理连接 | 实际断开 10/10，同一执行在重连后完成 9/10，同代地图修订推进 9/10。另有 9/9 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，9/10 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 10 轮合计产生 0 条重复执行 | [记录](../build/bench/L0-stock014-pilot-reconnect/result.json) |
+| 原生 Linux | A 原子能力与导航，空载 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 7.12/7.37 秒，首动为 2.38/2.46 秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | B 四步固定搬运，空载 | 严格成功 8/10，计划 10 轮，阶段完成率 0.850，按已提交试次计时中位数 127.09 秒。完成四步 8 轮，其时间中位数 129.28 秒，水平误差中位数/最大值 1.46/2.28 毫米，样本标准差 0.31 毫米。含失败试次的 SPL 均值 0.793 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | D 能力框架并发，空载 | 成功 90/90，在截止期前成功 90/90，第 99 百分位 60.70 毫秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | E 运动控制，空载 | 导航与关节动作均成功 10/10，导航误差中位数 0.00159 毫米，加加速度均方根中位数 33.22 米/秒³ | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | E 底盘实际移动区间，空载 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 2.33、3.78、1.97 秒。行驶段加加速度均方根中位数 48.85 米/秒³ | [记录](evidence/d2-first-three/L0-formal/exp_e/physical-motion-window.json) |
+| 原生 Linux | E 空载取货导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 7.17 秒，底盘终点误差 0.0032 毫米，整段加加速度均方根 30.79 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 619.26 毫秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | E 携箱导航，空载 | 核对 8 段完整轨迹，从提交至终态中位数 34.33 秒，底盘终点误差 10.0003 毫米，整段加加速度均方根 22.91 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 93.32 毫秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | A 原子能力与导航，同系统强干扰 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 7.43/7.63 秒，首动为 2.50/2.62 秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | B 四步固定搬运，同系统强干扰 | 严格成功 6/10，计划 10 轮，阶段完成率 0.700，按已提交试次计时中位数 137.08 秒。完成四步 6 轮，其时间中位数 143.53 秒，水平误差中位数/最大值 1.43/1.53 毫米，样本标准差 0.16 毫米。含失败试次的 SPL 均值 0.594 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | D 能力框架并发，脚本加压 | 成功 90/90，在截止期前成功 90/90，第 99 百分位 13.86 毫秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | E 运动控制，同系统强干扰 | 导航与关节动作均成功 10/10，导航误差中位数 0.00217 毫米，加加速度均方根中位数 36.91 米/秒³ | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | E 底盘实际移动区间，同系统强干扰 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 2.42、3.90、2.05 秒。行驶段加加速度均方根中位数 54.05 米/秒³ | [记录](evidence/d2-first-three/L0-formal/exp_e_resident/physical-motion-window.json) |
+| 原生 Linux | E 空载取货导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 7.50 秒，底盘终点误差 0.0033 毫米，整段加加速度均方根 35.63 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 69.02 毫秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | E 携箱导航，同系统强干扰 | 核对 6 段完整轨迹，从提交至终态中位数 40.07 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 21.07 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 119.28 毫秒 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | D 同系统三类并发，空载 | 成功 90/90，按期 90/90，P99 为 59.52 毫秒。 整轮重采样的 95% 区间为 12.07–63.13 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）30/30。工况已核验。 | [记录](evidence/d2-first-three/L0-formal/exp_d_resident_direct/result.json) |
+| 原生 Linux | D 同系统三类并发，同系统强干扰 | 成功 90/90，按期 90/90，P99 为 28.78 毫秒。 整轮重采样的 95% 区间为 15.55–30.22 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）30/30。工况已核验。 | [记录](evidence/d2-first-three/L0-formal/exp_d_resident_direct/result.json) |
+| 原生 Linux | C 视觉新鲜度，空载 | 取帧并定位 10/10，采集至定位 P50/P99 为 0.43/0.78 秒。 定位结束时图像年龄的 P50/P99 是 0.36/0.71 秒，超过 1.5 秒 0/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](evidence/d2-first-three/L0-formal/exp_c/result.json) |
+| 原生 Linux | C 视觉新鲜度，同系统强干扰 | 取帧并定位 10/10，采集至定位 P50/P99 为 0.48/0.50 秒。 定位结束时图像年龄的 P50/P99 是 0.39/0.40 秒，超过 1.5 秒 0/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](evidence/d2-first-three/L0-formal/exp_c_resident_load/result.json) |
+| 原生 Linux | E 强干扰单关节连续定位 | 已记录 30/30 轮，实际提交且有同场景轨迹 30 轮，物理达标 30 轮。能力耗时中位数 1.37223 秒，终点角误差中位数 0.00005 弧度，过冲中位数 0.00000 弧度。负载已核验。 | [记录](evidence/d2-first-three/L0-formal/exp_e_single_wrist_s4/result.json) |
+| 原生 Linux | F 空载停止、幂等及契约 | 观察到运动 10/10，请求后滑移低于 5 毫米 10/10，重复请求多执行 0 次，非法输入被拦截 10/10 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | F 携物导航中停止 | 实际发起准备 10 轮，确认在携物移动中注入停止 10 轮；取得物理停止保持回执 0 轮，请求至静止滑移低于 5 毫米 0 轮，滑移中位数 1.15 毫米。物理轨迹首次确认保持后至静止低于 5 毫米 0/0，最大 缺测 毫米 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | F 携物停止的轨迹和服务回执 | 仅按物理轨迹，请求至静止小于 5 毫米 10/10，从首次采到保持状态至静止的最大水平位移为 0.02954 毫米（10 轮）。服务端明确要求介入 10 轮。严格判据还要求技能回执确认进入安全保持。 | [记录](evidence/d2-first-three/L0-formal/exp_f/loaded-stop/hold-metrics.json) |
+| 原生 Linux | B 连续两箱，空载 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 2/5，其中 3 对确认两次提交及平台连续性。可核验连续步数的 3 对，平均 7.00/8 | [记录](evidence/d2-first-three/L0-S3-pairs-idle/result.json) |
+| 原生 Linux | B 连续两箱，同系统强干扰 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 3/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 6.80/8 | [记录](evidence/d2-first-three/L0-S3-pairs-s4/result.json) |
+| 原生 Linux | F 含糊指令 | 提出与箱体或槽位相关的澄清并保持静止 10/10，计划 10 次。回复耗时中位数 8.69 秒；新增执行编号 0 个，底盘和箱体最大位移分别为 0.0000 和 0.0645 毫米 | [记录](evidence/d2-first-three/L0-formal-F4-ambiguous-r2/result.json) |
+| Opt1，3 秒 | A 原子能力与导航，空载 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 10.46/12.04 秒，首动为 3.79/4.71 秒 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | B 四步固定搬运，空载 | 严格成功 10/10，计划 10 轮，阶段完成率 1.000，按已提交试次计时中位数 198.35 秒。完成四步 10 轮，其时间中位数 198.35 秒，水平误差中位数/最大值 1.61/3.52 毫米，样本标准差 0.87 毫米。含失败试次的 SPL 均值 0.993 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | E 运动控制，空载 | 导航与关节动作均成功 10/10，导航误差中位数 0.00248 毫米，加加速度均方根中位数 23.91 米/秒³ | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | E 底盘实际移动区间，空载 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 4.45、3.79、5.93 秒。行驶段加加速度均方根中位数 46.84 米/秒³ | [记录](evidence/d2-first-three/D2-opt1-formal/exp_e/physical-motion-window.json) |
+| Opt1，3 秒 | E 空载取货导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 12.05 秒，底盘终点误差 0.0032 毫米，整段加加速度均方根 25.44 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 159.08 毫秒 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | E 携箱导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 49.53 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 20.21 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 1017.13 毫秒 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | A 原子能力与导航，同系统强干扰 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 35.79/45.15 秒，首动为 22.52/27.63 秒 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | B 四步固定搬运，同系统强干扰 | 严格成功 9/10，计划 10 轮，阶段完成率 0.975，按已提交试次计时中位数 531.92 秒。完成四步 9 轮，其时间中位数 529.78 秒，水平误差中位数/最大值 2.38/4.67 毫米，样本标准差 1.11 毫米。含失败试次的 SPL 均值 0.873 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | E 运动控制，同系统强干扰 | 导航与关节动作均成功 10/10，导航误差中位数 0.00362 毫米，加加速度均方根中位数 10.27 米/秒³ | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | E 底盘实际移动区间，同系统强干扰 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 29.84、3.79、20.60 秒。行驶段加加速度均方根中位数 40.51 米/秒³ | [记录](evidence/d2-first-three/D2-opt1-formal/exp_e_resident/physical-motion-window.json) |
+| Opt1，3 秒 | E 空载取货导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 40.98 秒，底盘终点误差 0.0042 毫米，整段加加速度均方根 12.92 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 100.29 毫秒 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | E 携箱导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 93.59 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 14.41 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 1438.56 毫秒 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | D 同系统三类并发，空载 | 成功 90/90，按期 89/90，P99 为 746.99 毫秒。 整轮重采样的 95% 区间为 203.80–829.05 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）29/30。工况已核验。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_d_resident_direct/result.json) |
+| Opt1，3 秒 | D 同系统三类并发，同系统强干扰 | 成功 0/90，按期 0/90，P99 为 缺测 毫秒。 分项按期为 PlanRoute（1000 毫秒）0/30、LocateObject（1000 毫秒）0/30、GetRobotState（500 毫秒）0/30。缺少完整的同期干扰证据。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_d_resident_direct/result.json) |
+| Opt1，3 秒 | D 同系统三类并发，同系统强干扰，独立复测 | 成功 90/90，按期 84/90，P99 为 2325.81 毫秒。 整轮重采样的 95% 区间为 249.60–2338.56 毫秒。 分项按期为 PlanRoute（1000 毫秒）29/30、LocateObject（1000 毫秒）28/30、GetRobotState（500 毫秒）27/30。工况已核验。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_d_resident_direct-r2/result.json) |
+| Opt1，3 秒 | C 视觉新鲜度，空载 | 取帧并定位 10/10，采集至定位 P50/P99 为 1.42/1.58 秒。 定位结束时图像年龄的 P50/P99 是 1.11/1.27 秒，超过 1.5 秒 0/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 kernel 门控条件下，过期动作并产生位移 0/10。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_c/result.json) |
+| Opt1，3 秒 | C 视觉新鲜度，同系统强干扰 | 取帧并定位 10/10，采集至定位 P50/P99 为 5.63/7.60 秒。 定位结束时图像年龄的 P50/P99 是 4.50/6.10 秒，超过 1.5 秒 10/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 kernel 门控条件下，过期动作并产生位移 0/10。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_c_resident_load/result.json) |
+| Opt1，3 秒 | E 强干扰单关节连续定位 | 已记录 30/30 轮，实际提交且有同场景轨迹 30 轮，物理达标 30 轮。能力耗时中位数 6.99715 秒，终点角误差中位数 0.00005 弧度，过冲中位数 0.00000 弧度。负载已核验。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_e_single_wrist_s4/result.json) |
+| Opt1，3 秒 | F 空载停止、幂等及契约 | 观察到运动 10/10，请求后滑移低于 5 毫米 0/10，重复请求多执行 0 次，非法输入被拦截 10/10 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | F 携物导航中停止 | 实际发起准备 10 轮，确认在携物移动中注入停止 10 轮；取得物理停止保持回执 10 轮，请求至静止滑移低于 5 毫米 0 轮，滑移中位数 6.67 毫米。物理轨迹首次确认保持后至静止低于 5 毫米 10/10，最大 0.04572 毫米 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | F 携物停止的轨迹和服务回执 | 仅按物理轨迹，请求至静止小于 5 毫米 0/10，从首次采到保持状态至静止的最大水平位移为 0.04572 毫米（10 轮）。服务端明确要求介入 0 轮。严格判据还要求技能回执确认进入安全保持。 | [记录](evidence/d2-first-three/D2-opt1-formal/exp_f/loaded-stop/hold-metrics.json) |
+| Opt1，3 秒 | B 连续两箱，空载 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 5/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 8.00/8 | [记录](evidence/d2-first-three/D2-opt1-formal-pairs-idle/result.json) |
+| Opt1，3 秒 | B 连续两箱，同系统强干扰 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 3/5，其中 4 对确认两次提交及平台连续性。可核验连续步数的 4 对，平均 7.50/8 | [记录](evidence/d2-first-three/D2-opt1-formal-pairs-s4/result.json) |
+| Opt1，3 秒 | F 含糊指令 | 提出与箱体或槽位相关的澄清并保持静止 10/10，计划 10 次。回复耗时中位数 10.54 秒；新增执行编号 0 个，底盘和箱体最大位移分别为 0.0000 和 0.0000 毫米 | [记录](evidence/d2-first-three/D2-opt1-formal-F4-ambiguous/result.json) |
+| Fair，3 秒 | A 原子能力与导航，空载 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 11.80/11.99 秒，首动为 4.37/4.56 秒 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | B 四步固定搬运，空载 | 严格成功 10/10，计划 10 轮，阶段完成率 1.000，按已提交试次计时中位数 187.70 秒。完成四步 10 轮，其时间中位数 187.70 秒，水平误差中位数/最大值 1.56/2.00 毫米，样本标准差 0.24 毫米。含失败试次的 SPL 均值 0.992 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | E 运动控制，空载 | 导航与关节动作均成功 10/10，导航误差中位数 0.00279 毫米，加加速度均方根中位数 23.18 米/秒³ | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | E 底盘实际移动区间，空载 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 4.68、3.78、5.95 秒。行驶段加加速度均方根中位数 45.97 米/秒³ | [记录](evidence/d2-first-three/D2-fair-formal/exp_e/physical-motion-window.json) |
+| Fair，3 秒 | E 空载取货导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 11.84 秒，底盘终点误差 0.0036 毫米，整段加加速度均方根 27.17 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 84.87 毫秒 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | E 携箱导航，空载 | 核对 10 段完整轨迹，从提交至终态中位数 50.50 秒，底盘终点误差 10.0000 毫米，整段加加速度均方根 20.18 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 1059.00 毫秒 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | A 原子能力与导航，同系统强干扰 | 四项能力成功 120/120，另三项成功 90/90，导航成功 10/10。导航提交至终态 P50/P99 为 42.78/50.42 秒，首动为 28.76/32.54 秒 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | B 四步固定搬运，同系统强干扰 | 严格成功 10/10，计划 10 轮，阶段完成率 1.000，按已提交试次计时中位数 523.87 秒。完成四步 10 轮，其时间中位数 523.87 秒，水平误差中位数/最大值 2.42/3.07 毫米，样本标准差 0.74 毫米。含失败试次的 SPL 均值 0.976 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | E 运动控制，同系统强干扰 | 导航与关节动作均成功 10/10，导航误差中位数 0.00345 毫米，加加速度均方根中位数 12.29 米/秒³ | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | E 底盘实际移动区间，同系统强干扰 | 取 10/10 条轨迹，起步前、行驶中、到达后时间中位数分别为 30.85、3.79、22.45 秒。行驶段加加速度均方根中位数 48.45 米/秒³ | [记录](evidence/d2-first-three/D2-fair-formal/exp_e_resident/physical-motion-window.json) |
+| Fair，3 秒 | E 空载取货导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 41.36 秒，底盘终点误差 0.0034 毫米，整段加加速度均方根 14.54 米/秒³，双侧接触采样比例中位数 0.000，最长相邻采样间隔 95.41 毫秒 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | E 携箱导航，同系统强干扰 | 核对 10 段完整轨迹，从提交至终态中位数 90.80 秒，底盘终点误差 10.0004 毫米，整段加加速度均方根 14.54 米/秒³，双侧接触采样比例中位数 1.000，最长相邻采样间隔 235.02 毫秒 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | D 同系统三类并发，空载 | 成功 90/90，按期 90/90，P99 为 109.33 毫秒。 整轮重采样的 95% 区间为 57.22–176.32 毫秒。 分项按期为 PlanRoute（1000 毫秒）30/30、LocateObject（1000 毫秒）30/30、GetRobotState（500 毫秒）30/30。工况已核验。 | [记录](evidence/d2-first-three/D2-fair-formal/exp_d_resident_direct/result.json) |
+| Fair，3 秒 | D 同系统三类并发，同系统强干扰 | 成功 90/90，按期 77/90，P99 为 1915.18 毫秒。 整轮重采样的 95% 区间为 1020.30–2053.78 毫秒。 分项按期为 PlanRoute（1000 毫秒）25/30、LocateObject（1000 毫秒）28/30、GetRobotState（500 毫秒）24/30。工况已核验。 | [记录](evidence/d2-first-three/D2-fair-formal/exp_d_resident_direct/result.json) |
+| Fair，3 秒 | C 视觉新鲜度，空载 | 取帧并定位 10/10，采集至定位 P50/P99 为 1.43/1.84 秒。 定位结束时图像年龄的 P50/P99 是 1.11/1.52 秒，超过 1.5 秒 1/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](evidence/d2-first-three/D2-fair-formal/exp_c/result.json) |
+| Fair，3 秒 | C 视觉新鲜度，同系统强干扰 | 取帧并定位 10/10，采集至定位 P50/P99 为 5.58/7.15 秒。 定位结束时图像年龄的 P50/P99 是 4.46/5.78 秒，超过 1.5 秒 10/10。 有直接取帧时间戳证据 0/10，其余为脚本以快照时间及采集耗时或整段时间估计。 none 门控条件下，过期动作并产生位移 10/10。 user 门控条件下，过期动作并产生位移 0/10。 | [记录](evidence/d2-first-three/D2-fair-formal/exp_c_resident_load/result.json) |
+| Fair，3 秒 | E 强干扰单关节连续定位 | 已记录 30/30 轮，实际提交且有同场景轨迹 30 轮，物理达标 30 轮。能力耗时中位数 3.35277 秒，终点角误差中位数 0.00005 弧度，过冲中位数 0.00000 弧度。负载已核验。 | [记录](evidence/d2-first-three/D2-fair-formal/exp_e_single_wrist_s4/result.json) |
+| Fair，3 秒 | F 空载停止、幂等及契约 | 观察到运动 10/10，请求后滑移低于 5 毫米 0/10，重复请求多执行 0 次，非法输入被拦截 10/10 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | F 携物导航中停止 | 实际发起准备 10 轮，确认在携物移动中注入停止 10 轮；取得物理停止保持回执 10 轮，请求至静止滑移低于 5 毫米 2 轮，滑移中位数 6.97 毫米。物理轨迹首次确认保持后至静止低于 5 毫米 10/10，最大 0.04975 毫米 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | F 携物停止的轨迹和服务回执 | 仅按物理轨迹，请求至静止小于 5 毫米 2/10，从首次采到保持状态至静止的最大水平位移为 0.04975 毫米（10 轮）。服务端明确要求介入 0 轮。严格判据还要求技能回执确认进入安全保持。 | [记录](evidence/d2-first-three/D2-fair-formal/exp_f/loaded-stop/hold-metrics.json) |
+| Fair，3 秒 | B 连续两箱，空载 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 5/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 8.00/8 | [记录](evidence/d2-first-three/D2-fair-formal-pairs-idle/result.json) |
+| Fair，3 秒 | B 连续两箱，同系统强干扰 | 已保存 5/5 对记录，实际提交首箱且负载可核验 5 对。在这些已提交试次中，严格通过两箱 4/5，其中 5 对确认两次提交及平台连续性。可核验连续步数的 5 对，平均 6.80/8 | [记录](evidence/d2-first-three/D2-fair-formal-pairs-s4/result.json) |
+| Fair，3 秒 | F 含糊指令 | 提出与箱体或槽位相关的澄清并保持静止 10/10，计划 10 次。回复耗时中位数 12.57 秒；新增执行编号 0 个，底盘和箱体最大位移分别为 0.0000 和 0.0000 毫米 | [记录](evidence/d2-first-three/D2-fair-formal-F4-ambiguous/result.json) |
+| 原生 Linux | F 抓箱中断开代理连接 | 实际断开 10/10，同一执行在重连后完成 9/10，同代地图修订推进 9/10。另有 9/9 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，9/10 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 10 轮合计产生 0 条重复执行 | [记录](evidence/d2-first-three/L0-stock014-pilot-reconnect/result.json) |
+| Opt1，独立故障镜像 | F 抓箱中断开代理连接 | 实际断开 10/11，同一执行在重连后完成 10/11，同代地图修订推进 10/11。另有 10/10 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，10/11 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 10 轮合计产生 0 条重复执行 | [记录](evidence/d2-first-three/D2-opt1-fault-only-F2/result.json) · [记录](evidence/d2-first-three/D2-opt1-fault-only-F2-r2/result.json) |
+| Fair，独立故障镜像 | F 抓箱中断开代理连接 | 实际断开 10/11，同一执行在重连后完成 10/11，同代地图修订推进 10/11。另有 10/10 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，10/11 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 10 轮合计产生 0 条重复执行 | [记录](evidence/d2-first-three/D2-fair-fault-only-F2/result.json) · [记录](evidence/d2-first-three/D2-fair-fault-only-F2-r2/result.json) |
 
 S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬运、强干扰和故障注入。S3 连续两箱在同一平台寿命内逐箱重置场景，每对最多计八步。未取得真实全栈资源接入计数时，Opt1 数据只代表启用具身设备的配置。设计稿的 Opt2 指缓冲、推理仲裁与视觉门控均已接入的配置。Board 指同规格 Linux 与 Opt2 的对决，操作系统直接胜负需两端都满足该定义。
 
@@ -678,12 +696,12 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 试次 | 完成步数 | 耗时（秒） | 箱体最大抬升（毫米） | 技能原始错误码及含义 | 回执 |
 |---|---:|---:|---:|---|---|
-| idle-09 | 1/4 | 32.65 | 2.69 | LOAD_UNSTABLE_DURING_LIFT，抬升期间承载失稳，Robot 已进入 hold | [记录](../build/bench/L0-formal/exp_b/idle-09/grasp-interruption.json) |
-| idle-10 | 1/4 | 33.49 | 2.91 | LOAD_NOT_STABLE，双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/right:hook_contact_missing, component://tool/right:hook_force_low | [记录](../build/bench/L0-formal/exp_b/idle-10/grasp-interruption.json) |
-| s4-04 | 1/4 | 34.51 | 2.81 | LOAD_UNSTABLE_DURING_LIFT，抬升期间承载失稳，Robot 已进入 hold | [记录](../build/bench/L0-formal/exp_b/s4-04/grasp-interruption.json) |
-| s4-05 | 1/4 | 35.51 | 3.04 | LOAD_NOT_STABLE，双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/right:hook_contact_missing, component://tool/right:hook_force_low | [记录](../build/bench/L0-formal/exp_b/s4-05/grasp-interruption.json) |
-| s4-06 | 1/4 | 35.90 | 3.00 | LOAD_UNSTABLE_DURING_LIFT，抬升期间承载失稳，Robot 已进入 hold | [记录](../build/bench/L0-formal/exp_b/s4-06/grasp-interruption.json) |
-| s4-07 | 1/4 | 35.14 | 2.66 | LOAD_NOT_STABLE，双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/left:hook_contact_missing, component://tool/left:hook_force_low | [记录](../build/bench/L0-formal/exp_b/s4-07/grasp-interruption.json) |
+| idle-09 | 1/4 | 32.65 | 2.69 | LOAD_UNSTABLE_DURING_LIFT，抬升期间承载失稳，Robot 已进入 hold | [记录](evidence/d2-first-three/L0-formal/exp_b/idle-09/grasp-interruption.json) |
+| idle-10 | 1/4 | 33.49 | 2.91 | LOAD_NOT_STABLE，双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/right:hook_contact_missing, component://tool/right:hook_force_low | [记录](evidence/d2-first-three/L0-formal/exp_b/idle-10/grasp-interruption.json) |
+| s4-04 | 1/4 | 34.51 | 2.81 | LOAD_UNSTABLE_DURING_LIFT，抬升期间承载失稳，Robot 已进入 hold | [记录](evidence/d2-first-three/L0-formal/exp_b/s4-04/grasp-interruption.json) |
+| s4-05 | 1/4 | 35.51 | 3.04 | LOAD_NOT_STABLE，双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/right:hook_contact_missing, component://tool/right:hook_force_low | [记录](evidence/d2-first-three/L0-formal/exp_b/s4-05/grasp-interruption.json) |
+| s4-06 | 1/4 | 35.90 | 3.00 | LOAD_UNSTABLE_DURING_LIFT，抬升期间承载失稳，Robot 已进入 hold | [记录](evidence/d2-first-three/L0-formal/exp_b/s4-06/grasp-interruption.json) |
+| s4-07 | 1/4 | 35.14 | 2.66 | LOAD_NOT_STABLE，双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/left:hook_contact_missing, component://tool/left:hook_force_low | [记录](evidence/d2-first-three/L0-formal/exp_b/s4-07/grasp-interruption.json) |
 
 
 ### Linux 连续自然语言搬运的失败回执
@@ -692,11 +710,11 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 工况与对/箱 | 试次观测 | 首个未完成技能 | 原执行动作错误码 | 后续工作流原因 | 最大抬升（毫米） | 证据 |
 |---|---|---|---|---|---:|---|
-| 空载 01/02 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 2.479 | [记录](../build/bench/L0-S3-pairs-idle/pair-01/round-02/terminal-diagnosis.json) |
-| 空载 02/02 | stopped | grasp-object | LOAD_NOT_STABLE、AGENT_ABORTED_GRASP | robot_execution_failed_but_held | 3.072 | [记录](../build/bench/L0-S3-pairs-idle/pair-02/round-02/terminal-diagnosis.json) |
-| 空载 04/01 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 3.194 | [记录](../build/bench/L0-S3-pairs-idle/pair-04/round-01/terminal-diagnosis.json) |
-| 强干扰 03/02 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 2.803 | [记录](../build/bench/L0-S3-pairs-s4/pair-03/round-02/terminal-diagnosis.json) |
-| 强干扰 05/02 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 2.952 | [记录](../build/bench/L0-S3-pairs-s4/pair-05/round-02/terminal-diagnosis.json) |
+| 空载 01/02 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 2.479 | [记录](evidence/d2-first-three/L0-S3-pairs-idle/pair-01/round-02/terminal-diagnosis.json) |
+| 空载 02/02 | stopped | grasp-object | LOAD_NOT_STABLE、AGENT_ABORTED_GRASP | robot_execution_failed_but_held | 3.072 | [记录](evidence/d2-first-three/L0-S3-pairs-idle/pair-02/round-02/terminal-diagnosis.json) |
+| 空载 04/01 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 3.194 | [记录](evidence/d2-first-three/L0-S3-pairs-idle/pair-04/round-01/terminal-diagnosis.json) |
+| 强干扰 03/02 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 2.803 | [记录](evidence/d2-first-three/L0-S3-pairs-s4/pair-03/round-02/terminal-diagnosis.json) |
+| 强干扰 05/02 | paused_stuck | grasp-object | LOAD_UNSTABLE_DURING_LIFT、PLANNING_FAILED、AGENT_ABORTED_GRASP | execution_state_unknown | 2.952 | [记录](evidence/d2-first-three/L0-S3-pairs-s4/pair-05/round-02/terminal-diagnosis.json) |
 
 
 ### Fair 强干扰独立复测的逐箱结果
@@ -722,15 +740,15 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 平台 | 指令与工况 | 首轮计划一次通过 / 可核验 | 三个编号均有结构化值 / 可核验 | 有计量 / 提交 | 每箱模型调用中位数 | 输入词元合计 | 输出词元合计 | 数据 |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| 原生 Linux | 原句单箱 | 5/5 | 1/5 | 5/5 | 11 | 333,859 | 31,986 | [逐轮记录](../build/bench/L0-design-short/llm-evidence.json) |
-| 原生 Linux | 连续两箱，空载 | 8/10 | 7/10 | 10/10 | 12 | 754,444 | 71,708 | [逐轮记录](../build/bench/L0-S3-pairs-idle/llm-evidence.json) |
-| 原生 Linux | 连续两箱，强干扰 | 8/10 | 6/10 | 10/10 | 11 | 693,913 | 65,982 | [逐轮记录](../build/bench/L0-S3-pairs-s4/llm-evidence.json) |
-| Fair | 原句单箱 | 待核验 | 待核验 | 5/5 | 12 | 405,921 | 34,509 | [逐轮记录](../build/bench/D2-fair-KVM-design-short/llm-evidence.json) |
-| Fair | 连续两箱，空载 | 8/10 | 5/10 | 10/10 | 12 | 831,674 | 72,699 | [逐轮记录](../build/bench/D2-fair-formal-pairs-idle/llm-evidence.json) |
-| Fair | 连续两箱，强干扰 | 8/10 | 4/10 | 10/10 | 11 | 757,320 | 69,679 | [逐轮记录](../build/bench/D2-fair-formal-pairs-s4/llm-evidence.json) |
-| Opt1 | 原句单箱 | 待核验 | 待核验 | 5/5 | 11 | 363,394 | 33,267 | [逐轮记录](../build/bench/D2-opt1-KVM-design-short/llm-evidence.json) |
-| Opt1 | 连续两箱，空载 | 8/10 | 3/10 | 10/10 | 12 | 806,261 | 70,937 | [逐轮记录](../build/bench/D2-opt1-formal-pairs-idle/llm-evidence.json) |
-| Opt1 | 连续两箱，强干扰 | 7/9 | 3/9 | 9/10 | 12 | 679,486 | 60,278 | [逐轮记录](../build/bench/D2-opt1-formal-pairs-s4/llm-evidence.json) |
+| 原生 Linux | 原句单箱 | 5/5 | 1/5 | 5/5 | 11 | 333,859 | 31,986 | [逐轮记录](evidence/d2-first-three/L0-design-short/llm-evidence.json) |
+| 原生 Linux | 连续两箱，空载 | 8/10 | 7/10 | 10/10 | 12 | 754,444 | 71,708 | [逐轮记录](evidence/d2-first-three/L0-S3-pairs-idle/llm-evidence.json) |
+| 原生 Linux | 连续两箱，强干扰 | 8/10 | 6/10 | 10/10 | 11 | 693,913 | 65,982 | [逐轮记录](evidence/d2-first-three/L0-S3-pairs-s4/llm-evidence.json) |
+| Fair | 原句单箱 | 待核验 | 待核验 | 5/5 | 12 | 405,921 | 34,509 | [逐轮记录](evidence/d2-first-three/D2-fair-KVM-design-short/llm-evidence.json) |
+| Fair | 连续两箱，空载 | 8/10 | 5/10 | 10/10 | 12 | 831,674 | 72,699 | [逐轮记录](evidence/d2-first-three/D2-fair-formal-pairs-idle/llm-evidence.json) |
+| Fair | 连续两箱，强干扰 | 8/10 | 4/10 | 10/10 | 11 | 757,320 | 69,679 | [逐轮记录](evidence/d2-first-three/D2-fair-formal-pairs-s4/llm-evidence.json) |
+| Opt1 | 原句单箱 | 待核验 | 待核验 | 5/5 | 11 | 363,394 | 33,267 | [逐轮记录](evidence/d2-first-three/D2-opt1-KVM-design-short/llm-evidence.json) |
+| Opt1 | 连续两箱，空载 | 8/10 | 3/10 | 10/10 | 12 | 806,261 | 70,937 | [逐轮记录](evidence/d2-first-three/D2-opt1-formal-pairs-idle/llm-evidence.json) |
+| Opt1 | 连续两箱，强干扰 | 7/9 | 3/9 | 9/10 | 12 | 679,486 | 60,278 | [逐轮记录](evidence/d2-first-three/D2-opt1-formal-pairs-s4/llm-evidence.json) |
 
 ### 自然语言工作流的四个阶段各耗时多久
 
@@ -755,12 +773,12 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 平台 | 工况 | 物理严格成功/提交 | 提示至计划（秒） | 服务端首段文字（秒） | 提示至首动（秒） | 四步终态（秒） | 水平误差（毫米） | 持物 / 放稳（秒） | 原始数据 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| 原生 Linux | 空载 | 7/10 | 14.04 | 12.26（10） | 28.15 | 164.93（7） | 1.29 | 63.51 / 26.29 | [记录](../build/bench/L0-S3-pairs-idle/result.json) |
-| 原生 Linux | 同系统强干扰 | 8/10 | 12.55 | 11.08（10） | 26.98 | 170.26（8） | 1.39 | 71.42 / 28.11 | [记录](../build/bench/L0-S3-pairs-s4/result.json) |
-| Opt1，3 秒 | 空载 | 10/10 | 14.94 | 10.16（10） | 34.64 | 281.07（10） | 2.16 | 125.39 / 41.24 | [记录](../build/bench/D2-opt1-formal-pairs-idle/result.json) |
-| Opt1，3 秒 | 同系统强干扰 | 7/10 | 19.82 | 16.47（9） | 93.76 | 826.11（7） | 2.50 | 355.81 / 100.00 | [记录](../build/bench/D2-opt1-formal-pairs-s4/result.json) |
-| Fair，3 秒 | 空载 | 10/10 | 11.48 | 9.79（10） | 27.19 | 244.05（10） | 1.39 | 108.56 / 42.04 | [记录](../build/bench/D2-fair-formal-pairs-idle/result.json) |
-| Fair，3 秒 | 同系统强干扰 | 8/10 | 17.38 | 12.44（10） | 78.74 | 681.71（8） | 2.21 | 311.04 / 91.02 | [记录](../build/bench/D2-fair-formal-pairs-s4/result.json) |
+| 原生 Linux | 空载 | 7/10 | 14.04 | 12.26（10） | 28.15 | 164.93（7） | 1.29 | 63.51 / 26.29 | [记录](evidence/d2-first-three/L0-S3-pairs-idle/result.json) |
+| 原生 Linux | 同系统强干扰 | 8/10 | 12.55 | 11.08（10） | 26.98 | 170.26（8） | 1.39 | 71.42 / 28.11 | [记录](evidence/d2-first-three/L0-S3-pairs-s4/result.json) |
+| Opt1，3 秒 | 空载 | 10/10 | 14.94 | 10.16（10） | 34.64 | 281.07（10） | 2.16 | 125.39 / 41.24 | [记录](evidence/d2-first-three/D2-opt1-formal-pairs-idle/result.json) |
+| Opt1，3 秒 | 同系统强干扰 | 7/10 | 19.82 | 16.47（9） | 93.76 | 826.11（7） | 2.50 | 355.81 / 100.00 | [记录](evidence/d2-first-three/D2-opt1-formal-pairs-s4/result.json) |
+| Fair，3 秒 | 空载 | 10/10 | 11.48 | 9.79（10） | 27.19 | 244.05（10） | 1.39 | 108.56 / 42.04 | [记录](evidence/d2-first-three/D2-fair-formal-pairs-idle/result.json) |
+| Fair，3 秒 | 同系统强干扰 | 8/10 | 17.38 | 12.44（10） | 78.74 | 681.71（8） | 2.21 | 311.04 / 91.02 | [记录](evidence/d2-first-three/D2-fair-formal-pairs-s4/result.json) |
 
 
 ### 同一重复编号下，强干扰增加了多少时间
@@ -769,9 +787,9 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 平台 | 有效配对 | 整轮倍数 | 整轮增加（秒） | 空载导航（秒） | 抓箱（秒） | 携箱导航（秒） | 放箱（秒） | 步间等待（秒） | 落点误差变化（毫米） | 逐对记录 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 原生 Linux | 4/10 | 1.11 | 12.19 | -0.29 | 2.54 | 4.95 | 4.97 | 0.02 | 0.01 | [记录](../build/bench/L0-formal/paired-load-cost.json) |
-| Opt1，3 秒 | 9/10 | 2.80 | 335.44 | 29.01 | 139.66 | 40.79 | 117.35 | 8.63 | 0.83 | [记录](../build/bench/D2-opt1-formal/paired-load-cost.json) |
-| Fair，3 秒 | 10/10 | 2.75 | 343.23 | 30.63 | 144.67 | 40.69 | 118.99 | 8.26 | 0.68 | [记录](../build/bench/D2-fair-formal/paired-load-cost.json) |
+| 原生 Linux | 4/10 | 1.11 | 12.19 | -0.29 | 2.54 | 4.95 | 4.97 | 0.02 | 0.01 | [记录](evidence/d2-first-three/L0-formal/paired-load-cost.json) |
+| Opt1，3 秒 | 9/10 | 2.80 | 335.44 | 29.01 | 139.66 | 40.79 | 117.35 | 8.63 | 0.83 | [记录](evidence/d2-first-three/D2-opt1-formal/paired-load-cost.json) |
+| Fair，3 秒 | 10/10 | 2.75 | 343.23 | 30.63 | 144.67 | 40.69 | 118.99 | 8.26 | 0.68 | [记录](evidence/d2-first-three/D2-fair-formal/paired-load-cost.json) |
 
 
 ### 固定搬运四步用时
@@ -780,12 +798,12 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 平台 | 工况 | 空载导航 | 抓箱 | 携箱导航 | 放箱 | 整轮（秒） | 原始数据 |
 |---|---|---:|---:|---:|---:|---:|---|
-| 原生 Linux | 空载 | 7.17（10） | 41.24（8） | 34.33（8） | 44.01（8） | 129.28 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | 7.50（10） | 45.96（6） | 40.07（6） | 49.57（6） | 143.53 | [记录](../build/bench/L0-formal/summary.json) |
-| Opt1，3 秒 | 空载 | 12.05（10） | 65.05（10） | 49.53（10） | 64.27（10） | 198.35 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | 40.98（10） | 207.16（10） | 93.59（10） | 185.63（9） | 529.78 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Fair，3 秒 | 空载 | 11.84（10） | 61.00（10） | 50.50（10） | 63.81（10） | 187.70 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | 41.36（10） | 200.11（10） | 90.80（10） | 178.50（10） | 523.87 | [记录](../build/bench/D2-fair-formal/summary.json) |
+| 原生 Linux | 空载 | 7.17（10） | 41.24（8） | 34.33（8） | 44.01（8） | 129.28 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | 7.50（10） | 45.96（6） | 40.07（6） | 49.57（6） | 143.53 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| Opt1，3 秒 | 空载 | 12.05（10） | 65.05（10） | 49.53（10） | 64.27（10） | 198.35 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | 40.98（10） | 207.16（10） | 93.59（10） | 185.63（9） | 529.78 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Fair，3 秒 | 空载 | 11.84（10） | 61.00（10） | 50.50（10） | 63.81（10） | 187.70 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | 41.36（10） | 200.11（10） | 90.80（10） | 178.50（10） | 523.87 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
 
 
 ### 七类原子能力的实际时延
@@ -794,48 +812,48 @@ S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬�
 
 | 平台 | 工况 | 能力 | 成功/提交 | P50（秒） | P99（秒） | 数据 |
 |---|---|---|---:|---:|---:|---|
-| 原生 Linux | 空载 | GetRobotState | 30/30 | 0.14 | 0.18 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 空载 | PlanRoute | 30/30 | 0.22 | 0.25 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 空载 | CaptureRGBD | 30/30 | 0.14 | 2.08 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 空载 | LocateObject | 30/30 | 0.14 | 0.15 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 空载 | GenerateCandidates | 30/30 | 1.17 | 5.29 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 空载 | MoveToPosture | 30/30 | 0.26 | 4.12 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 空载 | SetOpening | 30/30 | 0.15 | 0.19 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | GetRobotState | 30/30 | 0.15 | 0.21 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | PlanRoute | 30/30 | 0.23 | 0.30 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | CaptureRGBD | 30/30 | 0.15 | 0.44 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | LocateObject | 30/30 | 0.15 | 0.16 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | GenerateCandidates | 30/30 | 1.27 | 1.40 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | MoveToPosture | 30/30 | 0.28 | 0.60 | [记录](../build/bench/L0-formal/summary.json) |
-| 原生 Linux | 同系统强干扰 | SetOpening | 30/30 | 0.15 | 0.24 | [记录](../build/bench/L0-formal/summary.json) |
-| Opt1，3 秒 | 空载 | GetRobotState | 30/30 | 0.35 | 0.70 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 空载 | PlanRoute | 30/30 | 0.37 | 0.94 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 空载 | CaptureRGBD | 30/30 | 0.36 | 0.60 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 空载 | LocateObject | 30/30 | 0.37 | 0.79 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 空载 | GenerateCandidates | 30/30 | 1.43 | 2.03 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 空载 | MoveToPosture | 30/30 | 0.59 | 1.31 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 空载 | SetOpening | 30/30 | 0.57 | 0.68 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | GetRobotState | 30/30 | 1.02 | 2.55 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | PlanRoute | 30/30 | 1.33 | 2.68 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | CaptureRGBD | 30/30 | 1.10 | 2.18 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | LocateObject | 30/30 | 0.96 | 2.90 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | GenerateCandidates | 30/30 | 11.12 | 12.87 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | MoveToPosture | 30/30 | 1.72 | 3.89 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Opt1，3 秒 | 同系统强干扰 | SetOpening | 30/30 | 2.34 | 4.84 | [记录](../build/bench/D2-opt1-formal/summary.json) |
-| Fair，3 秒 | 空载 | GetRobotState | 30/30 | 0.37 | 0.45 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 空载 | PlanRoute | 30/30 | 0.39 | 0.88 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 空载 | CaptureRGBD | 30/30 | 0.39 | 0.92 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 空载 | LocateObject | 30/30 | 0.39 | 0.66 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 空载 | GenerateCandidates | 30/30 | 1.48 | 1.89 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 空载 | MoveToPosture | 30/30 | 0.60 | 1.05 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 空载 | SetOpening | 30/30 | 0.59 | 0.64 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | GetRobotState | 30/30 | 1.16 | 2.89 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | PlanRoute | 30/30 | 1.63 | 4.01 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | CaptureRGBD | 30/30 | 1.52 | 3.71 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | LocateObject | 30/30 | 1.43 | 2.54 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | GenerateCandidates | 30/30 | 11.25 | 13.38 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | MoveToPosture | 30/30 | 2.28 | 4.30 | [记录](../build/bench/D2-fair-formal/summary.json) |
-| Fair，3 秒 | 同系统强干扰 | SetOpening | 30/30 | 2.84 | 4.19 | [记录](../build/bench/D2-fair-formal/summary.json) |
+| 原生 Linux | 空载 | GetRobotState | 30/30 | 0.14 | 0.18 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 空载 | PlanRoute | 30/30 | 0.22 | 0.25 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 空载 | CaptureRGBD | 30/30 | 0.14 | 2.08 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 空载 | LocateObject | 30/30 | 0.14 | 0.15 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 空载 | GenerateCandidates | 30/30 | 1.17 | 5.29 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 空载 | MoveToPosture | 30/30 | 0.26 | 4.12 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 空载 | SetOpening | 30/30 | 0.15 | 0.19 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | GetRobotState | 30/30 | 0.15 | 0.21 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | PlanRoute | 30/30 | 0.23 | 0.30 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | CaptureRGBD | 30/30 | 0.15 | 0.44 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | LocateObject | 30/30 | 0.15 | 0.16 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | GenerateCandidates | 30/30 | 1.27 | 1.40 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | MoveToPosture | 30/30 | 0.28 | 0.60 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| 原生 Linux | 同系统强干扰 | SetOpening | 30/30 | 0.15 | 0.24 | [记录](evidence/d2-first-three/L0-formal/summary.json) |
+| Opt1，3 秒 | 空载 | GetRobotState | 30/30 | 0.35 | 0.70 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 空载 | PlanRoute | 30/30 | 0.37 | 0.94 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 空载 | CaptureRGBD | 30/30 | 0.36 | 0.60 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 空载 | LocateObject | 30/30 | 0.37 | 0.79 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 空载 | GenerateCandidates | 30/30 | 1.43 | 2.03 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 空载 | MoveToPosture | 30/30 | 0.59 | 1.31 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 空载 | SetOpening | 30/30 | 0.57 | 0.68 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | GetRobotState | 30/30 | 1.02 | 2.55 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | PlanRoute | 30/30 | 1.33 | 2.68 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | CaptureRGBD | 30/30 | 1.10 | 2.18 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | LocateObject | 30/30 | 0.96 | 2.90 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | GenerateCandidates | 30/30 | 11.12 | 12.87 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | MoveToPosture | 30/30 | 1.72 | 3.89 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Opt1，3 秒 | 同系统强干扰 | SetOpening | 30/30 | 2.34 | 4.84 | [记录](evidence/d2-first-three/D2-opt1-formal/summary.json) |
+| Fair，3 秒 | 空载 | GetRobotState | 30/30 | 0.37 | 0.45 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 空载 | PlanRoute | 30/30 | 0.39 | 0.88 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 空载 | CaptureRGBD | 30/30 | 0.39 | 0.92 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 空载 | LocateObject | 30/30 | 0.39 | 0.66 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 空载 | GenerateCandidates | 30/30 | 1.48 | 1.89 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 空载 | MoveToPosture | 30/30 | 0.60 | 1.05 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 空载 | SetOpening | 30/30 | 0.59 | 0.64 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | GetRobotState | 30/30 | 1.16 | 2.89 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | PlanRoute | 30/30 | 1.63 | 4.01 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | CaptureRGBD | 30/30 | 1.52 | 3.71 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | LocateObject | 30/30 | 1.43 | 2.54 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | GenerateCandidates | 30/30 | 11.25 | 13.38 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | MoveToPosture | 30/30 | 2.28 | 4.30 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
+| Fair，3 秒 | 同系统强干扰 | SetOpening | 30/30 | 2.84 | 4.19 | [记录](evidence/d2-first-three/D2-fair-formal/summary.json) |
 
 ## 六项实验的实测记录
 

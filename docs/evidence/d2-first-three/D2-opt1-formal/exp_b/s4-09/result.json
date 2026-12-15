@@ -1,0 +1,228 @@
+{
+  "experiment": "Exp-B",
+  "target": "starry",
+  "stage_tag": "D2-opt1-formal",
+  "timestamp": "2026-12-10T09:47:59Z",
+  "config": {
+    "rounds": 1,
+    "load": "idle",
+    "reset_between": true
+  },
+  "loads": {
+    "idle": {
+      "summary": {
+        "rounds": 1,
+        "success_count": 1,
+        "sr": 1.0,
+        "gc_mean": 4.0,
+        "spl_mean": 0.9758731909496261,
+        "avg_len_m": {
+          "count": 1,
+          "min": 1.7317823828682641,
+          "p50": 1.7317823828682641,
+          "p95": 1.7317823828682641,
+          "p99": 1.7317823828682641,
+          "max": 1.7317823828682641,
+          "mean": 1.7317823828682641,
+          "std": 0.0,
+          "p50_ci95": [
+            1.7317823828682641,
+            1.7317823828682641
+          ]
+        },
+        "wct_s": {
+          "count": 1,
+          "min": 529.7767614480108,
+          "p50": 529.7767614480108,
+          "p95": 529.7767614480108,
+          "p99": 529.7767614480108,
+          "max": 529.7767614480108,
+          "mean": 529.7767614480108,
+          "std": 0.0,
+          "p50_ci95": [
+            529.7767614480108,
+            529.7767614480108
+          ]
+        },
+        "ttfm_s": {
+          "count": 1,
+          "min": 24.943104957,
+          "p50": 24.943104957,
+          "p95": 24.943104957,
+          "p99": 24.943104957,
+          "max": 24.943104957,
+          "mean": 24.943104957,
+          "std": 0.0,
+          "p50_ci95": [
+            24.943104957,
+            24.943104957
+          ]
+        },
+        "nav_error_mm": {
+          "count": 1,
+          "min": 10.00082156984204,
+          "p50": 10.00082156984204,
+          "p95": 10.00082156984204,
+          "p99": 10.00082156984204,
+          "max": 10.00082156984204,
+          "mean": 10.00082156984204,
+          "std": 0.0,
+          "p50_ci95": [
+            10.00082156984204,
+            10.00082156984204
+          ]
+        },
+        "place_error_mm": {
+          "count": 1,
+          "min": 2.381158814730077,
+          "p50": 2.381158814730077,
+          "p95": 2.381158814730077,
+          "p99": 2.381158814730077,
+          "max": 2.381158814730077,
+          "mean": 2.381158814730077,
+          "std": 0.0,
+          "p50_ci95": [
+            2.381158814730077,
+            2.381158814730077
+          ]
+        },
+        "lift_height_mm": {
+          "count": 1,
+          "min": 316.6452382696015,
+          "p50": 316.6452382696015,
+          "p95": 316.6452382696015,
+          "p99": 316.6452382696015,
+          "max": 316.6452382696015,
+          "mean": 316.6452382696015,
+          "std": 0.0,
+          "p50_ci95": [
+            316.6452382696015,
+            316.6452382696015
+          ]
+        },
+        "hold_stability_rate": 1.0,
+        "rms_jerk_mps3": {
+          "count": 1,
+          "min": 6.720333532840801,
+          "p50": 6.720333532840801,
+          "p95": 6.720333532840801,
+          "p99": 6.720333532840801,
+          "max": 6.720333532840801,
+          "mean": 6.720333532840801,
+          "std": 0.0,
+          "p50_ci95": [
+            6.720333532840801,
+            6.720333532840801
+          ]
+        }
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "load": "idle",
+          "generation": 163,
+          "success": true,
+          "all_steps_ok": true,
+          "gc_stage": 4,
+          "wct_s": 529.7767614480108,
+          "ttfm_s": 24.943104957,
+          "path_length_m": 1.7317823828682641,
+          "ideal_path_m": 1.69,
+          "spl": 0.9758731909496261,
+          "nav_error_mm_max": 10.00082156984204,
+          "nav_errors_mm": [
+            0.004253630225083769,
+            10.00082156984204
+          ],
+          "place_error_mm": 2.381158814730077,
+          "lift_height_mm": 316.6452382696015,
+          "carry_hold_stable": true,
+          "rms_jerk_mps3": 6.720333532840801,
+          "end_tote_pos_m": [
+            1.1890109475754242,
+            1.2878339684668945,
+            0.3196238672392936
+          ],
+          "end_in_hold": true,
+          "end_grippers_released": true,
+          "trajectory_file": "build/bench/D2-opt1-formal/exp_b/s4-09/trajectories/traj_idle_r1.jsonl",
+          "steps": [
+            {
+              "step_index": 1,
+              "id": "source-navigation",
+              "skill_name": "semantic-navigation",
+              "execution_id": "rex-fc672507-42b2-4147-ba8c-4e2ddd3cf784",
+              "status": "completed",
+              "ok": true,
+              "elapsed_s": 38.333648305997485,
+              "submit_monotonic_ns": 146657323636916,
+              "terminal_observed_monotonic_ns": 146695657284348,
+              "base_pos_after": [
+                3.6144475097838307e-06,
+                0.49999775742574465,
+                0.01
+              ],
+              "in_hold_after": true,
+              "error": ""
+            },
+            {
+              "step_index": 2,
+              "id": "grasp",
+              "skill_name": "grasp-object",
+              "execution_id": "rex-852043fa-5513-413a-bd17-123bd42eb95b",
+              "status": "completed",
+              "ok": true,
+              "elapsed_s": 200.03815083697555,
+              "submit_monotonic_ns": 146698891061764,
+              "terminal_observed_monotonic_ns": 146898929211497,
+              "base_pos_after": [
+                6.09021166284408e-07,
+                0.49997839934186517,
+                0.01
+              ],
+              "in_hold_after": true,
+              "error": ""
+            },
+            {
+              "step_index": 3,
+              "id": "carry-navigation",
+              "skill_name": "semantic-navigation",
+              "execution_id": "rex-7be45066-8278-4e0e-b908-e1544e2977cb",
+              "status": "completed",
+              "ok": true,
+              "elapsed_s": 90.2036180140276,
+              "submit_monotonic_ns": 146902673362388,
+              "terminal_observed_monotonic_ns": 146992876979444,
+              "base_pos_after": [
+                1.1899994816648696,
+                0.5100008215564096,
+                0.01
+              ],
+              "in_hold_after": true,
+              "error": ""
+            },
+            {
+              "step_index": 4,
+              "id": "place",
+              "skill_name": "place-object",
+              "execution_id": "rex-30cdb884-f7ce-4455-9b13-ce85947ab49b",
+              "status": "completed",
+              "ok": true,
+              "elapsed_s": 190.44959680901957,
+              "submit_monotonic_ns": 146996631875268,
+              "terminal_observed_monotonic_ns": 147187081445813,
+              "base_pos_after": [
+                1.190031302022371,
+                0.5098740844442338,
+                0.01
+              ],
+              "in_hold_after": true,
+              "error": ""
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "comparisons": {}
+}

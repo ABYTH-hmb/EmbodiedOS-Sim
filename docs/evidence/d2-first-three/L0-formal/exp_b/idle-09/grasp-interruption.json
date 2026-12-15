@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "execution_id": "rex-649c979b-9e08-43bd-900c-418991884771",
+  "stage": "grasp",
+  "observer_status": "waiting_agent",
+  "final_recorded_status": "stopped",
+  "max_lift_mm": 2.688225486056517,
+  "landing_error_mm": null,
+  "events": [
+    {
+      "sequence": 117,
+      "time": "2026-12-10T02:22:49.000772947Z",
+      "type": "stage.completed",
+      "details": {
+        "stage": "grasp",
+        "summary": "候选 direct_bilateral-1 已形成无滑移的双侧稳定承载"
+      }
+    },
+    {
+      "sequence": 129,
+      "time": "2026-12-10T02:22:50.35091483Z",
+      "type": "action.terminal",
+      "details": {
+        "stage": "lift_and_verify",
+        "status": "failed",
+        "error": {
+          "code": "LOAD_UNSTABLE_DURING_LIFT",
+          "message": "抬升期间承载失稳，Robot 已进入 hold"
+        },
+        "ability_task": "LiftHeldObject"
+      }
+    },
+    {
+      "sequence": 130,
+      "time": "2026-12-10T02:22:50.364632552Z",
+      "type": "decision.required",
+      "details": {
+        "stage": "lift_and_verify",
+        "summary": "抬升没有形成可自动继续的确定双侧承载状态"
+      }
+    },
+    {
+      "sequence": 131,
+      "time": null,
+      "type": "agent.requested",
+      "details": {
+        "stage": "lift_and_verify",
+        "status": "waiting_agent",
+        "reason": "抬升没有形成可自动继续的确定双侧承载状态"
+      }
+    },
+    {
+      "sequence": 135,
+      "time": "2026-12-10T02:22:50.778347332Z",
+      "type": "stop.outcome",
+      "details": {
+        "summary": "抓取未持物，当前执行已停止",
+        "safe": true,
+        "physical_state": "stopped_without_object",
+        "requires_intervention": false
+      }
+    },
+    {
+      "sequence": 136,
+      "time": "2026-12-10T02:22:50.78783968Z",
+      "type": "skill.stop.finalized",
+      "details": {
+        "status": "stopped"
+      }
+    }
+  ]
+}

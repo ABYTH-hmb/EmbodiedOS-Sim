@@ -1,0 +1,268 @@
+{
+  "experiment": "Exp-A",
+  "target": "linux",
+  "stage_tag": "L0-S3-pairs-s4/pair-05",
+  "timestamp": "2026-12-10T03:25:34Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "paused_stuck",
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com/v1",
+    "prompt": "把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果",
+    "conversation_id": "cs-84421824-45d7-4545-bc8d-58d8d3f884d6",
+    "proposal_id": "plan-67772307-19c7-4678-84da-8f676a6183b9",
+    "ttfp_s": 11.770016499998746,
+    "e2e_wct_s": 104.40985451999586,
+    "ttfm_s": 27.500875206,
+    "workflow_id": "wf-56daad0d-3b22-4d34-9338-b4e0d7720520",
+    "tasks": [
+      {
+        "id": "task-d89e9295-fa22-4a73-bb04-ac19c3e71231",
+        "title": null,
+        "status": "paused",
+        "reason": "execution_state_unknown",
+        "subtasks": [
+          {
+            "id": "subtask-nav-source",
+            "skill_name": "semantic-navigation",
+            "status": "completed",
+            "execution_id": "rex-e9ea2a4a-0b30-4ab6-8f45-5c7f928898cf"
+          },
+          {
+            "id": "subtask-grasp-object",
+            "skill_name": "grasp-object",
+            "status": "paused",
+            "execution_id": "rex-eed2c0db-4104-499f-a0f8-31c3e9074ff8"
+          },
+          {
+            "id": "subtask-nav-target",
+            "skill_name": "semantic-navigation",
+            "status": "pending",
+            "execution_id": null
+          },
+          {
+            "id": "subtask-place-object",
+            "skill_name": "place-object",
+            "status": "pending",
+            "execution_id": null
+          }
+        ]
+      }
+    ],
+    "observation_errors": {},
+    "prompt_submitted": true,
+    "paused_tasks": [
+      {
+        "id": "task-d89e9295-fa22-4a73-bb04-ac19c3e71231",
+        "workflow_id": "wf-56daad0d-3b22-4d34-9338-b4e0d7720520",
+        "position": 0,
+        "required_role": "robot",
+        "required_capabilities": [
+          "semantic-navigation",
+          "grasp-object",
+          "place-object"
+        ],
+        "resource_requirements": {},
+        "assigned_agent_id": "robot:r1_pro_tote_gripper-1",
+        "assigned_robot_id": "r1_pro_tote_gripper-1",
+        "assignment_revision": 1,
+        "goal": "将 pallet-a 顶层的蓝色大周转箱搬运至 pallet-b 第一行第一列空槽并稳定放置",
+        "input": {
+          "object_ref": "tote-large-smoke",
+          "source_ref": "pallet-a",
+          "target_ref": "pallet-b-slot-r1-c1",
+          "target_pallet_ref": "pallet-b",
+          "object_hint": "大型周转箱 600x400x340，几何中心约 (0,1.5,0.32)，pallet-a 当前顶层且唯一箱体",
+          "target_hint": "pallet-b-slot-r1-c1 区域中心约 (1.19,1.29,0.16)，放置前需按实时感知确认槽位仍为空并计算放置高度",
+          "map_context": "simulation_map generation 6"
+        },
+        "completion_criteria": [
+          "tote-large-smoke 稳定位于 pallet-b-slot-r1-c1 对应列位，未压占相邻槽位且无倾斜滑落",
+          "Robot 双工具为空并恢复行走姿态",
+          "返回导航、抓取、放置的执行回执作为证据"
+        ],
+        "status": "paused",
+        "reason": "execution_state_unknown",
+        "evidence": {
+          "artifact_refs": [
+            "artifact://art-22d5ea6b-e469-4023-98bb-eea60014c31f",
+            "artifact://art-90cb3410-fed5-4688-b305-40cdbd846c23",
+            "artifact://art-9efa32a9-5c00-45b0-bbb4-c8f5e4c828bd",
+            "artifact://art-67818774-04e8-435c-b887-4b4d9f166862"
+          ],
+          "error": {
+            "code": "AGENT_ABORTED_GRASP",
+            "evidence_refs": [
+              "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-57d62423-d4d1-4de7-b0c3-1fffcb62299f",
+              "evidence://ability/a7f289b455898ab47651",
+              "evidence://ability/eb472e44d9ed7d62a167",
+              "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-f2c827b6-000e-40fd-bd4e-816fd1e35719",
+              "evidence://ability/6af241d170ebe06e8e4d",
+              "evidence://ability/60b582f891cc2cc866bc",
+              "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-ac1ad7ad-ef8f-47c1-a981-e698e63d733d",
+              "evidence://ability/64ac85dad0623e76f8bd",
+              "evidence://ability/73916c21ce6339e05f24",
+              "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-1ec5551d-9f4d-4238-9b10-517bcc4ad139",
+              "evidence://ability/e9946a438200a9187a8b",
+              "evidence://ability/a9866984dcf40b99c17a",
+              "evidence://ability/b0443cc8042ed34eed6c",
+              "evidence://ability/2b46df4067af38a52034",
+              "evidence://ability/c4476945f789eff0c448"
+            ],
+            "message": "Approach 阶段 motion.move_end_effector 规划失败（PLANNING_FAILED：0.000s 时 left_tote_hook_1 与 tote-large-smoke 碰撞，physical_effect=none）。三种预接触策略 direct_bilateral、left_extract_first、right_extract_first 均已在规划阶段失败，当前无可用策略且 allowed_actions 仅允许 abort_subtask，故终止该抓取子任务，保留未持物状态待上层重新规划。"
+          },
+          "result": null,
+          "robot_execution_id": "rex-eed2c0db-4104-499f-a0f8-31c3e9074ff8",
+          "skill_name": "grasp-object",
+          "skill_version": "0.4.23",
+          "status": "failed",
+          "terminal_event": "execution.terminal",
+          "terminal_payload": {
+            "error": {
+              "code": "AGENT_ABORTED_GRASP",
+              "evidence_refs": [
+                "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-57d62423-d4d1-4de7-b0c3-1fffcb62299f",
+                "evidence://ability/a7f289b455898ab47651",
+                "evidence://ability/eb472e44d9ed7d62a167",
+                "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-f2c827b6-000e-40fd-bd4e-816fd1e35719",
+                "evidence://ability/6af241d170ebe06e8e4d",
+                "evidence://ability/60b582f891cc2cc866bc",
+                "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-ac1ad7ad-ef8f-47c1-a981-e698e63d733d",
+                "evidence://ability/64ac85dad0623e76f8bd",
+                "evidence://ability/73916c21ce6339e05f24",
+                "pilot-artifact://pilot-r1_pro_tote_gripper-1/pla-1ec5551d-9f4d-4238-9b10-517bcc4ad139",
+                "evidence://ability/e9946a438200a9187a8b",
+                "evidence://ability/a9866984dcf40b99c17a",
+                "evidence://ability/b0443cc8042ed34eed6c",
+                "evidence://ability/2b46df4067af38a52034",
+                "evidence://ability/c4476945f789eff0c448"
+              ],
+              "message": "Approach 阶段 motion.move_end_effector 规划失败（PLANNING_FAILED：0.000s 时 left_tote_hook_1 与 tote-large-smoke 碰撞，physical_effect=none）。三种预接触策略 direct_bilateral、left_extract_first、right_extract_first 均已在规划阶段失败，当前无可用策略且 allowed_actions 仅允许 abort_subtask，故终止该抓取子任务，保留未持物状态待上层重新规划。"
+            },
+            "execution_id": "rex-eed2c0db-4104-499f-a0f8-31c3e9074ff8",
+            "occurred_at": "2026-12-10T03:25:03.390673391Z",
+            "result": null,
+            "sequence": 192,
+            "skill_status": "failed",
+            "status": "failed"
+          }
+        },
+        "context_id": "task:task-d89e9295-fa22-4a73-bb04-ac19c3e71231",
+        "revision": 6,
+        "created_at": "2026-12-10T03:24:01.797537194Z",
+        "updated_at": "2026-12-10T03:25:03.415792463Z"
+      }
+    ],
+    "reconciliation_events": [
+      {
+        "since_submission_s": 104.40709948699805,
+        "execution_id": "rex-eed2c0db-4104-499f-a0f8-31c3e9074ff8",
+        "status": "failed"
+      }
+    ],
+    "workflow_deadline_s": 600.0,
+    "observed_workflow_status": "running",
+    "pending_interactions": [],
+    "metering": {
+      "calls": 10,
+      "prompt_tokens": 54656,
+      "completion_tokens": 6281,
+      "total_tokens": 60937,
+      "per_run": [
+        {
+          "run_id": "run-d05e9d22-5c7b-4077-9dcf-4ac6923372e9",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 3223,
+          "completion_tokens": 371,
+          "total_tokens": 3594
+        },
+        {
+          "run_id": "run-52870cd4-85ab-4739-ba68-6563e5af4ca3",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 3166,
+          "completion_tokens": 384,
+          "total_tokens": 3550
+        },
+        {
+          "run_id": "run-68f20661-ba1b-43de-8e42-087e449f0922",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 7014,
+          "completion_tokens": 309,
+          "total_tokens": 7323
+        },
+        {
+          "run_id": "run-65d692e5-b59d-465e-93a4-c9e6f1293a60",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 14423,
+          "completion_tokens": 659,
+          "total_tokens": 15082
+        },
+        {
+          "run_id": "run-b11ad787-b6e4-4b0c-8437-76fea4c2ba74",
+          "kind": "task_planning",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 7684,
+          "completion_tokens": 1924,
+          "total_tokens": 9608
+        },
+        {
+          "run_id": "run-c63ffdf7-7538-4b15-ab71-cee303e90c8a",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 3,
+          "prompt_tokens": 19146,
+          "completion_tokens": 2634,
+          "total_tokens": 21780
+        }
+      ]
+    },
+    "physical": {
+      "sample_count": 2082,
+      "duration_s": 104.394711261,
+      "ttfm_s": 27.500875206,
+      "path_length_m": 0.5486209571473267,
+      "ideal_path_m": null,
+      "spl_if_success": null,
+      "rms_jerk_mps3": 5.120131666503964,
+      "max_tote_lift_m": 0.00295167839993693,
+      "end_tote_pos_m": [
+        8.670653769319206e-05,
+        1.4912747338494023,
+        0.3196239264890127
+      ],
+      "end_place_err_xy_mm": 1206.816127023691,
+      "end_base_pos_m": [
+        -0.00042856893498855174,
+        0.5101608002614834,
+        0.01
+      ],
+      "end_base_yaw_rad": 1.5730756275416202,
+      "end_in_hold": true,
+      "end_grippers_released": true
+    }
+  },
+  "comparisons": {}
+}

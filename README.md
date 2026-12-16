@@ -19,7 +19,7 @@
 
 | 材料 | 入口 |
 |---|---|
-| 设计方案文档（V4.1） | 📄 [`docs/设计方案（初赛）.md`](docs/设计方案（初赛）.md) |
+| 设计方案文档（V5.0） | 📄 [`docs/设计方案（初赛）.md`](docs/设计方案（初赛）.md) |
 | 进展汇报幻灯片 | 📑 [`slides/进展汇报（初赛）.md`](slides/进展汇报（初赛）.md) |
 | 作品演示视频 | 🎬 [`video/演示视频说明.md`](video/演示视频说明.md)（成片待发布） |
 
@@ -53,7 +53,7 @@ StarryOS 提供进程、网络、块设备和 Deadline/CBS。平台移植保留�
 
 ## 关键结果
 
-[设计文档 V4.1](docs/设计方案（初赛）.md) 采用 hmb 的内核与模块接入记录、main 的原生能力验收和 lcr 的 [D2 正式归档](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/120f980c864dbd099b5b00d1dc4908cf5e037aca/docs/evidence/d2-first-three)。下表的搬运成功数与并发超期数来自两项独立实验。
+[设计文档 V5.0](docs/设计方案（初赛）.md) 仅依据 lcr 分支的代码、优化记录与 [D2 正式归档](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/120f980c864dbd099b5b00d1dc4908cf5e037aca/docs/evidence/d2-first-three)。下表的搬运成功数与并发超期数来自两项独立实验。
 
 | 配置 | 自然语言搬运成功（空载） | 自然语言搬运成功（强干扰） | 强干扰三路并发超期 |
 |---|---:|---:|---:|

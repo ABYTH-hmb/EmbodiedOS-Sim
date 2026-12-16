@@ -1,0 +1,26 @@
+--- a/r1pro_abilities/managed_candidate_source.py
++++ b/r1pro_abilities/managed_candidate_source.py
+@@ -23,5 +23,8 @@
+ 
+ def check_candidate(backend, data, invocation):
+-    mode = CONFIG.read_text().strip()
++    # Private Exp-C image. Use the same authority at localization and planner entry.
++    from .managed_gate import CONFIG as VISION_CONFIG
++    policy = json.loads(VISION_CONFIG.read_text()) if VISION_CONFIG.exists() else {"mode":"kernel"}
++    mode = {"kernel":"enforce","user":"user"}[policy["mode"]]
+     revision, object_ref = data["target_revision"], data["object_ref"]
+     scene = backend._scene_instance_id
+@@ -29,5 +32,5 @@
+                   scene=scene, object_ref=object_ref, target_revision=revision, mode=mode, allowed=False)
+     try:
+-        if mode not in ("observe", "enforce"):
++        if mode not in ("user", "enforce"):
+             raise ValueError("Invalid candidate source policy")
+         if data["target_pose"].get("revision") != revision:
+@@ -64,5 +67,5 @@
+         else:
+             now = time.monotonic_ns()
+-            allowed = True
++            allowed = 0 < earliest <= latest <= now and now-earliest <= LIMIT_NS
+         record.update(check_ns=now,age_lower_ns=now-latest,age_upper_ns=now-earliest,
+                       exceeds_limit=now-earliest>LIMIT_NS,allowed=bool(allowed))

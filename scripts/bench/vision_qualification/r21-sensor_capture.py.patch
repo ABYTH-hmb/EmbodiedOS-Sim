@@ -1,0 +1,65 @@
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -50,6 +50,9 @@
+                 "实例没有配置 Ability/Pilot Artifact 交换目录",
+             )
+ 
++        from time import monotonic_ns, thread_time_ns
++        import json, os
++        cost = {"invocation": invocation_id}
+         candidates = []
+         observations = []
+         for sensor_id in data["sensor_ids"]:
+@@ -60,6 +63,8 @@
+                 f"{frame.generation}:{frame.sequence}"
+             )
+             media_type = _media_type(frame.encoding)
++            if sensor_id=="camera.depth":
++                cost.update(publish_begin=monotonic_ns(), cpu_begin=thread_time_ns())
+             exchange_path = _publish_frame(
+                 self.artifact_exchange_root,
+                 invocation_id,
+@@ -69,6 +74,8 @@
+                 frame.encoding,
+                 frame.payload,
+             )
++            if sensor_id=="camera.depth":
++                cost["publish_end"]=monotonic_ns()
+             candidate = {
+                 "candidate_id": candidate_id,
+                 "sensor_id": sensor_id,
+@@ -87,6 +94,8 @@
+                 "publication_state": "ready_for_pilot",
+             }
+             record_frame(self.artifact_exchange_root, exchange_path, source_clock, candidate, invocation_id, self.sdk.robot_id)
++            if sensor_id=="camera.depth":
++                cost["clock_end"]=monotonic_ns()
+             candidates.append(candidate)
+             observations.append(
+                 observation(
+@@ -102,7 +111,8 @@
+         # 这里只返回交换目录内的相对句柄，绝不伪造 artifact:// 引用，也不把
+         # 绝对文件路径暴露给 Worker。Pilot 校验路径后读取并发布，最终才产生
+         # Server ArtifactRef。
+-        return self.succeeded(
++        cost["commit_begin"]=monotonic_ns()
++        complete = self.succeeded(
+             task_name,
+             data,
+             invocation_id,
+@@ -110,6 +120,15 @@
+             {"artifact_candidates": candidates, "artifact_refs": []},
+             tuple(observations),
+         )
++        cost.update(commit_end=monotonic_ns(),cpu_end=thread_time_ns())
++        payload=(json.dumps(cost,separators=(",",":"))+chr(10)).encode()
++        fd=os.open("/tmp/embodied-ability-vision-cost.jsonl",os.O_APPEND|os.O_CREAT|os.O_WRONLY|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)
++        try:
++            if os.write(fd,payload)!=len(payload):
++                raise OSError("Incomplete capture cost record")
++        finally:
++            os.close(fd)
++        return complete
+ 
+ 
+ def _media_type(encoding: str) -> str:

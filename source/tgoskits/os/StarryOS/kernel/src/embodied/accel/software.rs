@@ -33,7 +33,7 @@ pub fn drive() -> usize {
 
     // 1) RUNNING 落终态：到时长 → COMPLETED/CANCELED；超 deadline → EXPIRED。
     for job in jobs.iter_mut().flatten() {
-        if job.state != ACC_STATE_RUNNING {
+        if job.state != ACC_STATE_RUNNING || job.real_worker {
             continue;
         }
         if now.saturating_sub(job.started_ns) >= job.duration_ns {
@@ -77,6 +77,9 @@ pub fn drive() -> usize {
         let job = slot.as_mut().expect("checked some");
         job.state = ACC_STATE_RUNNING;
         job.started_ns = now;
+        if job.real_worker {
+            super::WORKER_GRANTS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        }
         transitions += 1;
     }
     transitions
@@ -84,19 +87,23 @@ pub fn drive() -> usize {
 
 /// 提交（由 queue 层调用前已完成容量检查）。分配 id 并入队。
 pub(crate) fn submit_new(
+    owner: u64,
+    real_worker: bool,
     task_class: u32,
     deadline_ns: u64,
     duration_ns: u64,
-) -> (u64, u64) {
+) -> Result<(u64, u64), crate::embodied::abi::AbiError> {
     let id = alloc_id();
     let submitted_ns = now_ns();
     let mut jobs = JOBS.lock();
     let slot = jobs
         .iter_mut()
         .find(|slot| slot.is_none())
-        .expect("capacity checked by caller");
+        .ok_or(crate::embodied::abi::AbiError::CapacityExhausted)?;
     *slot = Some(super::job::Job {
         id,
+        owner,
+        real_worker,
         task_class,
         deadline_ns,
         duration_ns,
@@ -107,7 +114,7 @@ pub(crate) fn submit_new(
         cancel_requested: false,
     });
     drop(jobs);
-    (id, submitted_ns)
+    Ok((id, submitted_ns))
 }
 
 /// 软件定时后端（见 backend.rs 的注册点；P3 bridge/KPU 接线后启用）。

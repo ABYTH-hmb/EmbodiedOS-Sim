@@ -463,6 +463,20 @@ class SemanticClient:
         self.project_id = pid
         return self.project_id
 
+    def _read_ready_snapshot(self, pid):
+        """Retry a disconnected readiness read once within its original timeout."""
+        path = f"/api/v1/projects/{pid}/simulation/snapshot"
+        deadline = time.monotonic() + self.timeout
+        try:
+            return self.api("GET", path)
+        except SemanticError as exc:
+            if not isinstance(exc.__cause__, http.client.RemoteDisconnected):
+                raise
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            return self.api("GET", path, timeout=remaining)
+
     def ensure_ready(self, variant: str = "layout_smoke", seed: int = 7, wait_sec: Optional[float] = None) -> Dict[str, Any]:
         if wait_sec is None:
             wait_sec = self.ready_timeout
@@ -490,7 +504,7 @@ class SemanticClient:
             rt_info = self.runtime("GET", "/api/v1/runtime")
 
         # 2. Check existing active running instance
-        snap = self.api("GET", f"/api/v1/projects/{pid}/simulation/snapshot").get("simulation") or {}
+        snap = self._read_ready_snapshot(pid).get("simulation") or {}
         inst = snap.get("instance") or {}
         owned_instance_id = inst.get("instance_id")
         foreign_scene_error = (

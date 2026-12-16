@@ -1,0 +1,79 @@
+--- a/internal/agent/kernel/factory.go
++++ b/internal/agent/kernel/factory.go
+@@ -18,5 +18,7 @@
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
++	"io"
+ 	"net/http"
+ 	"net/http/httptrace"
+@@ -298,13 +300,13 @@
+ // deepseekRoundTripper records only numeric phase markers. The underlying
+ // transport opens a fresh authenticated connection for each model request.
+-// Never replay a POST whose response has not arrived.
++// Each attempt has its own id. A retry references its failed parent.
+ type deepseekRoundTripper struct {
+-	base *http.Transport
++	base http.RoundTripper
+ }
+ 
+ var deepseekRequestID atomic.Uint64
+ 
+-func (d deepseekRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+-	id := deepseekRequestID.Add(1)
++func (d deepseekRoundTripper) attempt(req *http.Request, id, parent uint64) (*http.Response, error, bool, bool) {
++	var written, received atomic.Bool
+ 	start := time.Now()
+ 	mark := func(phase string, value int) {
+@@ -312,5 +314,5 @@
+ 			id, phase, value, time.Since(start).Microseconds(), time.Now().UnixNano())
+ 	}
+-	mark("begin", 0)
++	mark("begin", int(parent))
+ 	trace := &httptrace.ClientTrace{
+ 		GotConn: func(info httptrace.GotConnInfo) {
+@@ -323,4 +325,5 @@
+ 		WroteRequest: func(info httptrace.WroteRequestInfo) {
+ 			if info.Err == nil {
++				written.Store(true)
+ 				mark("written", 1)
+ 			} else {
+@@ -328,5 +331,8 @@
+ 			}
+ 		},
+-		GotFirstResponseByte: func() { mark("first_byte", 0) },
++		GotFirstResponseByte: func() {
++			received.Store(true)
++			mark("first_byte", 0)
++		},
+ 	}
+ 	res, err := d.base.RoundTrip(req.WithContext(httptrace.WithClientTrace(req.Context(), trace)))
+@@ -336,4 +342,25 @@
+ 		mark("headers", res.StatusCode)
+ 	}
+-	return res, err
+-}
++	return res, err, written.Load(), received.Load()
++}
++
++func (d deepseekRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
++	id := deepseekRequestID.Add(1)
++	res, err, wrote, received := d.attempt(req, id, 0)
++	// Retry model inference once only if the connection ended before any
++	// response byte. Never replay tools, robot commands, or partial streams.
++	if res != nil || !wrote || received || req.Context().Err() != nil || req.GetBody == nil ||
++		req.Method != http.MethodPost || req.URL.Scheme != "https" || req.URL.Host != "api.deepseek.com" ||
++		(req.URL.Path != "/v1/chat/completions" && req.URL.Path != "/chat/completions") ||
++		(!errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF)) {
++		return res, err
++	}
++	body, replayErr := req.GetBody()
++	if replayErr != nil {
++		return res, err
++	}
++	next := req.Clone(req.Context())
++	next.Body = body
++	retry, retryErr, _, _ := d.attempt(next, deepseekRequestID.Add(1), id)
++	return retry, retryErr
++}

@@ -1,0 +1,61 @@
+from pathlib import Path
+import json,datetime,os,subprocess,sys
+sys.dont_write_bytecode=True
+w=Path('build/bench/D2-opt2-integration');b=w.parent;q=w/'ce-validation';d=Path('scripts/bench');sys.path.insert(0,str(d))
+def read(f):return json.loads(f.read_text())if f.is_file()else {}
+s=read(q/'state.json');p=b/s['directory'];guest=Path('/tmp')/('eos-'+p.name[3:]);reviews=q/'reviews'
+def recs(f):return [json.loads(z)for z in f.read_bytes().splitlines()if z.endswith(b'}')]if f.is_file()else []
+from audit_carry_windows import persist
+from audit_trajectory_clock import inspect as clock_audit
+from native_loaded_stop import stop_metrics, carrying
+from audit_jaw_transport import audit as jaw
+from audit_lift_stream import audit as lift_stream
+from audit_load_preflight import audit as load_check
+import math,hashlib
+def stop_read(trial):
+ box=trial/'loaded-stop'
+ m=read(trial/'measurement.json')
+ job=read(q/'jobs'/(trial.name+'.json'))
+ phase=read(q/'runs'/(trial.name+'.json'))['phase']
+ assert job['kind']=='loadedstop'and not m['formal']and m["experiment"]=="F1" and job['source_sha256']==hashlib.sha256((d/'native_loaded_stop.py').read_bytes()).hexdigest()
+ assert read(trial/'exp_a/scene-release.json')['guest_released'] and read(trial/'exp_a/scene-release.json')['scene_released']
+ assert m['injected']and len(set(m['executions']))==3 and all(r["status"]=="completed"for r in m['preparation'])
+ assert m["executions"]==[read(box/("step-%s-ack.json"%n))["execution"]for n in range(1,4)]
+ start=read(box/"before.json")
+ raw=recs(box/'carry.jsonl');prep=recs(box/'approach-grasp.jsonl')
+ assert all(s['generation']==m["generation"]and s['instance_id']==read(trial/'formal-start.json')['scene']for s in raw+prep)
+ evt=read(box/'stop-response.json')
+ assert evt["execution"]==read(box/"stop-intent.json")["execution"]==m["executions"][-1]==m["execution_id"]
+ assert evt['reply_ns']>=evt['request_ns']>=read(box/'stop-intent.json')['trigger_ns']
+ assert (evt['reply_ns']-evt['request_ns'])/1e6==m["stop_ack_ms"]
+ t=evt["request_ns"]
+ motion=stop_metrics(raw,t,start['initial_z'])
+ assert motion==m["motion"]and m['stop_verified']and all(m['checks'].values())
+ assert [r['execution'] for r in read(box/'stop-outcomes.json')]==[evt['execution']]
+ assert all(r['safe']and r['state']=='hold' for r in read(box/'stop-outcomes.json'))
+ assert m["hold_drift_pass"]==(motion["hold_to_settle_mm"]<5) and m["strict_request_pass"]==(motion["request_to_settle_mm"]<5)
+ for path in ("carry.jsonl","approach-grasp.jsonl"):
+  assert not clock_audit(box/path)["requires_review"]
+ for op in ("LiftHeldObject","SetOpening","CloseUntilContact"):
+  assert jaw(box,op)==read(box/(op+".json")) and jaw(box,op)["verified"]
+ assert lift_stream(box)["transport_verified"]
+ loads=load_check(box)
+ assert all(v["safe_admission"]and v['confirmed_window']and v["state_window"]for v in loads['preflights'])
+ assert all(v['confirmed_window'] and v['state_span_ms']>=500 for v in loads["observations"]if v["task"]=="VerifyGrasp")
+ jobs=sum(v['matched_jobs']for v in loads['observations'])
+ cycles=sum(v['readings']for v in loads['observations'])
+ assert jobs==m["counts"]["jobs_completed"]==cycles*int(job['group']=='Opt1+Opt2')
+ win=[dict(offset_ms=(x["t_ns"]-t)/1e6,hold=x["in_hold"],loaded=carrying(x,start['initial_z']),xy_mm=[v*1000 for v in x["base_pos"][:2]])for x in raw if -50_000_000<x["t_ns"]-t<motion["hold_ns"]-t+80_000_000]
+ last=next(r for r in reversed(win)if not r['hold'])
+ stamps=[r["received_ns"] for r in recs(trial/'host-command-receipts.jsonl')if r["received_ns"]>=t]
+ first_hold=next(r for r in win if r["hold"] and r["offset_ms"]>=0)
+ out=dict(trial=trial.name,group=m["group"],formal=False,revision=m['revision'],phase=phase,executions=m['executions'],trigger=read(box/'stop-intent.json'),ack_ms=m['stop_ack_ms'],terminal=m['final_status'],outcomes=read(box/'stop-outcomes.json'),
+    motion=motion,final_in_hold=raw[-1]['in_hold'],contacts_at_stop=motion["loaded_on_hold"],pre_stop_high_mm=(max(x['tote_pos'][2]for x in prep)-start["initial_z"])*1000,strict_full=m['passed'],post_hold_threshold=m['hold_drift_pass'],strict_request_threshold=m["strict_request_pass"],
+    timing=[last["offset_ms"],first_hold["offset_ms"]],samples=win,post_stop_motion_commands=len(stamps),sample_hz=m["sample_hz"],load_periods=cycles,matched_jobs=jobs,counts=m["counts"],original_scene_released=True,
+    next="Keep simulated hold, strict command-to-settle result, original trace and raw status independently. Do not rerun an existing command. Compare same-version other group. Investigate delivery path without changing movement speed or limits.")
+ persist(reviews/(trial.name+'-recovery.json'),out)
+ print(trial.name,phase,m['final_status'],m['stop_ack_ms'],out["timing"],motion["request_to_settle_mm"],motion["hold_to_settle_mm"],motion["peak_after_hold_mm"],out["pre_stop_high_mm"],len(stamps),cycles,jobs,m["sample_hz"])
+ return out
+if __name__=="__main__":
+ for folder in sys.argv[1:]:
+  stop_read(Path(folder))

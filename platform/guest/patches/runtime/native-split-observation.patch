@@ -1,0 +1,18 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -357,6 +357,15 @@
+         instance = _active(request)
+         frame = instance.components.sensors.sensor_frame(robot_id, sensor_id)
+         return frame.model_copy(update={"generation": instance.record.generation})
++
++    @robot.post("/robots/{robot_id}/clearance-stage")
++    def stage_clearance(robot_id: str, payload: RobotCommandRequest, request: Request) -> Response:
++        return clearance.stage(_active(request),robot_id,payload,(request.client.host,request.client.port))
++
++    @robot.post("/robots/{robot_id}/clearance-observe")
++    def observe_clearance(robot_id: str, generation: int, command: str, request: Request) -> Response:
++        return clearance.observe(_active(request),robot_id,generation,command,(request.client.host,request.client.port),
++                                 request.headers.get("X-Clearance-Receipt"))
+ 
+     @robot.post("/robots/{robot_id}/clearance-prepare")
+     def prepare_clearance(robot_id: str, payload: RobotCommandRequest, request: Request) -> Response:

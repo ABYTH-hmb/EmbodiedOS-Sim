@@ -10,7 +10,7 @@ from settling import calculate
 def audit(result_path):
     source = Path(result_path)
     published = json.loads(source.read_text())
-    rec = published["loads"]["idle"]["rounds"][0]
+    rec = published["loads"][published.get("measured_load","idle")]["rounds"][0]
     trajectory = Path(rec["trajectory_file"])
     if not trajectory.is_file():
         return None

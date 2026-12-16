@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
+import json
 import os
 import sys
 import time
@@ -177,6 +179,8 @@ def measure_s2_nav(
     }
 
 
+DESIGN_S3_PROMPT = '把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果'
+
 DEFAULT_S3_PROMPT = (
     "请使用当前在线 Robot r1_pro_tote_gripper-1，将周转箱 tote-large-smoke 搬运并放到目标托盘槽位 "
     "pallet-b-slot-r1-c1，双侧工具为 component://tool/left 和 component://tool/right。"
@@ -233,6 +237,8 @@ def measure_s3_live_ai(
     api_key: str = "",
     prompt: str = "",
     trajectory_path: Optional[Path] = None,
+    verify_robot_model: bool = False,
+    prepared_generation: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Optional S3 DeepSeek NL plan -> approve -> workflow WCT benchmark."""
     pid = client.resolve_project()
@@ -266,9 +272,17 @@ def measure_s3_live_ai(
         for x in (client.api("GET", f"/api/v1/interactions?status=pending&project_id={pid}").get("interactions") or [])
     }
 
-    client.reset_scene()
+    if prepared_generation is None:
+        client.reset_scene()
+    else:
+        scene=client.runtime("GET","/api/v1/runtime")["active_instance_id"]
+        current=client.runtime("GET","/api/v1/scene-instances/"+scene)
+        if scene != client.instance_id or current["generation"] != prepared_generation:
+            raise RuntimeError("The pinned native S4 scene changed before the prompt")
     use_prompt = prompt.strip() or DEFAULT_S3_PROMPT
-    sampler = common.TrajectorySampler(client, out_jsonl=trajectory_path, hz=20.0)
+    # Use the same S3 target on all platforms. Audit the measured rate separately.
+    trajectory_hz = 25.0 if use_prompt == DESIGN_S3_PROMPT else 20.0
+    sampler = common.TrajectorySampler(client, out_jsonl=trajectory_path, hz=trajectory_hz)
     sampler.start()
     t0 = time.monotonic()
     t0_ns = time.monotonic_ns()
@@ -279,6 +293,16 @@ def measure_s3_live_ai(
     sid = prop_id = wf_id = ""
     ttfp_s = None
     prompt_submitted = False
+    def save_milestone(name, **ids):
+        if trajectory_path is None:
+            return
+        record=dict(observed=datetime.now().astimezone().isoformat(), monotonic_ns=time.monotonic_ns(),
+                    model=model, conversation=sid, requested_trajectory_hz=trajectory_hz, **ids)
+        target=trajectory_path.with_name("s3-"+name+".json")
+        temp=target.with_suffix(f".{os.getpid()}.tmp")
+        temp.write_text(json.dumps(record,indent=2))
+        temp.replace(target)
+
     last_view: Dict[str, Any] = {}
     observation_errors: Dict[str, Any] = {}
     try:
@@ -286,6 +310,7 @@ def measure_s3_live_ai(
         print(f"  [S3 {model}] created conversation {sid}, sending prompt...", flush=True)
         client.send_plan_message(sid, use_prompt)
         prompt_submitted = True
+        save_milestone("submitted")
         kind, payload = client.wait_ready_proposal_or_clarify(
             timeout=prop_timeout,
             ignore_run_ids=sorted(pre_runs),
@@ -304,6 +329,16 @@ def measure_s3_live_ai(
                 "ttfp_s": ttfp_s,
                 "interaction": payload,
             }
+        if use_prompt in (DEFAULT_S3_PROMPT, DESIGN_S3_PROMPT) and trajectory_path is not None:
+            from plan_scope_evidence import save_ready
+            save_ready(trajectory_path.parent,payload,sid)
+        if verify_robot_model:
+            if use_prompt not in (DEFAULT_S3_PROMPT, DESIGN_S3_PROMPT) or trajectory_path is None:
+                raise ValueError("Model correction requires the original single-robot S3 command and evidence directory")
+            from live_robot_scope import check_and_replan
+            payload = check_and_replan(client,payload,sid,use_prompt,trajectory_path.parent,prop_timeout,
+                                       sorted(pre_runs),sorted(pre_inter))
+            ttfp_s = time.monotonic() - t0
         prop_id = str(payload["id"])
         prop_rev = int(payload.get("revision") or 1)
         print(f"  [S3 {model}] proposal {prop_id} ready in {ttfp_s:.2f}s (rev={prop_rev}), approving...", flush=True)
@@ -318,6 +353,8 @@ def measure_s3_live_ai(
             or payload.get("workflow_id")
             or ""
         )
+        if wf_id:
+            save_milestone("approved",proposal=prop_id,workflow=wf_id,revision=prop_rev)
         deadline = time.monotonic() + wf_timeout
         wf_status = ""
         wf_obj: Dict[str, Any] = {}
@@ -329,12 +366,20 @@ def measure_s3_live_ai(
         pending_interactions: List[Dict[str, Any]] = []
         workflow_deadline_expired = False
         while time.monotonic() < deadline and wf_id:
+            request_ns = time.monotonic_ns()
             view = _s3_observation(client, f"/api/v1/projects/{pid}/workflows/{wf_id}/view", deadline, observation_errors)
+            receive_ns = time.monotonic_ns()
             if view is None:
                 time.sleep(poll_s)
                 continue
             wv = view.get("workflow_view") or view
             last_view = wv
+            if prepared_generation is not None and trajectory_path is not None:
+                record=dict(workflow=wf_id, request_ns=request_ns, receive_ns=receive_ns,
+                            subtasks=[{k:step[k] for k in ("id","skill_name","status","execution_id")}
+                                      for task in _s3_tasks(wv) for step in task["subtasks"]])
+                with trajectory_path.with_name("active-observations.jsonl").open("a") as evidence:
+                    evidence.write(json.dumps(record)+"\n")
             wf_obj = wv.get("workflow") or wv
             wf_status = str(wf_obj.get("status") or "").lower()
             tasks = wv.get("tasks") or []
@@ -461,6 +506,7 @@ def measure_s3_live_ai(
 
         return {
             "status": final_status,
+            "requested_trajectory_hz": trajectory_hz,
             "model": model,
             "base_url": base_url,
             "prompt": use_prompt,
@@ -506,6 +552,7 @@ def main() -> int:
     parser.add_argument("--s2-iters", type=int, default=2, help="Iterations per S2 skill condition")
     parser.add_argument("--via", choices=("pilot", "direct"), default="pilot",
                         help="Ability invocation channel: pilot (/ws/devices) or direct (18100)")
+    parser.add_argument("--prepared-generation",type=int,help="Use the native load controller's already reset scene generation")
     parser.add_argument("--load", choices=("idle", "s4", "both"), default="both")
     parser.add_argument("--mode", choices=("deterministic", "live-ai", "both"), default="deterministic")
     parser.add_argument("--cpu-workers", type=int, default=4)
@@ -516,7 +563,8 @@ def main() -> int:
     parser.add_argument("--llm-service", default="deepseek")
     parser.add_argument("--llm-api-key-env", default="DEEPSEEK_API_KEY")
     parser.add_argument("--s3-prompt", default="")
-    parser.add_argument("--save-s3-trajectory", action="store_true", help="Save the live 20 Hz snapshot stream in the new trial directory")
+    parser.add_argument("--verify-robot-model", action="store_true",help="Check single-robot catalog before S3 approval")
+    parser.add_argument("--save-s3-trajectory", action="store_true", help="Save the live snapshot stream (target 25 Hz for the design S3 prompt, 20 Hz otherwise)")
     args = parser.parse_args()
 
     out_dir = common.make_out_dir(args, "exp_a")
@@ -567,7 +615,14 @@ def main() -> int:
             api_key=api_key,
             prompt=args.s3_prompt,
             trajectory_path=trajectory_path,
+            verify_robot_model=args.verify_robot_model,
+            prepared_generation=args.prepared_generation,
         )
+
+        if args.s3_prompt==DESIGN_S3_PROMPT and trajectory_path is not None and s3_result.get("conversation_id"):
+            from studio_prompt_evidence import collect
+            s3_result["initial_user_message"]=collect(client,s3_result["conversation_id"],DESIGN_S3_PROMPT)
+            common.write_json(out_dir/"studio-user-input.json",s3_result["initial_user_message"])
 
     comparisons: Dict[str, Any] = {}
     if "idle" in s1_results and "s4" in s1_results:

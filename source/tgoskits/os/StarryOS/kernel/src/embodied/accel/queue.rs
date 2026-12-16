@@ -25,6 +25,10 @@ pub(crate) fn alloc_id() -> u64 {
 
 /// 稳定排序比较键：(关键性升序=HC 最先, deadline 升序, 提交序号升序)。
 pub(crate) fn ordering_key(job: &Job) -> (u32, u64, u64) {
-    (job.task_class, job.deadline_ns, job.id)
+    if crate::embodied::manager::ablation() & crate::embodied::abi::ABLATION_ACCEL_FIFO != 0 {
+        (0, 0, job.id)
+    } else {
+        (job.task_class, job.submitted_ns.saturating_add(job.deadline_ns), job.id)
+    }
 }
 

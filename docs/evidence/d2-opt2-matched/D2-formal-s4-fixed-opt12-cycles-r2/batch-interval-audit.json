@@ -1,0 +1,204 @@
+{
+  "verified": true,
+  "strict_s4": false,
+  "formal": false,
+  "trial": "D2-formal-s4-fixed-opt12-cycles-r2",
+  "background_jobs": 7845,
+  "background_paths": 188280,
+  "foreground_jobs": 4,
+  "producing_threads": [
+    [
+      0,
+      625
+    ],
+    [
+      1,
+      626
+    ]
+  ],
+  "queued_batches": 7768,
+  "kernel_deltas": {
+    "accel_worker_grants": 7849,
+    "accel_worker_finishes": 7849,
+    "accel_terminal": 7849,
+    "accel_used_slots": 0
+  },
+  "accounted": true,
+  "ordered_single_reporter": true,
+  "healthy_records": true,
+  "matched_scene": true,
+  "drained": true,
+  "route_replay_verified": true,
+  "route_replay": {
+    "snapshot_sha256": "2f0b5f235db809020b9377f60dc7cea41e73389b04cb0ce977420863afa8ca17",
+    "routes": [
+      {
+        "waypoints": [
+          [
+            0.02499999999999991,
+            0.5250000000000001
+          ],
+          [
+            1.1750000000000003,
+            0.5250000000000001
+          ]
+        ],
+        "cells": 24
+      },
+      {
+        "waypoints": [
+          [
+            1.1750000000000003,
+            0.5250000000000001
+          ],
+          [
+            0.02499999999999991,
+            0.5250000000000001
+          ]
+        ],
+        "cells": 24
+      }
+    ],
+    "batch_digests": [
+      "7cbdd0d7fbd4661c4fd59cb6f4dd58dce2477564c8b6f46ed9487d410a7392c0",
+      "ed4ed82474aa16fe741587c5880cf41b2642ab1fcd5e962a2e59328fb562595d"
+    ],
+    "sdk_sha256": {
+      "astar": "70a27e2db0e4812e257e1ccc475e847d6481723452324c356ae4ecf6cb16d1e6",
+      "RuntimeSceneNavigationMapSource": "aa1140283343cdcfb094e432f24915db05ef03d33a4938f315ae4b4d280dc339"
+    },
+    "grid_digest": "9f6d4fa9d95ca0f92f0fc27da92bf0b998c48b3c5f89653754c1731d659e3898"
+  },
+  "first_map": {
+    "phase": "map",
+    "pid": 611,
+    "guest_ns": 101838537909,
+    "scene": "00073f99-9104-4e5f-a7f3-194bcd94c73b",
+    "generation": 2,
+    "occupied": 960,
+    "grid_digest": "9f6d4fa9d95ca0f92f0fc27da92bf0b998c48b3c5f89653754c1731d659e3898",
+    "origin": [
+      -1.6,
+      -0.5
+    ],
+    "resolution_m": 0.05,
+    "sdk_sha256": {
+      "astar": "70a27e2db0e4812e257e1ccc475e847d6481723452324c356ae4ecf6cb16d1e6",
+      "RuntimeSceneNavigationMapSource": "aa1140283343cdcfb094e432f24915db05ef03d33a4938f315ae4b4d280dc339"
+    },
+    "width": 94,
+    "height": 70,
+    "endpoints": [
+      [
+        0,
+        0.5
+      ],
+      [
+        1.19,
+        0.51
+      ]
+    ],
+    "host_received_ns": 65757617475751
+  },
+  "foreground_precedence": [
+    {
+      "front_job": 503,
+      "task": "PlanRoute",
+      "class_id": 2,
+      "earlier_waiters": [
+        502
+      ]
+    },
+    {
+      "front_job": 1457,
+      "task": "GenerateCandidates",
+      "class_id": 2,
+      "earlier_waiters": [
+        1456
+      ]
+    },
+    {
+      "front_job": 4234,
+      "task": "PlanRoute",
+      "class_id": 2,
+      "earlier_waiters": [
+        4233
+      ]
+    },
+    {
+      "front_job": 7576,
+      "task": "MoveToPosture",
+      "class_id": 0,
+      "earlier_waiters": [
+        7575
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "skill": "semantic-navigation",
+      "execution": "rex-d0a39d53-9d41-4249-8d72-675b3bc7be14",
+      "delivered_batches": 882,
+      "unique_workers": 2,
+      "computed_inside": 878,
+      "inside_threads": [
+        625,
+        626
+      ],
+      "inside_cpu_s": 5.007563827,
+      "guest_time_bracket_ns": [
+        102307171353,
+        149070551515
+      ]
+    },
+    {
+      "skill": "grasp-object",
+      "execution": "rex-a3a88066-bece-4ffb-b828-fa2851281582",
+      "delivered_batches": 2715,
+      "unique_workers": 2,
+      "computed_inside": 2701,
+      "inside_threads": [
+        625,
+        626
+      ],
+      "inside_cpu_s": 15.583236464,
+      "guest_time_bracket_ns": [
+        149952907166,
+        303256363777
+      ]
+    },
+    {
+      "skill": "semantic-navigation",
+      "execution": "rex-329bea73-1658-4a91-bc3c-5a58ad50da30",
+      "delivered_batches": 1623,
+      "unique_workers": 2,
+      "computed_inside": 1610,
+      "inside_threads": [
+        625,
+        626
+      ],
+      "inside_cpu_s": 9.420027601,
+      "guest_time_bracket_ns": [
+        303956980292,
+        387736643669
+      ]
+    },
+    {
+      "skill": "place-object",
+      "execution": "rex-cfef0532-0522-4149-b4d3-46464fdec095",
+      "delivered_batches": 2509,
+      "unique_workers": 2,
+      "computed_inside": 2501,
+      "inside_threads": [
+        625,
+        626
+      ],
+      "inside_cpu_s": 14.727072997,
+      "guest_time_bracket_ns": [
+        388201280280,
+        524690750446
+      ]
+    }
+  ],
+  "matched_timing": null
+}

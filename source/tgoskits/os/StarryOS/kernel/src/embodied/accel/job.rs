@@ -18,6 +18,8 @@ use crate::embodied::abi::{
 #[derive(Clone, Copy)]
 pub(crate) struct Job {
     pub(crate) id: u64,
+    pub(crate) owner: u64,
+    pub(crate) real_worker: bool,
     pub(crate) task_class: u32,
     pub(crate) deadline_ns: u64,
     pub(crate) duration_ns: u64,

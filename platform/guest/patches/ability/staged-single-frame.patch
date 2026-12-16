@@ -1,0 +1,31 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -410,8 +410,15 @@
+         from time import monotonic_ns
+         if motion is not None:
+             path += "?" + urllib.parse.urlencode({"motion_generation": motion[0], "motion_command": motion[1]})
++        staged = None
++        if motion is not None:
++            from r1pro_abilities.managed_clearance_transport import CHANNEL
++            transport = CHANNEL.get()
++            if transport is not None and motion == (transport.generation,transport.command):
++                staged=transport
++                staged.upload(*motion)
+         sent = monotonic_ns() if timed else 0
+-        response, payload = self._request("GET", path)
++        response, payload = staged.motion_frame(path) if staged is not None else self._request("GET", path)
+         received = monotonic_ns() if timed else 0
+         frame = SensorFrame(
+             sensor_id=sensor_id,
+@@ -444,7 +451,10 @@
+                 raise ValueError("Unusable post-request motion frame clock")
+             return frame, dict(scene=scene, host_request_ns=entered, host_capture_ns=capture, host_serve_ns=serve,
+                                guest_request_ns=sent, guest_receive_ns=received, clock_guard_ns=guard,
+-                               capture_earliest_ns=earliest, capture_latest_ns=latest, post_request_motion=True)
++                               capture_earliest_ns=earliest, capture_latest_ns=latest, post_request_motion=True,
++                               single_staged=staged is not None,
++                               upload_begin_ns=staged.upload_begin_ns if staged else None,
++                               upload_ack_ns=staged.upload_ack_ns if staged else None)
+         return frame, dict(scene=scene, host_capture_ns=capture, host_serve_ns=serve,
+                            guest_request_ns=sent, guest_receive_ns=received,
+                            capture_earliest_ns=sent-age_at_serve, capture_latest_ns=received-age_at_serve)

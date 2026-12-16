@@ -15,6 +15,23 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def reconnect_batches(base, tag):
+    paths = [base / tag]
+    # Only the exact group and numbered independent retry directories.
+    for path in sorted(base.glob(tag + "-r*")):
+        suffix = path.name[len(tag) + 2:]
+        if suffix.isdigit() and int(suffix) >= 2:
+            paths.append(path)
+    return [path / "result.json" for path in paths if (path / "result.json").is_file()]
+
+
+def injected_executions(rows):
+    ids = [r["execution_id"] for r in rows if r.get("disconnected")]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate injection evidence for an execution")
+    return len(ids)
+
+
 def check(name, tag, pair_tag, reconnect_tag):
     directory = BASE / tag
     summary = read(directory / "summary.json")
@@ -59,7 +76,7 @@ def check(name, tag, pair_tag, reconnect_tag):
         f4=retry
     f4_rows=read(f4/"result.json").get("rows",[])
     cell("F 含糊指令",sum("未配置 API Token" not in str(r.get("error","")) for r in f4_rows),10)
-    cell("F 实际断线重连",sum(bool(r.get("disconnected")) for r in read(BASE/reconnect_tag/"result.json").get("rows",[])),10)
+    cell("F 实际断线重连",injected_executions([row for batch in reconnect_batches(BASE, reconnect_tag) for row in read(batch)["rows"]]),10)
     return dict(group=name, formal_directory=tag, complete_cells=sum(v["observed"]>=v["planned"] for v in cases.values()),
                 planned_cells=len(cases), cells=cases)
 

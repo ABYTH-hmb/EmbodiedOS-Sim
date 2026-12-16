@@ -10,6 +10,10 @@
 
 use alloc::{format, sync::Arc};
 use core::any::Any;
+use core::sync::atomic::{AtomicU64, Ordering};
+
+static FRESH_FRAME_ACCEPTS: AtomicU64 = AtomicU64::new(0);
+static FRESH_FRAME_REJECTS: AtomicU64 = AtomicU64::new(0);
 
 use axfs_ng_vfs::{DeviceId, NodeFlags, NodeType, VfsError, VfsResult};
 
@@ -87,6 +91,7 @@ impl DeviceOps for EmbodiedDev {
     /// 必须按 offset 切片并在越界时返回 0，否则 cat 永远读不到 EOF（会死循环）。
     fn read_at(&self, buf: &mut [u8], offset: u64) -> VfsResult<usize> {
         let info = embodied::snapshot();
+        let (grants, finishes, slots) = accel::usage();
         let text = format!(
             "abi_version {}\nsubmissions {}\nsubmission_bytes {}\ncompletions {}\n\
              registered {}\nregistration_rejects {}\n\
@@ -98,7 +103,7 @@ impl DeviceOps for EmbodiedDev {
              buffer_peak_control {}\nbuffer_peak_sensor {}\nbuffer_peak_inference {}\nbuffer_peak_background {}\n\
              buffer_reject_owner {}\nbuffer_reject_capacity {}\nbuffer_rollbacks {}\n\
              jobs_over_suppressed {}\n\
-             accel_terminal {}\n",
+             accel_terminal {}\naccel_worker_grants {}\naccel_worker_finishes {}\naccel_used_slots {}\nvision_frame_accepts {}\nvision_frame_rejects {}\n",
             info.abi_version,
             info.submissions,
             info.submission_bytes,
@@ -139,7 +144,8 @@ impl DeviceOps for EmbodiedDev {
             buffer::stats::reject_capacity(),
             buffer::stats::rollbacks(),
             accounting::JOBS_OVER_SUPPRESSED.load(core::sync::atomic::Ordering::Relaxed),
-            accel::terminal_count()
+            accel::terminal_count(), grants, finishes, slots,
+            FRESH_FRAME_ACCEPTS.load(Ordering::Relaxed), FRESH_FRAME_REJECTS.load(Ordering::Relaxed)
         );
         let bytes = text.as_bytes();
         let start = (offset as usize).min(bytes.len());
@@ -174,6 +180,15 @@ impl DeviceOps for EmbodiedDev {
             abi::IoctlCommand::GetVersion => {
                 (arg as *mut u64)
                     .vm_write(current, abi::EMBODIED_ABI_VERSION)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+            }
+            abi::IoctlCommand::GetJobBudget => {
+                if !registry::is_managed(current.id().as_u64()) {
+                    return Err(map_abi_error(abi::AbiError::NotRegistered));
+                }
+                let sample = embodied::sched::apply::current_job_budget().map_err(map_abi_error)?;
+                (arg as *mut abi::EmbJobBudget)
+                    .vm_write(current, sample)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
             abi::IoctlCommand::GetInfo => {
@@ -282,36 +297,64 @@ impl DeviceOps for EmbodiedDev {
                     .vm_write(current, status)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
+            abi::IoctlCommand::VisionFrameCheck => {
+                let mut frame: abi::EmbVisionFrameCheck = (arg as *const abi::EmbVisionFrameCheck)
+                    .vm_read(current)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let now = ax_runtime::hal::time::monotonic_time_nanos();
+                let allow = frame.generation != 0 && frame.sequence != 0
+                    && frame.earliest_ns <= frame.latest_ns && frame.latest_ns <= now
+                    && abi::vision_fresh(frame.earliest_ns, now);
+                frame.checked_ns = now;
+                frame.allowed = u64::from(allow);
+                (arg as *mut abi::EmbVisionFrameCheck).vm_write(current, frame)
+                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let counter = if allow { &FRESH_FRAME_ACCEPTS } else { &FRESH_FRAME_REJECTS };
+                counter.fetch_add(1, Ordering::Relaxed);
+            }
             abi::IoctlCommand::VisionCheck => {
                 let mut check: abi::EmbVisionCheck = (arg as *const abi::EmbVisionCheck)
                     .vm_read(current)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
                 let now = ax_runtime::hal::time::monotonic_time_nanos();
                 check.checked_ns = now;
-                check.allowed = u64::from(
-                    check.captured_ns != 0
-                        && now
-                            .checked_sub(check.captured_ns)
-                            .is_some_and(|age| age <= abi::VISION_MAX_AGE_NS),
-                );
+                check.allowed = u64::from(abi::vision_fresh(check.captured_ns, now));
                 (arg as *mut abi::EmbVisionCheck)
                     .vm_write(current, check)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
             }
-            abi::IoctlCommand::AccSubmit => {
+            abi::IoctlCommand::AccSubmit | abi::IoctlCommand::AccWorkerSubmit => {
                 let mut spec: abi::EmbAccSpec = (arg as *const abi::EmbAccSpec)
                     .vm_read(current)
                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                let owner = current.id().as_u64();
+                let worker = command == abi::IoctlCommand::AccWorkerSubmit;
+                if worker {
+                    if spec.abi_version != abi::EMBODIED_ABI_VERSION as u32 || spec.struct_size != core::mem::size_of::<abi::EmbAccSpec>() as u32
+                        || spec.flags != 0 || spec.duration_ns != 0 || spec.out_job_id != 0 {
+                        return Err(VfsError::InvalidInput);
+                    }
+                    if spec.task_class < abi::TASK_CLASS_AI && current.as_thread().cred().euid != 0 {
+                        return Err(VfsError::PermissionDenied);
+                    }
+                }
                 let (job_id, _submitted_ns) =
-                    accel::submit(spec.task_class, spec.deadline_ns, spec.duration_ns)
+                    accel::submit(owner, worker, spec.task_class, spec.deadline_ns, spec.duration_ns)
                         .map_err(map_abi_error)?;
                 spec.out_job_id = job_id;
-                (arg as *mut abi::EmbAccSpec)
-                    .vm_write(current, spec)
-                    .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
+                if let Err(error) = (arg as *mut abi::EmbAccSpec).vm_write(current, spec) {
+                    accel::forget(owner, Some(job_id));
+                    return Err(VfsError::from(crate::StarryError::from(error)));
+                }
             }
             abi::IoctlCommand::AccCancel => {
-                accel::cancel(arg as u64).map_err(map_abi_error)?;
+                accel::cancel(current.id().as_u64(), arg as u64).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::AccWorkerDone | abi::IoctlCommand::AccWorkerFail => {
+                accel::finish(current.id().as_u64(), arg as u64, command == abi::IoctlCommand::AccWorkerDone).map_err(map_abi_error)?;
+            }
+            abi::IoctlCommand::AccReap => {
+                accel::reap(current.id().as_u64(), arg as u64).map_err(map_abi_error)?;
             }
             abi::IoctlCommand::AccQuery => {
                 let mut status: abi::EmbAccStatus = (arg as *const abi::EmbAccStatus)

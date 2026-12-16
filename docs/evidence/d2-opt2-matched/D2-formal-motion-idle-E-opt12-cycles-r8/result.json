@@ -1,0 +1,65 @@
+{
+  "index": 56,
+  "group": "Opt1+Opt2",
+  "case": "运动控制",
+  "design": "E",
+  "load": "idle",
+  "group_round": 8,
+  "formal": true,
+  "directory": "D2-formal-motion-idle-E-opt12-cycles-r8",
+  "revision": "nav-v5",
+  "pair": 8,
+  "profile": "matched-cohort-v1",
+  "passed": true,
+  "experiment": "E",
+  "seed": 7,
+  "boot_cpu_ram_acceleration": {
+    "vcpu": 1,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "kernel_digest": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "physical_scene": "50880c55-34dc-44cd-b35b-bbe1659063d0",
+  "generation": 2,
+  "initial_mode": 0,
+  "round": 8,
+  "box_in_chain": null,
+  "started": "2026-12-14T20:24:09.985150+08:00",
+  "ended": "2026-12-14T20:25:39.763746+08:00",
+  "workflow": null,
+  "executions": [
+    "rex-1d708021-4b3d-441d-a2f2-cc3e66968309",
+    "debug-65e29626-deb0-469f-bede-fffbfd8f8e15",
+    "debug-bf053616-4c03-44df-b4dc-b59cfb650c52"
+  ],
+  "mechanism_counters": {
+    "buffer_imported_objects": 8,
+    "vision_frame_accepts": 4,
+    "vision_frame_rejects": 0,
+    "accel_worker_grants": 2,
+    "accel_worker_finishes": 2,
+    "jobs_completed": 107
+  },
+  "terminal_outcome": "completed",
+  "trajectory": "ctrl_idle_r1.jsonl",
+  "thresholds": [
+    "reset_scene",
+    "sampler 25 Hz",
+    "first fixed skill",
+    "wait_robot_execution(stop_on_waiting_agent=True)",
+    "SetOpening 0.03 m each, maximum force 60 N, hold false",
+    "MoveToPosture travel",
+    "stop sampler and compute jerk, endpoint and elapsed time"
+  ],
+  "evidence_directory": "D2-formal-motion-idle-E-opt12-cycles-r8",
+  "measured": {
+    "total_s": 11.96727620800084,
+    "ttfm_s": 3.215523623,
+    "rms_jerk_mps3": 25.12656341098843
+  },
+  "endpoint_mm": 0.0007496794728663437,
+  "feedback": 107,
+  "over_20ms": 87,
+  "review_sha256": "b4fc36ecb9683d5fb8373c4c797fd4c4da190103e6fa00b16de4aa4e963b3bbb"
+}

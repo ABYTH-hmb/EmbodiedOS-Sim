@@ -1,0 +1,42 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -395,7 +395,10 @@
+     def latest_timed_sensor_frame(self, robot_id: str, sensor_id: str):
+         return self._read_sensor_frame(robot_id, sensor_id, timed=True)
+ 
+-    def _read_sensor_frame(self, robot_id: str, sensor_id: str, *, timed: bool):
++    def next_motion_depth(self, generation, command):
++        return self._read_sensor_frame(self.robot_id, "camera.depth", timed=True, motion=(generation, command))
++
++    def _read_sensor_frame(self, robot_id: str, sensor_id: str, *, timed: bool, motion=None):
+         self._check_robot(robot_id)
+         path = self._robot_path(
+             "sensors",
+@@ -405,6 +408,8 @@
+             "content",
+         )
+         from time import monotonic_ns
++        if motion is not None:
++            path += "?" + urllib.parse.urlencode({"motion_generation": motion[0], "motion_command": motion[1]})
+         sent = monotonic_ns() if timed else 0
+         response, payload = self._request("GET", path)
+         received = monotonic_ns() if timed else 0
+@@ -428,6 +433,18 @@
+         age_at_serve = serve - capture
+         if not scene or capture <= 0 or age_at_serve < 0 or sent <= age_at_serve or received < sent:
+             raise ValueError("Unusable sensor capture clocks")
++        if motion is not None:
++            entered = int(headers["X-Semantic-Entered-Mono-Ns"])
++            if not 0 < entered <= capture <= serve or frame.generation != motion[0]:
++                raise ValueError("Motion observation was not published after this request")
++            guard = max(1_000_000, (serve - entered) // 100)
++            earliest = max(sent, sent + capture - entered - guard)
++            latest = min(received, received - age_at_serve + guard)
++            if not 0 < earliest <= latest <= received:
++                raise ValueError("Unusable post-request motion frame clock")
++            return frame, dict(scene=scene, host_request_ns=entered, host_capture_ns=capture, host_serve_ns=serve,
++                               guest_request_ns=sent, guest_receive_ns=received, clock_guard_ns=guard,
++                               capture_earliest_ns=earliest, capture_latest_ns=latest, post_request_motion=True)
+         return frame, dict(scene=scene, host_capture_ns=capture, host_serve_ns=serve,
+                            guest_request_ns=sent, guest_receive_ns=received,
+                            capture_earliest_ns=sent-age_at_serve, capture_latest_ns=received-age_at_serve)

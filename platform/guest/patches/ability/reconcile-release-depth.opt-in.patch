@@ -1,0 +1,17 @@
+--- a/r1pro_abilities/managed_gate.py
++++ b/r1pro_abilities/managed_gate.py
+@@ -101,12 +101,12 @@
+                         e["paired_depth"] = True
+         if first_depth is not None:
+             frame, clock = first_depth
+-        elif observed_depth is None and task == "CloseUntilContact" and where == "motion":
++        elif observed_depth is None and task in ("CloseUntilContact", "Release") and where == "motion":
+             # The second jaw and recovery each need a frame after their own request.
+             frame, clock = backend.next_motion_depth(generation, reference)
+             if not (clock.get("post_request_motion") and
+                     0 < clock["host_request_ns"] <= clock["host_capture_ns"] <= clock["host_serve_ns"]):
+-                raise FrameRejected("Contact closure requires a post-request depth frame")
++                raise FrameRejected("Gripper motion requires a post-request depth frame")
+         elif observed_depth is None and task == "MoveEndEffector" and where in ("motion","placement-alignment") and hasattr(backend, "next_motion_depth"):
+             frame, clock = backend.next_motion_depth(generation, reference)
+         elif observed_depth is None:

@@ -13,7 +13,9 @@ p.add_argument("--tag",required=True)
 p.add_argument("--prompt",required=True)
 p.add_argument("--rounds",type=int,default=1)
 p.add_argument("--credential-file",type=Path,required=True)
+p.add_argument("--verify-robot-model",action="store_true")
 p.add_argument("--start-round",type=int,default=1)
+p.add_argument("--prepared-generation",type=int)
 args=p.parse_args()
 assert bool(args.guest) != bool(args.linux)
 root=Path("build/bench")/args.tag
@@ -37,6 +39,11 @@ for i in range(args.start_round,args.start_round+args.rounds):
          "--stage-tag",args.tag,"--studio-url",studio,"--runtime-url",runtime,"--password-file",str(ps),
          "--out-dir",str(prefix),"--mode","live-ai","--save-s3-trajectory","--s3-prompt",args.prompt,
          "--llm-model","deepseek-flash","--llm-base-url","https://api.deepseek.com/v1"]
+    if args.prepared_generation is not None:
+        assert args.guest and args.rounds==1
+        cmd.extend(["--prepared-generation",str(args.prepared_generation),"--load","s4"])
+    if args.verify_robot_model:
+        cmd.append("--verify-robot-model")
     with (prefix/"runner.log").open("x") as f, subprocess.Popen(cmd,env=dict(os.environ,DEEPSEEK_API_KEY=key),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace") as child:
         for line in child.stdout:
             f.write(line.replace(key,"[REDACTED]"));f.flush()
@@ -51,6 +58,14 @@ for i in range(args.start_round,args.start_round+args.rounds):
         (prefix/"platform-at-terminal.json").write_text(json.dumps(platform,indent=2))
     from visible_token import save
     save(c,prefix/"result.json")
+    from exp_a_latency import DEFAULT_S3_PROMPT
+    if args.prompt == DEFAULT_S3_PROMPT:
+        from plan_scope_evidence import save_terminal
+        try:
+            save_terminal(c,prefix/"result.json")
+        except (common.SemanticError,KeyError,ValueError,OSError) as error:
+            with (prefix/"plan-scope-unavailable.json").open("x") as file:
+                json.dump(dict(status="unavailable",error_type=type(error).__name__),file)
     steps=[s["status"] for t in r.get("tasks",[]) for s in t.get("subtasks",[])]
     print(i,r["status"],steps,r.get("e2e_wct_s"),(r.get("physical") or {}).get("end_place_err_xy_mm"),flush=True)
     if w and r["status"]!="completed":

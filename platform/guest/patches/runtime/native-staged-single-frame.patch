@@ -1,0 +1,23 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -395,6 +395,11 @@
+         if motion_command is not None and (sensor_id != "camera.depth" or not 0 < len(motion_command) <= 192
+                                              or motion_generation != instance.record.generation):
+             raise ConflictError("Invalid motion frame identity")
++        staged = None
++        if motion_command is not None:
++            key = (instance.record.instance_id,motion_generation,robot_id,motion_command)
++            staged = clearance.bind_single_observation(key,(request.client.host,request.client.port),
++                                                       request.headers.get("X-Clearance-Receipt"))
+         frame = instance.encoded_sensor_frame(robot_id, sensor_id)
+         if motion_command is not None:
+             while frame.captured_mono_ns < entered:
+@@ -408,6 +413,8 @@
+                 if key in clearance.frames:
+                     raise ConflictError("Duplicate motion observation request")
+                 clearance.frames[key] = (frame.captured_mono_ns,)
++                if staged is not None:
++                    staged["ready"] = True
+         metadata = frame.metadata
+         return Response(
+             content=frame.payload,

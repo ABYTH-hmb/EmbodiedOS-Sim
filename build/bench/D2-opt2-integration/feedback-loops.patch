@@ -1,0 +1,90 @@
+--- a/r1pro_abilities/tool_load.py
++++ b/r1pro_abilities/tool_load.py
+@@ -221,24 +221,27 @@
+     stable_since: float | None = None
+     last_state: RobotState | None = None
+     last_assessment: ToolLoadAssessment | None = None
+-    while True:
+-        now = monotonic()
+-        last_state, last_assessment = read_tool_load(sdk, tool_refs, policy)
+-        if last_assessment.sensor_fault or last_assessment.overloaded:
+-            return last_state, last_assessment, 0
+-        if accepted(last_assessment):
+-            stable_since = stable_since or now
+-        else:
+-            stable_since = None
+-        if (
+-            stable_since is not None
+-            and now - stable_since >= policy.stable_duration_s
+-        ):
+-            observed_ms = round((now - stable_since) * 1000)
+-            return last_state, last_assessment, observed_ms
+-        if now >= deadline:
+-            return last_state, last_assessment, 0
+-        sleep(policy.sample_interval_s)
++    from .feedback_trace import FeedbackTrace
++    with FeedbackTrace("tool_load", policy.sample_interval_s) as trace:
++        while True:
++            with trace.sample():
++                now = monotonic()
++                last_state, last_assessment = read_tool_load(sdk, tool_refs, policy)
++                if last_assessment.sensor_fault or last_assessment.overloaded:
++                    return last_state, last_assessment, 0
++                if accepted(last_assessment):
++                    stable_since = stable_since or now
++                else:
++                    stable_since = None
++                if (
++                    stable_since is not None
++                    and now - stable_since >= policy.stable_duration_s
++                ):
++                    observed_ms = round((now - stable_since) * 1000)
++                    return last_state, last_assessment, observed_ms
++                if now >= deadline:
++                    return last_state, last_assessment, 0
++            trace.wait(sleep, policy.sample_interval_s)
+ 
+ 
+ def wait_for_confirmed_tool_engagement(
+--- a/r1pro_abilities/handlers/manipulator_motion.py
++++ b/r1pro_abilities/handlers/manipulator_motion.py
+@@ -454,21 +454,24 @@
+ 
+         deadline = monotonic() + load_policy.acquisition_timeout_s
+         stable_since: float | None = None
+-        while True:
+-            now = monotonic()
+-            state, load = read_tool_load(self.sdk, tool_refs, load_policy)
+-            maintained, reasons = self._required_contact_state(record, load)
+-            if load.sensor_fault or load.overloaded:
+-                return state, load, maintained, reasons
+-            if maintained:
+-                stable_since = stable_since or now
+-                if now - stable_since >= load_policy.stable_duration_s:
+-                    return state, load, True, reasons
+-            else:
+-                stable_since = None
+-            if now >= deadline:
+-                return state, load, False, reasons
+-            sleep(load_policy.sample_interval_s)
++        from ..feedback_trace import FeedbackTrace
++        with FeedbackTrace("required_contact", load_policy.sample_interval_s, record.invocation_id) as trace:
++            while True:
++                with trace.sample():
++                    now = monotonic()
++                    state, load = read_tool_load(self.sdk, tool_refs, load_policy)
++                    maintained, reasons = self._required_contact_state(record, load)
++                    if load.sensor_fault or load.overloaded:
++                        return state, load, maintained, reasons
++                    if maintained:
++                        stable_since = stable_since or now
++                        if now - stable_since >= load_policy.stable_duration_s:
++                            return state, load, True, reasons
++                    else:
++                        stable_since = None
++                    if now >= deadline:
++                        return state, load, False, reasons
++                trace.wait(sleep, load_policy.sample_interval_s)
+ 
+     @staticmethod
+     def _required_contact_state(

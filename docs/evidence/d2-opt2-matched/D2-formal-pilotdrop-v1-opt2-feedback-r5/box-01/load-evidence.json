@@ -1,0 +1,1272 @@
+{
+  "trial": "D2-formal-pilotdrop-v1-opt2-feedback-r5",
+  "box": "box-01",
+  "joint": false,
+  "checked": true,
+  "preflights": [
+    {
+      "task": "LiftHeldObject",
+      "tid": 675,
+      "invocation": "invocation-c9d71d1e-2e7b-4968-a900-84dc7a1605c7",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 8,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 164.960185,
+      "stable_at_end": true,
+      "rejection_reasons": {
+        "component://tool/left:hook_contact_missing": 2,
+        "component://tool/left:hook_force_low": 2,
+        "component://tool/left:vertical_support_low": 2
+      },
+      "read_span_ms": 252.349924,
+      "last_start_ms": 238.825423,
+      "last": {
+        "sample_start_ns": 184925815082,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 21.997562750397346,
+            "clamp_force_n": 15.681117757353537,
+            "hook_support_ratio": 0.9999999578957574,
+            "hook_tangential_speed_m_s": 0.00340926360157458,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 10.262237737674628,
+            "clamp_force_n": 19.417484337297957,
+            "hook_support_ratio": 0.9999999578957582,
+            "hook_tangential_speed_m_s": 0.002258328728884508,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 184686978992,
+      "finished_ns": 184939328916,
+      "sample_wall_ms": [
+        26.933625,
+        6.239859,
+        10.350393,
+        10.018455,
+        9.861853,
+        7.610927,
+        24.45234,
+        13.548795
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1238.48126,
+      "confirmed_ms": 165,
+      "state_span_ms": 167.819,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "safe_admission": true,
+      "recheck_gap_s": 1.089742875
+    },
+    {
+      "task": "LiftHeldObject",
+      "tid": 690,
+      "invocation": "invocation-08256ce4-0fb5-47e8-87de-06024d9bea1f",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 5,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 136.462837,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 147.432846,
+      "last_start_ms": 136.462837,
+      "last": {
+        "sample_start_ns": 190408961170,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.70187128232252,
+            "clamp_force_n": 15.44814983039958,
+            "hook_support_ratio": 0.999986215432307,
+            "hook_tangential_speed_m_s": 0.0006638885885675258,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 53.845005894875044,
+            "clamp_force_n": 19.062366030807016,
+            "hook_support_ratio": 0.999986215432306,
+            "hook_tangential_speed_m_s": 0.0005568043756743636,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 190272479849,
+      "finished_ns": 190419912695,
+      "sample_wall_ms": [
+        10.226954,
+        12.863205,
+        13.801025,
+        7.913824,
+        10.970078
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1352.503815,
+      "confirmed_ms": 136,
+      "state_span_ms": 133.934,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "safe_admission": true
+    }
+  ],
+  "observations": [
+    {
+      "task": "VerifyToolLoad",
+      "tid": 670,
+      "invocation": "invocation-5ab8a3bc-2af0-4b41-ad65-f188829afd47",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 10,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 130.599482,
+      "stable_at_end": true,
+      "rejection_reasons": {
+        "component://tool/left:hook_contact_missing": 3,
+        "component://tool/left:hook_force_low": 3,
+        "component://tool/left:vertical_support_low": 3
+      },
+      "read_span_ms": 309.798229,
+      "last_start_ms": 299.399285,
+      "last": {
+        "sample_start_ns": 183586856756,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 15.539285888180997,
+            "clamp_force_n": 16.14149439705481,
+            "hook_support_ratio": 0.9999999802208517,
+            "hook_tangential_speed_m_s": 0.0006383162869368676,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 31.862655726439,
+            "clamp_force_n": 19.352963801274054,
+            "hook_support_ratio": 0.999999980220852,
+            "hook_tangential_speed_m_s": 0.0024800357600696294,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 183287437888,
+      "finished_ns": 183597236117,
+      "sample_wall_ms": [
+        8.623215,
+        19.292776,
+        12.996419,
+        16.834755,
+        7.473123,
+        13.343487,
+        14.17246,
+        13.672966,
+        7.946433,
+        10.384532
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1166.195062,
+      "confirmed_ms": 131,
+      "state_span_ms": 128.975,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 9,
+        "reads": 10,
+        "elapsed_ms": [
+          7.692004,
+          16.163943,
+          12.022224,
+          15.989842,
+          6.92236,
+          9.839267,
+          11.63033,
+          11.811964,
+          6.917911,
+          9.787491
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "LiftHeldObject",
+      "tid": 675,
+      "invocation": "invocation-c9d71d1e-2e7b-4968-a900-84dc7a1605c7",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 8,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 164.960185,
+      "stable_at_end": true,
+      "rejection_reasons": {
+        "component://tool/left:hook_contact_missing": 2,
+        "component://tool/left:hook_force_low": 2,
+        "component://tool/left:vertical_support_low": 2
+      },
+      "read_span_ms": 252.349924,
+      "last_start_ms": 238.825423,
+      "last": {
+        "sample_start_ns": 184925815082,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 21.997562750397346,
+            "clamp_force_n": 15.681117757353537,
+            "hook_support_ratio": 0.9999999578957574,
+            "hook_tangential_speed_m_s": 0.00340926360157458,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 10.262237737674628,
+            "clamp_force_n": 19.417484337297957,
+            "hook_support_ratio": 0.9999999578957582,
+            "hook_tangential_speed_m_s": 0.002258328728884508,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 184686978992,
+      "finished_ns": 184939328916,
+      "sample_wall_ms": [
+        26.933625,
+        6.239859,
+        10.350393,
+        10.018455,
+        9.861853,
+        7.610927,
+        24.45234,
+        13.548795
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1238.48126,
+      "confirmed_ms": 165,
+      "state_span_ms": 167.819,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "safe_admission": true,
+      "recheck_gap_s": 1.089742875
+    },
+    {
+      "task": "VerifyGrasp",
+      "tid": 687,
+      "invocation": "invocation-ab3c0ec1-6d5d-4d22-b50f-110c947b058a",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 17,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.5,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 522.34255,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 534.685682,
+      "last_start_ms": 522.34255,
+      "last": {
+        "sample_start_ns": 189582461226,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.71905081638438,
+            "clamp_force_n": 15.562994957151588,
+            "hook_support_ratio": 0.9999867581267528,
+            "hook_tangential_speed_m_s": 0.0012903946859748744,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 52.60583653639349,
+            "clamp_force_n": 18.57033621617392,
+            "hook_support_ratio": 0.9999867581267544,
+            "hook_tangential_speed_m_s": 0.0019496633908473178,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 189060110539,
+      "finished_ns": 189594796221,
+      "sample_wall_ms": [
+        9.016679,
+        10.916904,
+        7.772022,
+        12.466599,
+        15.023213,
+        8.357898,
+        11.016609,
+        7.464007,
+        8.073667,
+        9.113467,
+        8.183712,
+        13.668413,
+        23.941077,
+        13.613744,
+        21.792586,
+        8.420622,
+        12.342077
+      ],
+      "before_deadline": true,
+      "remaining_ms": 958.514536,
+      "confirmed_ms": 522,
+      "state_span_ms": 524.46,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true
+    },
+    {
+      "task": "LiftHeldObject",
+      "tid": 690,
+      "invocation": "invocation-08256ce4-0fb5-47e8-87de-06024d9bea1f",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 5,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 136.462837,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 147.432846,
+      "last_start_ms": 136.462837,
+      "last": {
+        "sample_start_ns": 190408961170,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.70187128232252,
+            "clamp_force_n": 15.44814983039958,
+            "hook_support_ratio": 0.999986215432307,
+            "hook_tangential_speed_m_s": 0.0006638885885675258,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 53.845005894875044,
+            "clamp_force_n": 19.062366030807016,
+            "hook_support_ratio": 0.999986215432306,
+            "hook_tangential_speed_m_s": 0.0005568043756743636,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 190272479849,
+      "finished_ns": 190419912695,
+      "sample_wall_ms": [
+        10.226954,
+        12.863205,
+        13.801025,
+        7.913824,
+        10.970078
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1352.503815,
+      "confirmed_ms": 136,
+      "state_span_ms": 133.934,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "safe_admission": true
+    },
+    {
+      "task": "VerifyGrasp",
+      "tid": 699,
+      "invocation": "invocation-1c517bfe-75be-423c-8a36-67971c6a6ce7",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 16,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.5,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 506.99908,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 517.0642,
+      "last_start_ms": 506.99908,
+      "last": {
+        "sample_start_ns": 195174079362,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.702342978752945,
+            "clamp_force_n": 15.490440399943935,
+            "hook_support_ratio": 0.9999462446647192,
+            "hook_tangential_speed_m_s": 0.0012377981813401896,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 53.93733837184212,
+            "clamp_force_n": 19.130594191338563,
+            "hook_support_ratio": 0.999946244664726,
+            "hook_tangential_speed_m_s": 0.0010431369948343257,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 194667076879,
+      "finished_ns": 195184141079,
+      "sample_wall_ms": [
+        19.117143,
+        15.369979,
+        13.717749,
+        12.856408,
+        10.416481,
+        27.173195,
+        6.527945,
+        8.165177,
+        9.069225,
+        12.75615,
+        7.634588,
+        14.601947,
+        17.489965,
+        17.395654,
+        9.478694,
+        10.069971
+      ],
+      "before_deadline": true,
+      "remaining_ms": 982.908117,
+      "confirmed_ms": 507,
+      "state_span_ms": 504.991,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 756,
+      "invocation": "invocation-ca9674f9-b9a9-45dc-971c-db6a27f2117b",
+      "execution": "rex-6cbbc308-de6c-4024-bcac-230ef1f86dae",
+      "status": "succeeded",
+      "error": null,
+      "readings": 5,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 132.242251,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 138.30686,
+      "last_start_ms": 132.242251,
+      "last": {
+        "sample_start_ns": 214477652029,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.5836750399757,
+            "clamp_force_n": 15.59124471434994,
+            "hook_support_ratio": 0.9999588800936662,
+            "hook_tangential_speed_m_s": 0.0015114213619092385,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 52.75917993139538,
+            "clamp_force_n": 18.679838494506654,
+            "hook_support_ratio": 0.9999588800936653,
+            "hook_tangential_speed_m_s": 0.002086790610215851,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 214345406377,
+      "finished_ns": 214483713237,
+      "sample_wall_ms": [
+        13.939947,
+        13.767732,
+        8.916909,
+        7.101014,
+        6.065604
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1361.593902,
+      "confirmed_ms": 132,
+      "state_span_ms": 129.203,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 4,
+        "reads": 5,
+        "elapsed_ms": [
+          12.204429,
+          12.366874,
+          8.156789,
+          5.512621,
+          4.919312
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 784,
+      "invocation": "invocation-58fe50ca-5229-4e11-986c-46bc26d80d7d",
+      "execution": "rex-28ea4104-ff6f-4dfa-871e-2b7ac4044d45",
+      "status": "succeeded",
+      "error": null,
+      "readings": 6,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 148.521969,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 157.17403,
+      "last_start_ms": 148.521969,
+      "last": {
+        "sample_start_ns": 224947599421,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.69591813570148,
+            "clamp_force_n": 15.595394542030624,
+            "hook_support_ratio": 0.9999588538889228,
+            "hook_tangential_speed_m_s": 0.0014417458408639632,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 52.844282090135366,
+            "clamp_force_n": 18.564892658153877,
+            "hook_support_ratio": 0.9999588538889138,
+            "hook_tangential_speed_m_s": 0.0013743135873724775,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 224799074500,
+      "finished_ns": 224956248530,
+      "sample_wall_ms": [
+        18.305075,
+        8.742709,
+        7.579572,
+        4.850138,
+        7.302901,
+        8.746194
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1342.770273,
+      "confirmed_ms": 149,
+      "state_span_ms": 140.597,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 5,
+        "reads": 6,
+        "elapsed_ms": [
+          16.836476,
+          7.73874,
+          6.226142,
+          4.224553,
+          6.473399,
+          7.242609
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 951,
+      "invocation": "invocation-7e13f8b8-60c0-49e1-a36e-a7ad8858e1e4",
+      "execution": "rex-28ea4104-ff6f-4dfa-871e-2b7ac4044d45",
+      "status": "succeeded",
+      "error": null,
+      "readings": 5,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 136.837115,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 145.394382,
+      "last_start_ms": 136.837115,
+      "last": {
+        "sample_start_ns": 267948512917,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.29441308080542,
+            "clamp_force_n": 15.816880129476651,
+            "hook_support_ratio": 0.9999577927924398,
+            "hook_tangential_speed_m_s": 0.0013418399549550862,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 49.839334185415304,
+            "clamp_force_n": 18.374201367225673,
+            "hook_support_ratio": 0.9999577927924399,
+            "hook_tangential_speed_m_s": 0.0004188088654012356,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 267811625317,
+      "finished_ns": 267957019699,
+      "sample_wall_ms": [
+        18.336792,
+        15.606006,
+        7.414157,
+        8.157679,
+        8.530318
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1350.909185,
+      "confirmed_ms": 137,
+      "state_span_ms": 132.072,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 4,
+        "reads": 5,
+        "elapsed_ms": [
+          13.334521,
+          14.548895,
+          6.872515,
+          7.172027,
+          7.409303
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 981,
+      "invocation": "invocation-796e093f-f79f-4e85-87fd-8c7e12748133",
+      "execution": "rex-2787053b-8865-46c8-a8ce-406704e8ff85",
+      "status": "succeeded",
+      "error": null,
+      "readings": 6,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 157.344607,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 163.855049,
+      "last_start_ms": 157.344607,
+      "last": {
+        "sample_start_ns": 281885621850,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.42860050465379,
+            "clamp_force_n": 15.488928767417105,
+            "hook_support_ratio": 0.9999578834015022,
+            "hook_tangential_speed_m_s": 0.0005943305138622016,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 54.60756379057898,
+            "clamp_force_n": 19.050202520864516,
+            "hook_support_ratio": 0.9999578834014939,
+            "hook_tangential_speed_m_s": 0.00024886691299014343,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 281728272222,
+      "finished_ns": 281892127271,
+      "sample_wall_ms": [
+        15.631716,
+        8.752467,
+        7.758038,
+        8.508284,
+        14.202047,
+        6.532125
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1336.129448,
+      "confirmed_ms": 157,
+      "state_span_ms": 148.608,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 5,
+        "reads": 6,
+        "elapsed_ms": [
+          14.183337,
+          6.239879,
+          6.627724,
+          7.995725,
+          13.778225,
+          5.121072
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 1015,
+      "invocation": "invocation-17c2d729-0fad-4923-ab58-533da65a412f",
+      "execution": "rex-2787053b-8865-46c8-a8ce-406704e8ff85",
+      "status": "succeeded",
+      "error": null,
+      "readings": 6,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 147.328239,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 153.237356,
+      "last_start_ms": 147.328239,
+      "last": {
+        "sample_start_ns": 292239852480,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.757192740593226,
+            "clamp_force_n": 15.763653964721248,
+            "hook_support_ratio": 0.9999672520807055,
+            "hook_tangential_speed_m_s": 0.00039920076596879615,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 54.34098056761661,
+            "clamp_force_n": 18.843498252579437,
+            "hook_support_ratio": 0.9999672520807089,
+            "hook_tangential_speed_m_s": 0.0005519234388568493,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 292092521364,
+      "finished_ns": 292245758720,
+      "sample_wall_ms": [
+        12.212248,
+        10.495794,
+        7.975153,
+        7.441376,
+        6.671517,
+        5.964137
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1346.724634,
+      "confirmed_ms": 147,
+      "state_span_ms": 142.94299999999998,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 5,
+        "reads": 6,
+        "elapsed_ms": [
+          11.842889,
+          9.530905,
+          7.076637,
+          5.974266,
+          6.003576,
+          4.975987
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 1055,
+      "invocation": "invocation-36894571-9ebe-495c-8f40-56fac5eb7c4e",
+      "execution": "rex-2787053b-8865-46c8-a8ce-406704e8ff85",
+      "status": "succeeded",
+      "error": null,
+      "readings": 6,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 150.500632,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 165.924411,
+      "last_start_ms": 150.500632,
+      "last": {
+        "sample_start_ns": 304748388628,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 4.307252452588965,
+            "clamp_force_n": 15.943384813590313,
+            "hook_support_ratio": 0.9999999803339019,
+            "hook_tangential_speed_m_s": 0.0004235546833236288,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 17.395904088619233,
+            "clamp_force_n": 19.44539118543401,
+            "hook_support_ratio": 0.9999999803339019,
+            "hook_tangential_speed_m_s": 0.0003868419377494623,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 304597884997,
+      "finished_ns": 304763809408,
+      "sample_wall_ms": [
+        14.281027,
+        7.549988,
+        10.658312,
+        8.552665,
+        7.356223,
+        15.509026
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1334.117316,
+      "confirmed_ms": 151,
+      "state_span_ms": 146.72899999999998,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 5,
+        "reads": 6,
+        "elapsed_ms": [
+          13.766299,
+          7.022319,
+          10.26298,
+          7.875452,
+          6.581771,
+          14.1909
+        ],
+        "verified": true
+      }
+    },
+    {
+      "task": "VerifyToolLoad",
+      "tid": 1064,
+      "invocation": "invocation-29e49d64-17b5-4d0f-a57e-2beb0363d3db",
+      "execution": "rex-2787053b-8865-46c8-a8ce-406704e8ff85",
+      "status": "succeeded",
+      "error": null,
+      "readings": 5,
+      "matched_jobs": 0,
+      "policy": {
+        "minimum_hook_force_n": 1.0,
+        "minimum_clamp_force_n": 2.0,
+        "minimum_support_ratio": 0.6,
+        "maximum_tangential_speed_m_s": 0.05,
+        "maximum_force_ratio": 1.0,
+        "stable_duration_s": 0.12,
+        "acquisition_timeout_s": 1.5,
+        "sample_interval_s": 0.02
+      },
+      "accepted": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "last_contiguous_ms": 126.788628,
+      "stable_at_end": true,
+      "rejection_reasons": {},
+      "read_span_ms": 132.308108,
+      "last_start_ms": 126.788628,
+      "last": {
+        "sample_start_ns": 307121593921,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 17.101816402388156,
+            "clamp_force_n": 19.555329855817405,
+            "hook_support_ratio": 0.999999909623267,
+            "hook_tangential_speed_m_s": 8.854301246575989e-05,
+            "sensor_fault": false
+          }
+        }
+      },
+      "started_ns": 306994799779,
+      "finished_ns": 307127107887,
+      "sample_wall_ms": [
+        25.713187,
+        6.327894,
+        6.136743,
+        6.896129,
+        5.51802
+      ],
+      "before_deadline": true,
+      "remaining_ms": 1367.603588,
+      "confirmed_ms": 127,
+      "state_span_ms": 121.666,
+      "state_ordered": true,
+      "state_window": true,
+      "confirmed_window": true,
+      "verify_transport": {
+        "fresh": true,
+        "reused": 4,
+        "reads": 5,
+        "elapsed_ms": [
+          21.087468,
+          5.330459,
+          5.686637,
+          6.295234,
+          5.050376
+        ],
+        "verified": true
+      }
+    }
+  ]
+}

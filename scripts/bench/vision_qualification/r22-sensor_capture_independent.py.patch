@@ -1,0 +1,11 @@
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -50,7 +50,7 @@
+ 
+         from time import monotonic_ns, thread_time_ns
+         import json, os
+-        cost = {"invocation": invocation_id}
++        cost = {"invocation": invocation_id, "journal": self.executions.sensor_journal}
+         candidates = []
+         observations = []
+         for sensor_id in data["sensor_ids"]:

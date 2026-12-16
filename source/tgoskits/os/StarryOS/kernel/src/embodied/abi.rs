@@ -36,6 +36,16 @@ pub const IOC_JOB_END: u32 = 7;
 pub const IOC_GET_MODE: u32 = 8;
 /// 设置消融开关（P4 对照实验）。arg = `*const u32`（位掩码，见 `ABLATION_*`）。
 pub const IOC_SET_ABLATION: u32 = 9;
+/// Current registered thread's reservation counters, sampled without resetting them.
+pub const IOC_GET_JOB_BUDGET: u32 = 10;
+
+/// All values refer only to the requesting thread and its current reservation.
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct EmbJobBudget {
+    pub charged_cpu_ns: u64,
+    pub cbs_exhaustions: u64,
+}
 
 // ---- 缓冲子系统（owner: lcr），命令号 16..31 ----
 /// 创建受管缓冲对象。arg = `*mut EmbBufSpec`（入参出参共用，out_handle 写回）。
@@ -58,8 +68,18 @@ pub const IOC_ACC_SUBMIT: u32 = 32;
 pub const IOC_ACC_CANCEL: u32 = 33;
 /// 查询 job 状态（软件后端惰性推进：查询时判定超时/完成）。arg = `*mut EmbAccStatus`。
 pub const IOC_ACC_QUERY: u32 = 34;
+/// Explicit worker lifecycle command, sharing the accelerator queue.
+pub const IOC_ACC_WORKER_SUBMIT: u32 = 35;
+/// Explicit worker lifecycle command, sharing the accelerator queue.
+pub const IOC_ACC_WORKER_DONE: u32 = 36;
+/// Explicit worker lifecycle command, sharing the accelerator queue.
+pub const IOC_ACC_WORKER_FAIL: u32 = 37;
+/// Explicit worker lifecycle command, sharing the accelerator queue.
+pub const IOC_ACC_REAP: u32 = 38;
 /// Check the age of a camera observation before forwarding a motion command.
 pub const IOC_VISION_CHECK: u32 = 48;
+/// A frame-consuming decision with bounded capture time and identifiable generation and sequence.
+pub const IOC_VISION_FRAME_CHECK: u32 = 49;
 
 /// Camera observation lifetime for the visual control loop.
 pub const VISION_MAX_AGE_NS: u64 = 1_500_000_000;
@@ -72,6 +92,22 @@ pub struct EmbVisionCheck {
     pub allowed: u64,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct EmbVisionFrameCheck {
+    pub earliest_ns: u64,
+    pub latest_ns: u64,
+    pub generation: u64,
+    pub sequence: u64,
+    pub checked_ns: u64,
+    pub allowed: u64,
+}
+
+/// Evaluate the original 1.5 second limit using the guest kernel monotonic clock.
+pub fn vision_fresh(captured: u64, now: u64) -> bool {
+    captured != 0 && now.checked_sub(captured).is_some_and(|age| age <= VISION_MAX_AGE_NS)
+}
+
 // ---- 消融开关位（IOC_SET_ABLATION 的入参）----
 /// 关闭调度模式对 buffer/accel 的降级联动（C-S 对照：只有模式，没有联动）。
 pub const ABLATION_SCHED_LINK: u32 = 1 << 0;
@@ -80,7 +116,9 @@ pub const ABLATION_SCHED_LINK: u32 = 1 << 0;
 /// 但保留调度联动与 AI 仲裁，用于 C-M 对照组。
 pub const ABLATION_BUFFER_POLICY: u32 = 1 << 1;
 /// 全部已定义位。未定义位由 set_ablation 拒绝，防止拼写错误静默生效。
-pub const ABLATION_ALL: u32 = ABLATION_SCHED_LINK | ABLATION_BUFFER_POLICY;
+pub const ABLATION_ACCEL_FIFO: u32 = 1 << 2;
+/// Supported ablation mask.
+pub const ABLATION_ALL: u32 = ABLATION_SCHED_LINK | ABLATION_BUFFER_POLICY | ABLATION_ACCEL_FIFO;
 
 /// 全部 ABI 结构体的天然对齐（字段均为 u64）。
 pub const ABI_ALIGN: usize = 8;
@@ -345,10 +383,22 @@ pub enum IoctlCommand {
     AccCancel,
     /// 读入/写回 [`EmbAccStatus`]，软件后端惰性推进（xmj）。
     AccQuery,
+    /// Owner-operated worker lifecycle.
+    AccWorkerSubmit,
+    /// Owner-operated worker lifecycle.
+    AccWorkerDone,
+    /// Owner-operated worker lifecycle.
+    AccWorkerFail,
+    /// Owner-operated worker lifecycle.
+    AccReap,
     /// 读入消融位图（hmb，P4 对照实验）。
     SetAblation,
+    /// Read current CPU time and replenishable reservation exhaustion count.
+    GetJobBudget,
     /// Check a visual motion candidate against the kernel monotonic clock.
     VisionCheck,
+    /// Enforce freshness for one concrete frame before its consumption.
+    VisionFrameCheck,
 }
 
 impl IoctlCommand {
@@ -358,9 +408,11 @@ impl IoctlCommand {
             Self::GetVersion => core::mem::size_of::<u64>(),
             Self::GetInfo => core::mem::size_of::<EmbodiedInfo>(),
             Self::GetMode => core::mem::size_of::<u32>(),
+            Self::GetJobBudget => core::mem::size_of::<EmbJobBudget>(),
             Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
             Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
             Self::VisionCheck => core::mem::size_of::<EmbVisionCheck>(),
+            Self::VisionFrameCheck => core::mem::size_of::<EmbVisionFrameCheck>(),
             _ => 0,
         }
     }
@@ -374,9 +426,10 @@ impl IoctlCommand {
             Self::BufAttach => core::mem::size_of::<EmbBufAttach>(),
             Self::BufImport => core::mem::size_of::<EmbBufImport>(),
             Self::BufQuery => core::mem::size_of::<EmbBufStatus>(),
-            Self::AccSubmit => core::mem::size_of::<EmbAccSpec>(),
+            Self::AccSubmit | Self::AccWorkerSubmit => core::mem::size_of::<EmbAccSpec>(),
             Self::AccQuery => core::mem::size_of::<EmbAccStatus>(),
             Self::VisionCheck => core::mem::size_of::<EmbVisionCheck>(),
+            Self::VisionFrameCheck => core::mem::size_of::<EmbVisionFrameCheck>(),
             _ => 0,
         }
     }
@@ -393,6 +446,7 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
         IOC_JOB_BEGIN => Some(IoctlCommand::JobBegin),
         IOC_JOB_END => Some(IoctlCommand::JobEnd),
         IOC_GET_MODE => Some(IoctlCommand::GetMode),
+        IOC_GET_JOB_BUDGET => Some(IoctlCommand::GetJobBudget),
         IOC_BUF_CREATE => Some(IoctlCommand::BufCreate),
         IOC_BUF_DESTROY => Some(IoctlCommand::BufDestroy),
         IOC_BUF_QUERY => Some(IoctlCommand::BufQuery),
@@ -402,7 +456,12 @@ pub const fn decode_ioctl(cmd: u32) -> Option<IoctlCommand> {
         IOC_ACC_SUBMIT => Some(IoctlCommand::AccSubmit),
         IOC_ACC_CANCEL => Some(IoctlCommand::AccCancel),
         IOC_ACC_QUERY => Some(IoctlCommand::AccQuery),
+        IOC_ACC_WORKER_SUBMIT => Some(IoctlCommand::AccWorkerSubmit),
+        IOC_ACC_WORKER_DONE => Some(IoctlCommand::AccWorkerDone),
+        IOC_ACC_WORKER_FAIL => Some(IoctlCommand::AccWorkerFail),
+        IOC_ACC_REAP => Some(IoctlCommand::AccReap),
         IOC_VISION_CHECK => Some(IoctlCommand::VisionCheck),
+        IOC_VISION_FRAME_CHECK => Some(IoctlCommand::VisionFrameCheck),
         IOC_SET_ABLATION => Some(IoctlCommand::SetAblation),
         _ => None,
     }
@@ -497,7 +556,7 @@ pub const fn check_arg(arg: usize, len: usize) -> Result<(), AbiError> {
 pub const fn check_ioctl_arg(cmd: IoctlCommand, arg: usize) -> Result<(), AbiError> {
     match cmd {
         // 值参数（非指针）：句柄 / job id，必须非 0。
-        IoctlCommand::BufDestroy | IoctlCommand::BufDetach | IoctlCommand::AccCancel => {
+        IoctlCommand::BufDestroy | IoctlCommand::BufDetach | IoctlCommand::AccCancel | IoctlCommand::AccWorkerDone | IoctlCommand::AccWorkerFail | IoctlCommand::AccReap => {
             if arg == 0 {
                 return Err(AbiError::UnexpectedArgument);
             }
@@ -570,6 +629,7 @@ const _: () = {
     assert!(offset_of!(EmbProfileV1, reserved0) == 52);
 
     // 缓冲/加速器 ABI 布局。
+    assert!(size_of::<EmbVisionFrameCheck>() == 48);
     assert!(size_of::<EmbBufSpec>() == 32);
     assert!(offset_of!(EmbBufSpec, out_handle) == 24);
     assert!(size_of::<EmbBufStatus>() == 48);

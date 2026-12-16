@@ -34,6 +34,7 @@ enum emb_ioctl {
     EMB_IOC_JOB_END = 7,
     EMB_IOC_GET_MODE = 8,
     EMB_IOC_SET_ABLATION = 9,
+    EMB_IOC_GET_JOB_BUDGET = 10,
     EMB_IOC_BUF_CREATE = 16,
     EMB_IOC_BUF_DESTROY = 17,
     EMB_IOC_BUF_QUERY = 18,
@@ -43,7 +44,19 @@ enum emb_ioctl {
     EMB_IOC_ACC_SUBMIT = 32,
     EMB_IOC_ACC_CANCEL = 33,
     EMB_IOC_ACC_QUERY = 34,
+    EMB_IOC_ACC_WORKER_SUBMIT = 35,
+    EMB_IOC_ACC_WORKER_DONE = 36,
+    EMB_IOC_ACC_WORKER_FAIL = 37,
+    EMB_IOC_ACC_REAP = 38,
+    EMB_IOC_VISION_CHECK = 48,
+    EMB_IOC_VISION_FRAME_CHECK = 49,
 };
+
+struct emb_vision_frame_check {
+    uint64_t earliest_ns, latest_ns, generation, sequence, checked_ns, allowed;
+};
+
+struct emb_job_budget { uint64_t charged_cpu_ns; uint64_t cbs_exhaustions; };
 
 /* 四类任务关键性。HC 注册需要 euid 0；BE 在 HI 模式会被拒绝新分配。 */
 enum emb_task_class {
@@ -65,6 +78,7 @@ enum emb_mode {
 
 /* 消融位：关掉受管内存策略里的“过载拒绝低关键新分配”，用于 C-M 对照。 */
 #define EMB_ABLATION_BUFFER_POLICY 2u
+#define EMB_ABLATION_ACCEL_FIFO 4u
 
 /* EmbProfileV1：56 字节。period/deadline 用绝对纳秒，runtime_lo<=runtime_hi<=deadline。 */
 struct emb_profile_v1 {

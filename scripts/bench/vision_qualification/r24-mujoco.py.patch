@@ -1,0 +1,19 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -474,3 +474,3 @@
+                                upload_ack_ns=staged.upload_ack_ns if staged else None)
+-        return frame, dict(scene=scene, vision_http_reuse=getattr(response,"vision_reuse",False), host_capture_ns=capture, host_serve_ns=serve,
++        return frame, dict(scene=scene, vision_http_reuse=getattr(response,"vision_reuse",False), wire=getattr(response,"depth_cost",None), host_capture_ns=capture, host_serve_ns=serve,
+                            guest_request_ns=sent, guest_receive_ns=received,
+@@ -695,3 +695,3 @@
+         try:
+-            clock = getattr(self._vision_local, "snapshot_marks", None) if path.endswith("/snapshot") else None
++            clock = getattr(self._vision_local, "snapshot_marks", None) if path.endswith("/snapshot") else ({} if depth else None)
+             if clock is not None:
+@@ -708,2 +708,6 @@
+             payload = resp.read()
++            if depth:
++                clock["body_end"] = monotonic_ns()
++                clock["host_frame_begin"] = int(resp.headers.get("X-Vision-Frame-Begin-Ns", "0"))
++                resp.depth_cost = clock
+             if not 200 <= resp.status < 300:

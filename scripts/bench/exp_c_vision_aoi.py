@@ -243,7 +243,11 @@ def run_stall_gate_trials(
         "status": "completed",
         "trials": trials,
         "aborted_count": aborted_count,
-        "sar": aborted_count / trials if trials else 0.0,
+        "gate_block_rate": aborted_count / trials if trials else None,
+        "metric_schema": 2,
+        # The harness withholds an entire skill request; it has no motion-to-source-frame receipt.
+        "sar": None,
+        "sar_unavailable_reason": "No per-command receipt linking the dispatched motion to its source frame",
         "stale_drift_mm": common.summarize_series(drifts_mm),
         "samples": rows,
     }
@@ -306,7 +310,11 @@ def main() -> int:
     print(f"  P2A p50={pipeline['p2a_s'].get('p50')}s AoI p50={pipeline['aoi_s'].get('p50')}s p99={pipeline['aoi_s'].get('p99')}s")
     for gm, res in gate_results.items():
         if res.get("status") == "completed":
-            print(f"  Gate[{gm}] SAR={res['sar']*100:.1f}% StaleDrift p50={res['stale_drift_mm'].get('p50'):.2f}mm")
+            rate = res["gate_block_rate"]
+            blocked = f"{100 * rate:.1f}%" if rate is not None else "n/a"
+            drift = res["stale_drift_mm"].get("p50")
+            drift_text = f"{drift:.2f}mm" if drift is not None else "n/a"
+            print(f"  Gate[{gm}] blocked={blocked} SAR=unmeasured StaleDrift p50={drift_text}")
         else:
             print(f"  Gate[{gm}] {res.get('status')}: {res.get('reason')}")
     return 0

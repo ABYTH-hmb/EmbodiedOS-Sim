@@ -1,0 +1,18 @@
+--- a/r1pro_abilities/managed_placement.py
++++ b/r1pro_abilities/managed_placement.py
+@@ -67,6 +67,15 @@
+         backend.hold(backend.robot_id)
+         gate["alignment_refused"]=True
+         gate["hold_confirmed"]=bool(backend.state(backend.robot_id).in_hold)
++        # Only this final age refusal precedes solving and any physical submission.
++        # Other failures retain their original status and are not safe to replay.
++        from .managed_gate import LIMIT_NS
++        if (isinstance(exc, FrameRejected) and gate.get("alignment_final_allowed") is False
++                and gate["alignment_final_check_ns"] - gate["capture_earliest_ns"] > LIMIT_NS
++                and gate["hold_confirmed"] and gate.get("post_request_motion")
++                and gate.get("buffer_released") and gate.get("mode") == "kernel"):
++            gate["alignment_expired_before_submit"] = True
++            raise FrameRejected("Placement alignment expired before submission with confirmed hold") from exc
+         raise
+     finally:
+         log_after_dispatch(gate)

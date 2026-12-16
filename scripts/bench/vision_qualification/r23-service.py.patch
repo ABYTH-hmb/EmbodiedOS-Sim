@@ -1,0 +1,24 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -72,6 +72,12 @@
+ 
+         self.role = role
+         self.sdk = sdk
++        self._scene_backend = None
++        if role == AbilityRole.OBJECT_PERCEPTION:
++            backend = getattr(self.sdk.sensors, "backend", None)
++            if hasattr(backend, "prepare_scene_connection"):
++                self._scene_backend = backend
++                backend.prepare_scene_connection()
+         self.executions = ExecutionRegistry(execution_store_path)
+         if role == AbilityRole.SENSOR_CAPTURE:
+             # No relaxed fsync level, delayed writes or change of backing path.
+@@ -99,6 +105,8 @@
+         self._route_feedback = None
+ 
+     def close(self) -> None:
++        if self._scene_backend is not None:
++            self._scene_backend._take_scene_standby(discard=True)
+         if self._route_feedback is not None:
+             self._route_feedback.close()
+         self.executions.close()

@@ -1,0 +1,1347 @@
+[
+  {
+    "task": "FollowRoute",
+    "invocation": "invocation-faebe072-7be8-4eb9-97f3-4b72f0b2d9d4",
+    "boundary": "motion",
+    "reference": "invocation-faebe072-7be8-4eb9-97f3-4b72f0b2d9d4:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_capture_ns": 164003734126083,
+    "host_serve_ns": 164003784018425,
+    "guest_request_ns": 112346607191,
+    "guest_receive_ns": 112427878874,
+    "capture_earliest_ns": 112296714849,
+    "capture_latest_ns": 112377986532,
+    "mode": "kernel",
+    "sequence": 1,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 112428189194,
+    "buffer_handle": 25769803782,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 112430547657,
+    "buffer_cpu_ns": 1034486,
+    "sha256": "45c50ff0e235849194b4203c5c018694b9305cc44409b54904e8cf14a30181cc",
+    "size": 5435,
+    "depth_validated_ns": 112439114835,
+    "check_ns": 112441165728,
+    "age_upper_ns": 144450879,
+    "age_lower_ns": 63179196,
+    "runtime_ack": true
+  },
+  {
+    "task": "LocateObject",
+    "invocation": "invocation-a36bd278-f017-4afa-b118-c24200531f3b",
+    "boundary": "locate",
+    "reference": "scene:c664e879-0099-44b6-a4ee-b8d7cbfa66f7:2:2026-12-16T06:22:37.374160+00:00",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "locate_depth_request": "invocation-a36bd278-f017-4afa-b118-c24200531f3b:locate",
+    "post_request_locate": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164014662301163,
+    "host_capture_ns": 164015073121842,
+    "host_serve_ns": 164015130527996,
+    "guest_request_ns": 123286911667,
+    "guest_receive_ns": 123773112454,
+    "clock_guard_ns": 4682268,
+    "capture_earliest_ns": 123693050078,
+    "capture_latest_ns": 123720388568,
+    "post_request_motion": true,
+    "single_staged": false,
+    "upload_begin_ns": null,
+    "upload_ack_ns": null,
+    "mode": "kernel",
+    "sequence": 22,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 123774303961,
+    "buffer_handle": 42949672970,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 123777283181,
+    "buffer_cpu_ns": 1466240,
+    "sha256": "471cf79dca58fdcc428ed82998025ffd834fc69cf656d7a0f9b77b7e8e8cb692",
+    "size": 7114,
+    "depth_validated_ns": 123787049452,
+    "check_ns": 123787189316,
+    "age_upper_ns": 94139238,
+    "age_lower_ns": 66800748,
+    "object_ref": "tote-large-smoke",
+    "target_pose": {
+      "frame_id": "world",
+      "position_m": [
+        9.16357728230645e-09,
+        1.5000000012224746,
+        0.319623926489013
+      ],
+      "orientation_xyzw": [
+        1.71682795963325e-17,
+        -5.1690991359170993e-20,
+        2.8951769762206127e-09,
+        1.0
+      ],
+      "observed_at": "2026-12-16T06:22:37.374160+00:00",
+      "revision": "scene:c664e879-0099-44b6-a4ee-b8d7cbfa66f7:2:2026-12-16T06:22:37.374160+00:00"
+    },
+    "extent_m": [
+      0.6,
+      0.4,
+      0.34
+    ],
+    "scene_source_id": "tote-large-smoke",
+    "original_geometry": {
+      "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+      "generation": 2,
+      "frame": "world",
+      "observed_at": "2026-12-16T06:22:37.374160+00:00",
+      "objects": {
+        "object/pallet-a": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              0.0,
+              1.5,
+              0.075
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            1.2,
+            1.0,
+            0.15
+          ],
+          "category": "pallet"
+        },
+        "object/pallet-b": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.5,
+              1.5,
+              0.075
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            1.2,
+            1.0,
+            0.15
+          ],
+          "category": "pallet"
+        },
+        "object/tote-large-smoke": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              9.16357728230645e-09,
+              1.5000000012224746,
+              0.319623926489013
+            ],
+            "quaternion": [
+              1.71682795963325e-17,
+              -5.1690991359170993e-20,
+              2.8951769762206127e-09,
+              1.0
+            ]
+          },
+          "extent": [
+            0.6,
+            0.4,
+            0.34
+          ],
+          "category": "tote"
+        },
+        "region/pallet-b-slot-r1-c1": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.19,
+              1.29,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r1-c2": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.81,
+              1.29,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r2-c1": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.19,
+              1.71,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r2-c2": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.81,
+              1.71,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        }
+      }
+    }
+  },
+  {
+    "task": "SetOpening",
+    "invocation": "invocation-d1e82e25-6ff7-4267-bd82-ad7567023e7a",
+    "boundary": "motion",
+    "reference": "invocation-d1e82e25-6ff7-4267-bd82-ad7567023e7a:tool:0",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164018270895688,
+    "host_capture_ns": 164018525360572,
+    "host_serve_ns": 164018573531046,
+    "guest_request_ns": 126903713254,
+    "guest_receive_ns": 127216732033,
+    "clock_guard_ns": 3026353,
+    "capture_earliest_ns": 127155151785,
+    "capture_latest_ns": 127171587912,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 126894891672,
+    "upload_ack_ns": 126903703585,
+    "mode": "kernel",
+    "sequence": 28,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 127216800847,
+    "buffer_handle": 51539607564,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 127218976576,
+    "buffer_cpu_ns": 874931,
+    "sha256": "471cf79dca58fdcc428ed82998025ffd834fc69cf656d7a0f9b77b7e8e8cb692",
+    "size": 7114,
+    "depth_validated_ns": 127226778302,
+    "check_ns": 127226892569,
+    "age_upper_ns": 71740784,
+    "age_lower_ns": 55304657,
+    "commit_begin_ns": 127229014480,
+    "staged_body_bytes": 255,
+    "commit_replied_ns": 127239438907,
+    "runtime_ack": true
+  },
+  {
+    "task": "SetOpening",
+    "invocation": "invocation-d1e82e25-6ff7-4267-bd82-ad7567023e7a",
+    "boundary": "motion",
+    "reference": "invocation-d1e82e25-6ff7-4267-bd82-ad7567023e7a:tool:1",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164018266952166,
+    "host_capture_ns": 164018525360572,
+    "host_serve_ns": 164018573676441,
+    "guest_request_ns": 126901907905,
+    "guest_receive_ns": 127215522898,
+    "clock_guard_ns": 3067242,
+    "capture_earliest_ns": 127157249069,
+    "capture_latest_ns": 127170274271,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 126894053443,
+    "upload_ack_ns": 126901873903,
+    "mode": "kernel",
+    "sequence": 28,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 127216090718,
+    "buffer_handle": 55834574861,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 127220358388,
+    "buffer_cpu_ns": 1696408,
+    "sha256": "471cf79dca58fdcc428ed82998025ffd834fc69cf656d7a0f9b77b7e8e8cb692",
+    "size": 7114,
+    "depth_validated_ns": 127228853511,
+    "check_ns": 127229322870,
+    "age_upper_ns": 72073801,
+    "age_lower_ns": 59048599,
+    "commit_begin_ns": 127229542403,
+    "staged_body_bytes": 256,
+    "commit_replied_ns": 127246488000,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-7ad2b3c8-174d-43a8-9bd8-755127fc2ee3",
+    "boundary": "clearance-reobservation",
+    "reference": "invocation-7ad2b3c8-174d-43a8-9bd8-755127fc2ee3:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164020448137613,
+    "host_capture_ns": 164021438589135,
+    "host_serve_ns": 164021497334282,
+    "guest_request_ns": 129080482375,
+    "guest_receive_ns": 130140862644,
+    "capture_earliest_ns": 130060441931,
+    "capture_latest_ns": 130092609463,
+    "clock_guard_ns": 10491966,
+    "upload_begin_ns": 129034155492,
+    "upload_ack_ns": 129080445059,
+    "uploaded_bytes": 98429,
+    "mode": "kernel",
+    "sequence": 33,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 130154211635,
+    "buffer_handle": 64424509455,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 130154603015,
+    "buffer_cpu_ns": 387372,
+    "sha256": "75e07234457cfbd48c050ce1c2b602d968145de5431e0a14d19f1aaf51b6b3c8",
+    "size": 7125,
+    "depth_validated_ns": 130155726906,
+    "check_ns": 130155769462,
+    "age_upper_ns": 95327531,
+    "age_lower_ns": 63159999
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-7ad2b3c8-174d-43a8-9bd8-755127fc2ee3",
+    "boundary": "motion",
+    "reference": "invocation-7ad2b3c8-174d-43a8-9bd8-755127fc2ee3:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "clearance_hold_begin_ns": 128993557028,
+    "clearance_hold_confirmed_ns": 129026173532,
+    "paired_depth": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164020448137613,
+    "host_capture_ns": 164020852254969,
+    "host_serve_ns": 164021497334282,
+    "guest_request_ns": 129080482375,
+    "guest_receive_ns": 130140862644,
+    "capture_earliest_ns": 129474107765,
+    "capture_latest_ns": 129506275297,
+    "clock_guard_ns": 10491966,
+    "upload_begin_ns": 129034155492,
+    "upload_ack_ns": 129080445059,
+    "uploaded_bytes": 98429,
+    "mode": "kernel",
+    "sequence": 32,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 130142358596,
+    "buffer_handle": 60129542158,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 130144639385,
+    "buffer_cpu_ns": 2110518,
+    "sha256": "044201c969d2ff86233ac95695726b9f68585b996af299c942a318ed293240e9",
+    "size": 7107,
+    "depth_validated_ns": 130149429002,
+    "check_ns": 130149605500,
+    "age_upper_ns": 675497735,
+    "age_lower_ns": 643330203,
+    "commit_begin_ns": 130157243736,
+    "staged_body_bytes": 98429,
+    "commit_replied_ns": 130174336843,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-14c50c13-7771-4581-a747-36413d9a8018",
+    "boundary": "motion",
+    "reference": "invocation-14c50c13-7771-4581-a747-36413d9a8018:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164027289017434,
+    "host_capture_ns": 164027337679505,
+    "host_serve_ns": 164027394744493,
+    "guest_request_ns": 135923166240,
+    "guest_receive_ns": 136034941665,
+    "clock_guard_ns": 1057270,
+    "capture_earliest_ns": 135970771041,
+    "capture_latest_ns": 135978933947,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 135898232377,
+    "upload_ack_ns": 135923142452,
+    "mode": "kernel",
+    "sequence": 43,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 136035147365,
+    "buffer_handle": 68719476752,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 136035836207,
+    "buffer_cpu_ns": 629869,
+    "sha256": "d3625eb51433f48c48a7327c7f69f65299f0f83ae2c944b5433cd5b5d3afcbe1",
+    "size": 17583,
+    "depth_validated_ns": 136037446548,
+    "check_ns": 136037561587,
+    "age_upper_ns": 66790546,
+    "age_lower_ns": 58627640,
+    "commit_begin_ns": 136037947694,
+    "staged_body_bytes": 97181,
+    "commit_replied_ns": 136059927792,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-08de27f6-9735-466a-b279-eed8ad0c7440",
+    "boundary": "motion",
+    "reference": "invocation-08de27f6-9735-466a-b279-eed8ad0c7440:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164032416980197,
+    "host_capture_ns": 164032907559396,
+    "host_serve_ns": 164032973728157,
+    "guest_request_ns": 141051127308,
+    "guest_receive_ns": 141616496998,
+    "clock_guard_ns": 5567479,
+    "capture_earliest_ns": 141536139028,
+    "capture_latest_ns": 141555895716,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 141017125011,
+    "upload_ack_ns": 141051120290,
+    "mode": "kernel",
+    "sequence": 52,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 141616951129,
+    "buffer_handle": 73014444049,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 141619120521,
+    "buffer_cpu_ns": 2053983,
+    "sha256": "d96912214ab8253d451772f5b91bb5b0cd20f924005309909ba5c414089bdf83",
+    "size": 23654,
+    "depth_validated_ns": 141626308317,
+    "check_ns": 141627970608,
+    "age_upper_ns": 91831580,
+    "age_lower_ns": 72074892,
+    "commit_begin_ns": 141628922964,
+    "staged_body_bytes": 132576,
+    "commit_replied_ns": 141646873742,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-69f6553f-f5fa-44b0-a838-ffd4fa28863e",
+    "boundary": "motion",
+    "reference": "invocation-69f6553f-f5fa-44b0-a838-ffd4fa28863e:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164039654777837,
+    "host_capture_ns": 164039812561929,
+    "host_serve_ns": 164039895689668,
+    "guest_request_ns": 148285916980,
+    "guest_receive_ns": 148537610758,
+    "clock_guard_ns": 2409118,
+    "capture_earliest_ns": 148441291954,
+    "capture_latest_ns": 148456892137,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 148252403530,
+    "upload_ack_ns": 148285893220,
+    "mode": "kernel",
+    "sequence": 63,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 148537939506,
+    "buffer_handle": 77309411346,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 148539217154,
+    "buffer_cpu_ns": 931083,
+    "sha256": "639ab0d60b7a92f1cf236870899db1cd7e6bb1e6f81ebd2ff6f1ad1f5d29446f",
+    "size": 32358,
+    "depth_validated_ns": 148540582010,
+    "check_ns": 148540650125,
+    "age_upper_ns": 99358171,
+    "age_lower_ns": 83757988,
+    "commit_begin_ns": 148540912625,
+    "staged_body_bytes": 132798,
+    "commit_replied_ns": 148558252465,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-baf7dd7c-9a9f-4edb-8076-bcdcf75402df",
+    "boundary": "motion",
+    "reference": "invocation-baf7dd7c-9a9f-4edb-8076-bcdcf75402df:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164047518265615,
+    "host_capture_ns": 164048057288070,
+    "host_serve_ns": 164048150660876,
+    "guest_request_ns": 156149974942,
+    "guest_receive_ns": 156794173014,
+    "clock_guard_ns": 6323952,
+    "capture_earliest_ns": 156682673445,
+    "capture_latest_ns": 156707124160,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 156137111202,
+    "upload_ack_ns": 156149961338,
+    "mode": "kernel",
+    "sequence": 75,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 156794666729,
+    "buffer_handle": 85899345940,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 156796539602,
+    "buffer_cpu_ns": 1602012,
+    "sha256": "302b2f9587ac750f3a5e6bbb6e3c08472a9ceacf2b4a323e2bc4ba3f98921a69",
+    "size": 34076,
+    "depth_validated_ns": 156798157184,
+    "check_ns": 156798484301,
+    "age_upper_ns": 115810856,
+    "age_lower_ns": 91360141,
+    "commit_begin_ns": 156798844161,
+    "staged_body_bytes": 34885,
+    "commit_replied_ns": 156810168181,
+    "runtime_ack": true
+  },
+  {
+    "task": "CloseUntilContact",
+    "invocation": "invocation-881b7a1f-5613-48d0-a810-fd1ed188cd90",
+    "boundary": "motion",
+    "reference": "invocation-881b7a1f-5613-48d0-a810-fd1ed188cd90:tool:0",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164050164894057,
+    "host_capture_ns": 164050175600771,
+    "host_serve_ns": 164050258199797,
+    "guest_request_ns": 158794490406,
+    "guest_receive_ns": 158904460261,
+    "clock_guard_ns": 1000000,
+    "capture_earliest_ns": 158804197120,
+    "capture_latest_ns": 158822861235,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 158777460697,
+    "upload_ack_ns": 158794478318,
+    "mode": "kernel",
+    "sequence": 78,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 158904556189,
+    "buffer_handle": 94489280534,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 158906025553,
+    "buffer_cpu_ns": 563284,
+    "sha256": "c8416e91e406b4ad8f365efe6cc9d833d7140fc3853575543627b63eb48167d8",
+    "size": 33653,
+    "depth_validated_ns": 158910348863,
+    "check_ns": 158910917348,
+    "age_upper_ns": 106720228,
+    "age_lower_ns": 88056113,
+    "commit_begin_ns": 158911325288,
+    "staged_body_bytes": 252,
+    "commit_replied_ns": 158922654997,
+    "runtime_ack": true
+  },
+  {
+    "task": "CloseUntilContact",
+    "invocation": "invocation-881b7a1f-5613-48d0-a810-fd1ed188cd90",
+    "boundary": "motion",
+    "reference": "invocation-881b7a1f-5613-48d0-a810-fd1ed188cd90:tool:1",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164050165172921,
+    "host_capture_ns": 164050175600771,
+    "host_serve_ns": 164050257175885,
+    "guest_request_ns": 158794726363,
+    "guest_receive_ns": 158901292365,
+    "clock_guard_ns": 1000000,
+    "capture_earliest_ns": 158804154213,
+    "capture_latest_ns": 158820717251,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 158776991737,
+    "upload_ack_ns": 158794722792,
+    "mode": "kernel",
+    "sequence": 78,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 158901459071,
+    "buffer_handle": 90194313237,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 158902504576,
+    "buffer_cpu_ns": 936846,
+    "sha256": "c8416e91e406b4ad8f365efe6cc9d833d7140fc3853575543627b63eb48167d8",
+    "size": 33653,
+    "depth_validated_ns": 158908085353,
+    "check_ns": 158908930819,
+    "age_upper_ns": 104776606,
+    "age_lower_ns": 88213568,
+    "commit_begin_ns": 158910582745,
+    "staged_body_bytes": 253,
+    "commit_replied_ns": 158926315026,
+    "runtime_ack": true
+  },
+  {
+    "task": "LiftHeldObject",
+    "invocation": "invocation-3cffd3ed-bad1-4b70-94c7-2472dde0ff62",
+    "boundary": "motion",
+    "reference": "invocation-3cffd3ed-bad1-4b70-94c7-2472dde0ff62:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164052889882072,
+    "host_capture_ns": 164052953875578,
+    "host_serve_ns": 164053041674051,
+    "guest_request_ns": 161521820999,
+    "guest_receive_ns": 161686262690,
+    "clock_guard_ns": 1517919,
+    "capture_earliest_ns": 161584296586,
+    "capture_latest_ns": 161599982136,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 161510340045,
+    "upload_ack_ns": 161521812847,
+    "mode": "kernel",
+    "sequence": 82,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 161686562482,
+    "buffer_handle": 103079215128,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 161687296061,
+    "buffer_cpu_ns": 693112,
+    "sha256": "9e50aa4abd481074fbbca2f6f517da4fb6de51580e753e42efaf823e9df996e5",
+    "size": 33609,
+    "depth_validated_ns": 161689015308,
+    "check_ns": 161689132500,
+    "age_upper_ns": 104835914,
+    "age_lower_ns": 89150364,
+    "commit_begin_ns": 161689774737,
+    "staged_body_bytes": 31985,
+    "commit_replied_ns": 161705619730,
+    "runtime_ack": true
+  },
+  {
+    "task": "LiftHeldObject",
+    "invocation": "invocation-cb55bacb-2238-4315-aa38-4feb0475a3e3",
+    "boundary": "motion",
+    "reference": "invocation-cb55bacb-2238-4315-aa38-4feb0475a3e3:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164057253265925,
+    "host_capture_ns": 164057751485103,
+    "host_serve_ns": 164057837324756,
+    "guest_request_ns": 165880791092,
+    "guest_receive_ns": 166484298912,
+    "clock_guard_ns": 5840588,
+    "capture_earliest_ns": 166373169682,
+    "capture_latest_ns": 166404299847,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 165866811224,
+    "upload_ack_ns": 165880776993,
+    "mode": "kernel",
+    "sequence": 89,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 166485068070,
+    "buffer_handle": 107374182425,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 166486529404,
+    "buffer_cpu_ns": 1024159,
+    "sha256": "e40ec40ab084897353b834deeb0ac273d67e68330875cf6d803d428e2017c887",
+    "size": 33166,
+    "depth_validated_ns": 166487984441,
+    "check_ns": 166488088965,
+    "age_upper_ns": 114919283,
+    "age_lower_ns": 83789118,
+    "commit_begin_ns": 166488457389,
+    "staged_body_bytes": 32072,
+    "commit_replied_ns": 166509906392,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-0ad07989-5fef-4bcd-8654-91495f8141e3",
+    "boundary": "motion",
+    "reference": "invocation-0ad07989-5fef-4bcd-8654-91495f8141e3:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164065109667578,
+    "host_capture_ns": 164065297154978,
+    "host_serve_ns": 164065379047332,
+    "guest_request_ns": 173739969806,
+    "guest_receive_ns": 174018448257,
+    "clock_guard_ns": 2693797,
+    "capture_earliest_ns": 173924763409,
+    "capture_latest_ns": 173939249700,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 173697382833,
+    "upload_ack_ns": 173739959523,
+    "mode": "kernel",
+    "sequence": 100,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 174018721355,
+    "buffer_handle": 115964117019,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 174019985300,
+    "buffer_cpu_ns": 816185,
+    "sha256": "83e555608d218f7b9479bdfeb1b1c30c17c2a3c1bfc7c80bb938b22d11263773",
+    "size": 30922,
+    "depth_validated_ns": 174021784410,
+    "check_ns": 174021846284,
+    "age_upper_ns": 97082875,
+    "age_lower_ns": 82596584,
+    "commit_begin_ns": 174022067064,
+    "staged_body_bytes": 171315,
+    "commit_replied_ns": 174046305113,
+    "runtime_ack": true
+  },
+  {
+    "task": "MoveEndEffector",
+    "invocation": "invocation-2d0ae00d-a125-455f-84c1-90d64712a278",
+    "boundary": "motion",
+    "reference": "invocation-2d0ae00d-a125-455f-84c1-90d64712a278:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164076498515601,
+    "host_capture_ns": 164077185797098,
+    "host_serve_ns": 164077284400540,
+    "guest_request_ns": 185125165171,
+    "guest_receive_ns": 185922264015,
+    "clock_guard_ns": 7858849,
+    "capture_earliest_ns": 185804587819,
+    "capture_latest_ns": 185831519422,
+    "post_request_motion": true,
+    "single_staged": true,
+    "upload_begin_ns": 185113232660,
+    "upload_ack_ns": 185125151245,
+    "mode": "kernel",
+    "sequence": 118,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 185922520713,
+    "buffer_handle": 120259084316,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 185923543831,
+    "buffer_cpu_ns": 799688,
+    "sha256": "0f7c28e0ccaa8898bc050c8a920075f9192ae5e22dc171ba7bb3c98cf005ac5d",
+    "size": 31885,
+    "depth_validated_ns": 185925841151,
+    "check_ns": 185926040090,
+    "age_upper_ns": 121452271,
+    "age_lower_ns": 94520668,
+    "commit_begin_ns": 185926651286,
+    "staged_body_bytes": 18299,
+    "commit_replied_ns": 185936194142,
+    "runtime_ack": true
+  },
+  {
+    "task": "LocateObject",
+    "invocation": "invocation-0f2b79f2-d4ce-441d-be3e-4c9017f58122",
+    "boundary": "locate",
+    "reference": "scene:c664e879-0099-44b6-a4ee-b8d7cbfa66f7:2:2026-12-16T06:23:42.301919+00:00",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "locate_depth_request": "invocation-0f2b79f2-d4ce-441d-be3e-4c9017f58122:locate",
+    "post_request_locate": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164079453279167,
+    "host_capture_ns": 164079763868258,
+    "host_serve_ns": 164079870230643,
+    "guest_request_ns": 188079478593,
+    "guest_receive_ns": 188511021291,
+    "clock_guard_ns": 4169514,
+    "capture_earliest_ns": 188385898170,
+    "capture_latest_ns": 188408828420,
+    "post_request_motion": true,
+    "single_staged": false,
+    "upload_begin_ns": null,
+    "upload_ack_ns": null,
+    "mode": "kernel",
+    "sequence": 122,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 188511197711,
+    "buffer_handle": 124554051613,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 188512490049,
+    "buffer_cpu_ns": 828337,
+    "sha256": "eab9eeab8a7dfb5672304dd118fa46352e10b00d71e48d70c2b919b1b51303a1",
+    "size": 31959,
+    "depth_validated_ns": 188515154326,
+    "check_ns": 188515423360,
+    "age_upper_ns": 129525190,
+    "age_lower_ns": 106594940,
+    "object_ref": "tote-large-smoke",
+    "target_pose": {
+      "frame_id": "world",
+      "position_m": [
+        0.0004698825275624337,
+        1.0493380294850636,
+        0.6289939546697667
+      ],
+      "orientation_xyzw": [
+        0.00450841198157874,
+        0.00035962395720939643,
+        -0.0007696684500766828,
+        0.9999894761958699
+      ],
+      "observed_at": "2026-12-16T06:23:42.301919+00:00",
+      "revision": "scene:c664e879-0099-44b6-a4ee-b8d7cbfa66f7:2:2026-12-16T06:23:42.301919+00:00"
+    },
+    "extent_m": [
+      0.6,
+      0.4,
+      0.34
+    ],
+    "scene_source_id": "tote-large-smoke",
+    "original_geometry": {
+      "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+      "generation": 2,
+      "frame": "world",
+      "observed_at": "2026-12-16T06:23:42.301919+00:00",
+      "objects": {
+        "object/pallet-a": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              0.0,
+              1.5,
+              0.075
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            1.2,
+            1.0,
+            0.15
+          ],
+          "category": "pallet"
+        },
+        "object/pallet-b": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.5,
+              1.5,
+              0.075
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            1.2,
+            1.0,
+            0.15
+          ],
+          "category": "pallet"
+        },
+        "object/tote-large-smoke": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              0.0004698825275624337,
+              1.0493380294850636,
+              0.6289939546697667
+            ],
+            "quaternion": [
+              0.00450841198157874,
+              0.00035962395720939643,
+              -0.0007696684500766828,
+              0.9999894761958699
+            ]
+          },
+          "extent": [
+            0.6,
+            0.4,
+            0.34
+          ],
+          "category": "tote"
+        },
+        "region/pallet-b-slot-r1-c1": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.19,
+              1.29,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r1-c2": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.81,
+              1.29,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r2-c1": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.19,
+              1.71,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r2-c2": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.81,
+              1.71,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        }
+      }
+    }
+  },
+  {
+    "task": "LocateObject",
+    "invocation": "invocation-d6913bfb-5312-40ab-ae07-da88eb868762",
+    "boundary": "locate",
+    "reference": "scene:c664e879-0099-44b6-a4ee-b8d7cbfa66f7:2:2026-12-16T06:23:50.679283+00:00",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "locate_depth_request": "invocation-d6913bfb-5312-40ab-ae07-da88eb868762:locate",
+    "post_request_locate": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_request_ns": 164087841335096,
+    "host_capture_ns": 164088174256479,
+    "host_serve_ns": 164088261922361,
+    "guest_request_ns": 196461391918,
+    "guest_receive_ns": 196900848442,
+    "clock_guard_ns": 4205872,
+    "capture_earliest_ns": 196790107429,
+    "capture_latest_ns": 196817388432,
+    "post_request_motion": true,
+    "single_staged": false,
+    "upload_begin_ns": null,
+    "upload_ack_ns": null,
+    "mode": "kernel",
+    "sequence": 135,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 196901174234,
+    "buffer_handle": 137438953504,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 196902495312,
+    "buffer_cpu_ns": 836913,
+    "sha256": "ce451a9cba34ee5c949bc374f1c502ec58f2ee3482fcde314047cc245e815ce6",
+    "size": 32018,
+    "depth_validated_ns": 196903920158,
+    "check_ns": 196903976474,
+    "age_upper_ns": 113869045,
+    "age_lower_ns": 86588042,
+    "object_ref": "tote-large-smoke",
+    "target_pose": {
+      "frame_id": "world",
+      "position_m": [
+        0.0007902012835848929,
+        1.0485355540485686,
+        0.6290099946058509
+      ],
+      "orientation_xyzw": [
+        0.004528067068899446,
+        0.0003643592624939513,
+        -0.0013665097566327737,
+        0.9999887481877142
+      ],
+      "observed_at": "2026-12-16T06:23:50.679283+00:00",
+      "revision": "scene:c664e879-0099-44b6-a4ee-b8d7cbfa66f7:2:2026-12-16T06:23:50.679283+00:00"
+    },
+    "extent_m": [
+      0.6,
+      0.4,
+      0.34
+    ],
+    "scene_source_id": "tote-large-smoke",
+    "original_geometry": {
+      "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+      "generation": 2,
+      "frame": "world",
+      "observed_at": "2026-12-16T06:23:50.679283+00:00",
+      "objects": {
+        "object/pallet-a": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              0.0,
+              1.5,
+              0.075
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            1.2,
+            1.0,
+            0.15
+          ],
+          "category": "pallet"
+        },
+        "object/pallet-b": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.5,
+              1.5,
+              0.075
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            1.2,
+            1.0,
+            0.15
+          ],
+          "category": "pallet"
+        },
+        "object/tote-large-smoke": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              0.0007902012835848929,
+              1.0485355540485686,
+              0.6290099946058509
+            ],
+            "quaternion": [
+              0.004528067068899446,
+              0.0003643592624939513,
+              -0.0013665097566327737,
+              0.9999887481877142
+            ]
+          },
+          "extent": [
+            0.6,
+            0.4,
+            0.34
+          ],
+          "category": "tote"
+        },
+        "region/pallet-b-slot-r1-c1": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.19,
+              1.29,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r1-c2": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.81,
+              1.29,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r2-c1": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.19,
+              1.71,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        },
+        "region/pallet-b-slot-r2-c2": {
+          "pose": {
+            "frame": "world",
+            "position": [
+              1.81,
+              1.71,
+              0.16
+            ],
+            "quaternion": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          },
+          "extent": [
+            0.56,
+            0.36,
+            0.02
+          ],
+          "category": null
+        }
+      }
+    }
+  },
+  {
+    "task": "FollowRoute",
+    "invocation": "invocation-81a66cb8-217b-40dc-9a99-f69826a18ac9",
+    "boundary": "motion",
+    "reference": "invocation-81a66cb8-217b-40dc-9a99-f69826a18ac9:command",
+    "robot": "r1_pro_tote_gripper-1",
+    "expected_generation": 2,
+    "allowed": true,
+    "scene": "c664e879-0099-44b6-a4ee-b8d7cbfa66f7",
+    "host_capture_ns": 164088748347316,
+    "host_serve_ns": 164089455572719,
+    "guest_request_ns": 198078998014,
+    "guest_receive_ns": 198097311108,
+    "capture_earliest_ns": 197371772611,
+    "capture_latest_ns": 197390085705,
+    "mode": "kernel",
+    "sequence": 136,
+    "generation": 2,
+    "sensor": "camera.depth",
+    "frame_id": "camera",
+    "buffer_begin_ns": 198097459782,
+    "buffer_handle": 146028888098,
+    "buffer_released": true,
+    "buffer_path": "sealed-fd",
+    "buffer_end_ns": 198100149218,
+    "buffer_cpu_ns": 897923,
+    "sha256": "98db4419ea772800acf58d8fe76080a0a0ed4798b67203f42fcba1e2c354cd68",
+    "size": 31893,
+    "depth_validated_ns": 198106305653,
+    "check_ns": 198106435882,
+    "age_upper_ns": 734663271,
+    "age_lower_ns": 716350177,
+    "runtime_ack": true
+  }
+]

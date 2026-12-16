@@ -1,0 +1,43 @@
+--- a/internal/pilot/abilitydebug.go
++++ b/internal/pilot/abilitydebug.go
+@@ -227,2 +227,40 @@
+ 	stampVision(request.ID, "framework_return")
++	// A successful read-only capture can already be terminal when StartTask
++	// returns. Persist the starting -> succeeded edge once, only for this ID.
++	if store, ok := s.Store.(*SQLiteStore); ok && completion != nil && completion.valid && ctx.Err() == nil &&
++		request.Status == "starting" && request.TaskName == "CaptureRGBD" && request.InvocationID == request.ID &&
++		completion.id == request.ID && completion.instance == request.AbilityInstanceID &&
++		task.TaskID != "" && task.TaskID == completion.frameworkID && completion.state.Status == "succeeded" {
++		stampVision(request.ID, "query")
++		stampVision(request.ID, "framework_completion_used")
++		terminal := applyDebugState(request, completion.state)
++		terminal.FrameworkTaskID = task.TaskID
++		terminal.Revision++
++		terminal.UpdatedAt = time.Now().UTC()
++		stampVision(request.ID, "query_return")
++		stampVision(request.ID, "before_terminal_save")
++		committed, saveErr := store.commitCapturedFrame(request, terminal)
++		stampVision(request.ID, "after_terminal_save")
++		if saveErr != nil {
++			return request, saveErr
++		}
++		if !committed {
++			// The current state wins. Never send StartTask again.
++			current, readErr := store.GetAbilityDebug(request.ID)
++			if readErr != nil {
++				return request, readErr
++			}
++			if current.Status == "starting" {
++				return current, errors.New("camera revision changed")
++			}
++			if abilityDebugTerminal(current.Status) {
++				finishVision(current.ID)
++			}
++			return current, nil
++		}
++		stampVision(request.ID, "terminal_cas")
++		finishVision(request.ID)
++		s.report(terminal)
++		return cloneAbilityDebug(terminal), nil
++	}
+ 	request.FrameworkTaskID = task.TaskID

@@ -1,0 +1,31 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -267,15 +267,20 @@
+             }
+         from r1pro_abilities.managed_gate import authorize, log_after_dispatch
+         from r1pro_abilities.managed_grasp_dispatch import before_dispatch
+-        decision = authorize(self, plan.generation, "motion", command_id)
++        from r1pro_abilities.managed_clearance_transport import command_transport
+         try:
+-            try:
+-                before_dispatch(self, decision)
+-                result = self._command(self._json("POST", self._robot_path("commands"), body))
+-                decision["runtime_ack"] = True
+-                return result
+-            finally:
+-                log_after_dispatch(decision)
++            with command_transport(self, plan.generation, command_id, body) as channel:
++                decision = authorize(self, plan.generation, "motion", command_id)
++                try:
++                    before_dispatch(self, decision)
++                    if channel is not None:
++                        result = self._command(channel.commit(decision))
++                    else:
++                        result = self._command(self._json("POST", self._robot_path("commands"), body))
++                    decision["runtime_ack"] = True
++                    return result
++                finally:
++                    log_after_dispatch(decision)
+         except BackendUnavailable as submit_error:
+             # TCP 连接可能在 Runtime 已接收命令后才中断。此时自动换一个 command_id
+             # 会造成重复运动；先按原 ID 查询。若查询同样不可达，只能返回 unknown，

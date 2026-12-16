@@ -1,0 +1,12 @@
+--- a/handlers/manipulator_motion.py
++++ b/handlers/manipulator_motion.py
+@@ -779,6 +779,9 @@
+         target_values = data["targets"]
+         targets = self._targets(target_values)
+         purpose = data.get("purpose")
++        if purpose == "place":
++            from ..managed_placement import placement_targets
++            targets = placement_targets(self.sdk,data,invocation_id,targets)
+         required_end_effectors = {
+             component_name(self.sdk, str(tool_ref), "manipulator_motion")
+             for tool_ref in data.get("required_contact_tools", [])

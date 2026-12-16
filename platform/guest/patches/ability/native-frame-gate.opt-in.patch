@@ -1,0 +1,64 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -130,5 +130,12 @@
+                 record = self.executions.refresh(self.sdk, invocation)
+                 return self.handler.after_refresh(record).to_dict()
+-            record = self.handler.execute(task_name, data, invocation, digest)
++            from .managed_gate import FrameRejected, SCOPE
++            token = SCOPE.set((task_name, invocation))
++            try:
++                record = self.handler.execute(task_name, data, invocation, digest)
++            except FrameRejected as error:
++                record = self.handler.failed(task_name, data, invocation, digest, "VISION_REJECTED", str(error))
++            finally:
++                SCOPE.reset(token)
+             return record.to_dict()
+ 
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -266,6 +266,13 @@
+                 "stop_on_contact": target.stop_on_contact,
+             }
++        from r1pro_abilities.managed_gate import authorize, log_after_dispatch
++        decision = authorize(self, plan.generation, "motion", command_id)
+         try:
+-            return self._command(self._json("POST", self._robot_path("commands"), body))
++            try:
++                result = self._command(self._json("POST", self._robot_path("commands"), body))
++                decision["runtime_ack"] = True
++                return result
++            finally:
++                log_after_dispatch(decision)
+         except BackendUnavailable as submit_error:
+             # TCP 连接可能在 Runtime 已接收命令后才中断。此时自动换一个 command_id
+--- a/r1pro_abilities/handlers/object_perception.py
++++ b/r1pro_abilities/handlers/object_perception.py
+@@ -87,4 +87,7 @@
+ 
+         if task_name == "LocateObject":
++            from ..managed_gate import authorize, log_event
++            decision = authorize(self.sdk.sensors.backend, first.generation, "locate", revision)
++            log_event(decision)
+             item = _resolve(
+                 first.objects,
+--- a/r1pro_abilities/handlers/end_effector.py
++++ b/r1pro_abilities/handlers/end_effector.py
+@@ -18,6 +18,7 @@
+ from __future__ import annotations
+ 
+ from concurrent.futures import ThreadPoolExecutor
++from contextvars import copy_context
+ from typing import Any, Mapping
+ 
+ from ..ability_utils import component_name, observation
+@@ -70,7 +71,9 @@
+         # 单侧推离已经建立的钩接触。这里仅对同一个语义动作中的一至两个工具
+         # 并发下发；Runtime 仍分别执行真实命令，Ability 再统一收敛、反馈和停止。
+         with ThreadPoolExecutor(max_workers=len(prepared)) as executor:
+-            commands = tuple(executor.map(start_tool, prepared))
++            # Each gripper command carries its own copy of the parent ability context.
++            futures = [executor.submit(copy_context().run, start_tool, item) for item in prepared]
++            commands = tuple(future.result() for future in futures)
+         return self.register_commands(
+             commands,
+             task_name,

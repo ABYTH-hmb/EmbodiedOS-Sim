@@ -1,0 +1,77 @@
+{
+  "experiment": "B",
+  "measured_load": "idle",
+  "loads": {
+    "idle": {
+      "rounds": [
+        {
+          "round": 10,
+          "load": "idle",
+          "generation": 2,
+          "success": false,
+          "all_steps_ok": false,
+          "gc_stage": 1,
+          "wct_s": 48.25440766601241,
+          "ttfm_s": 4.992665582,
+          "path_length_m": 0.5146458066025908,
+          "ideal_path_m": 1.69,
+          "spl": 0.0,
+          "nav_error_mm_max": 0.00421036879133138,
+          "nav_errors_mm": [
+            0.00421036879133138
+          ],
+          "place_error_mm": 1208.3108954946251,
+          "lift_height_mm": 2.9861288800482333,
+          "carry_hold_stable": false,
+          "rms_jerk_mps3": 10.929215747675174,
+          "end_tote_pos_m": [
+            -0.0003259198368334239,
+            1.4977003243512612,
+            0.31961643702202447
+          ],
+          "end_in_hold": true,
+          "end_grippers_released": false,
+          "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-s2-fixed-opt2-feedback-r10/trajectories/traj_idle_r10.jsonl",
+          "steps": [
+            {
+              "step_index": 1,
+              "id": "source-navigation",
+              "skill_name": "semantic-navigation",
+              "execution_id": "rex-29d65800-8665-42ee-9579-ff123af3d478",
+              "status": "completed",
+              "ok": true,
+              "elapsed_s": 11.8914148400072,
+              "submit_monotonic_ns": 180816022347202,
+              "terminal_observed_monotonic_ns": 180827913761497,
+              "base_pos_after": [
+                2.7271343377361826e-06,
+                0.4999967922057948,
+                0.01
+              ],
+              "in_hold_after": true,
+              "error": ""
+            },
+            {
+              "step_index": 2,
+              "id": "grasp",
+              "skill_name": "grasp-object",
+              "execution_id": "rex-5d51ee4a-e923-4103-8af6-daa69b3d0a1d",
+              "status": "waiting_agent",
+              "ok": false,
+              "elapsed_s": 36.31913189298939,
+              "submit_monotonic_ns": 180827949747200,
+              "terminal_observed_monotonic_ns": 180864268878149,
+              "base_pos_after": [
+                0.0001438879037725547,
+                0.5001526836926119,
+                0.01
+              ],
+              "in_hold_after": true,
+              "error": "waiting_agent: 抬升没有形成可自动继续的确定双侧承载状态"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

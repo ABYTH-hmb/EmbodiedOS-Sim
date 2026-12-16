@@ -1,0 +1,44 @@
+{
+  "experiment": "Exp-A",
+  "target": "starry",
+  "stage_tag": "D2-formal-design-single-idle-opt12-cycles-r2-a2/box-01/transport",
+  "timestamp": "2026-12-13T06:27:08Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "error",
+    "model": "deepseek-flash",
+    "prompt": "把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果",
+    "elapsed_s": 30.898211296007503,
+    "conversation_id": "cs-6134c008-a659-46db-9c59-af12146477d2",
+    "prompt_submitted": true,
+    "proposal_id": "",
+    "workflow_id": "",
+    "ttfp_s": null,
+    "tasks": [],
+    "observation_errors": {},
+    "error": "Agent run failed: {'id': 'run-ab83293c-639b-4846-9463-ef0065c0c3e8', 'project_id': 'proj-3642fe1d-9aa1-4483-8827-3eda5568e69f', 'conversation_id': 'cs-6134c008-a659-46db-9c59-af12146477d2', 'kind': 'conversation', 'context_id': 'leader:cs-6134c008-a659-46db-9c59-af12146477d2', 'agent_id': 'leader', 'agent_name': 'leader', 'provider': 'deepseek', 'endpoint': 'deepseek-flash', 'model': 'deepseek-flash', 'trace_id': 'f294a0d5-adac-43d7-93fd-50958c69cf17', 'status': 'failed', 'error': '[NodeRunError] Post \"https://api.deepseek.com/v1/chat/completions\": dial tcp 112.84.131.227:443: i/o timeout\\n------------------------\\nnode path: [node_1, ChatModel]', 'revision': 2, 'started_at': '2026-12-13T06:26:35.886697312Z', 'updated_at': '2026-12-13T06:27:06.198637507Z', 'ended_at': '2026-12-13T06:27:06.198637507Z'}",
+    "initial_user_message": {
+      "conversation": "cs-6134c008-a659-46db-9c59-af12146477d2",
+      "expected_sha256": "bdfd459fa8887a1049d12815dc2bafba3f055c525ab27811984b9b667cf8f229",
+      "verified": true,
+      "user_messages": [
+        {
+          "id": "msg-1797143195887265548-724a5aa638b56afa",
+          "created_at": "2026-12-13T06:26:35.886697312Z",
+          "sha256": "bdfd459fa8887a1049d12815dc2bafba3f055c525ab27811984b9b667cf8f229"
+        }
+      ],
+      "server_message_count": 1,
+      "followup_user_messages": 0
+    }
+  },
+  "comparisons": {}
+}

@@ -1,0 +1,164 @@
+{
+  "group": "Opt2",
+  "pair": 2,
+  "order_in_pair": 2,
+  "boxes": 2,
+  "mode": "chain",
+  "directory": "D2-formal-design-chain-idle-opt2-feedback-r2",
+  "formal": true,
+  "load": "idle",
+  "scenario": "S3",
+  "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "qualified_top_sha256": "092938ac491a43df0ceae520d45fca7852784da54f6cf945cfa344d369567d81",
+  "input_condition": "design-verbatim",
+  "prompt_sha256": "bdfd459fa8887a1049d12815dc2bafba3f055c525ab27811984b9b667cf8f229",
+  "prerequisites": [
+    "D2-qual-design-s3-idle-opt2-feedback-r1/design-qualification.json"
+  ],
+  "clarification_policy": "record any first-turn request for clarification as the original outcome; only existing protected model scope replan may proceed before approval",
+  "resources": {
+    "vcpu": 1,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "box": 2,
+  "submitted": true,
+  "passed": true,
+  "mechanisms": [
+    "sensor-buffer-import",
+    "worker-accel",
+    "camera-source-clock",
+    "vision-frame-gate",
+    "feedback-observer",
+    "candidate-source-check",
+    "grasp-clearance-dispatch",
+    "grasp-clearance-reobservation"
+  ],
+  "application_revision": "placement-worker",
+  "seed_image": "092938ac491a43df0ceae520d45fca7852784da54f6cf945cfa344d369567d81",
+  "model": "deepseek-flash",
+  "live_plan_verified": true,
+  "model_calls": 14,
+  "tokens": 99872,
+  "conversation": "cs-510aebbd-b863-4d1c-8c19-d96a918689a5",
+  "workflow": "wf-c522eecb-e8d6-4625-8c8f-51c780b5a7c2",
+  "terminal": "completed",
+  "elapsed_s": 201.64170407699976,
+  "execution_ids": [
+    "rex-2bc862a0-9333-4efa-af6f-796b964e337e",
+    "rex-4bb70411-570b-4103-9607-3b6f0a95b94e",
+    "rex-0223fd06-5bc0-44e6-83cd-476e6c6443c1",
+    "rex-20627097-a3a9-4d38-aa57-c7b3657a9f9a"
+  ],
+  "steps": [
+    "completed",
+    "completed",
+    "completed",
+    "completed"
+  ],
+  "completed_prefix": 4,
+  "achieved_subgoals": 4,
+  "physical_success": true,
+  "robot_transport_complete": true,
+  "auxiliary_steps": [],
+  "mechanisms_verified": true,
+  "first_arm_revalidated": null,
+  "kernel_accepts": null,
+  "kernel_rejects": null,
+  "final_xy_mm": 1.558994493467607,
+  "terminal_distance_to_slot_mm": 1.558994493467607,
+  "application_elapsed_s": null,
+  "max_lift_m": 0.3167819979404004,
+  "held_s": 84.77297795,
+  "settled_s": 36.356438323,
+  "scene_ids": [
+    "47782b3e-c4d8-41ac-9a88-889b69ca4c45"
+  ],
+  "generations": [
+    3
+  ],
+  "trajectory_samples": 4987,
+  "planned_goals": [
+    {
+      "route_ref": "route-g3-3166a6d4b71b2750",
+      "target_ref": "tote-large-smoke",
+      "pose": {
+        "frame_id": "world",
+        "observed_at": "2026-12-13T07:42:54.910828Z",
+        "orientation_xyzw": [
+          0,
+          0,
+          0.7071067811865475,
+          0.7071067811865476
+        ],
+        "position_m": [
+          5.978652843797354e-09,
+          0.51,
+          0.01
+        ],
+        "revision": "generation-4:1"
+      },
+      "frame": "world",
+      "position_m": [
+        5.978652843797354e-09,
+        0.51,
+        0.01
+      ]
+    },
+    {
+      "route_ref": "route-g3-57092bd710cc291b",
+      "target_ref": "pallet-b-slot-r1-c1",
+      "pose": {
+        "frame_id": "world",
+        "observed_at": "2026-12-13T07:44:10.405724Z",
+        "orientation_xyzw": [
+          0,
+          0,
+          0.7071067811865475,
+          0.7071067811865476
+        ],
+        "position_m": [
+          1.19,
+          0.51,
+          0.01
+        ],
+        "revision": "simulation_map:4"
+      },
+      "frame": "world",
+      "position_m": [
+        1.19,
+        0.51,
+        0.01
+      ]
+    }
+  ],
+  "ideal_route_m": 1.699999994021347,
+  "path_length_m": 1.7193290876357619,
+  "spl": 0.988757769671079,
+  "model_status": "completed",
+  "checks": {
+    "exact_input": true,
+    "live_model": true,
+    "four_verified_executions": true,
+    "physical_and_workflow": true,
+    "fresh_generation": true,
+    "workers": true,
+    "sensor": true,
+    "gate": true,
+    "scheduler": true,
+    "hardware_released": true
+  },
+  "counts": {
+    "workers": 4,
+    "vision": 21,
+    "allowed_gates": 31,
+    "periods": 0
+  },
+  "executions": [
+    "rex-0223fd06-5bc0-44e6-83cd-476e6c6443c1",
+    "rex-20627097-a3a9-4d38-aa57-c7b3657a9f9a",
+    "rex-2bc862a0-9333-4efa-af6f-796b964e337e",
+    "rex-4bb70411-570b-4103-9607-3b6f0a95b94e"
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "verified": true,
+  "strict_s4": false,
+  "formal": false,
+  "trial": "D2-formal-s4-fixed-opt12-cycles-r6",
+  "background_jobs": 5644,
+  "background_paths": 135456,
+  "foreground_jobs": 4,
+  "producing_threads": [
+    [
+      0,
+      655
+    ],
+    [
+      1,
+      656
+    ]
+  ],
+  "queued_batches": 5517,
+  "admission_denied": 3232,
+  "rejected_submissions_verified": true,
+  "kernel_deltas": {
+    "accel_worker_grants": 5648,
+    "accel_worker_finishes": 5648,
+    "accel_terminal": 5648,
+    "accel_used_slots": 0
+  },
+  "accounted": true,
+  "ordered_single_reporter": true,
+  "healthy_records": true,
+  "matched_scene": true,
+  "drained": true,
+  "route_replay_verified": true,
+  "route_replay": {
+    "snapshot_sha256": "ded1f2177dbd145a9f127f813108d6313a395f55ee44da3095fc8640f7ecd3d3",
+    "routes": [
+      {
+        "waypoints": [
+          [
+            0.02499999999999991,
+            0.5250000000000001
+          ],
+          [
+            1.1750000000000003,
+            0.5250000000000001
+          ]
+        ],
+        "cells": 24
+      },
+      {
+        "waypoints": [
+          [
+            1.1750000000000003,
+            0.5250000000000001
+          ],
+          [
+            0.02499999999999991,
+            0.5250000000000001
+          ]
+        ],
+        "cells": 24
+      }
+    ],
+    "batch_digests": [
+      "7cbdd0d7fbd4661c4fd59cb6f4dd58dce2477564c8b6f46ed9487d410a7392c0",
+      "ed4ed82474aa16fe741587c5880cf41b2642ab1fcd5e962a2e59328fb562595d"
+    ],
+    "sdk_sha256": {
+      "astar": "70a27e2db0e4812e257e1ccc475e847d6481723452324c356ae4ecf6cb16d1e6",
+      "RuntimeSceneNavigationMapSource": "aa1140283343cdcfb094e432f24915db05ef03d33a4938f315ae4b4d280dc339"
+    },
+    "grid_digest": "9f6d4fa9d95ca0f92f0fc27da92bf0b998c48b3c5f89653754c1731d659e3898"
+  },
+  "first_map": {
+    "phase": "map",
+    "pid": 638,
+    "guest_ns": 117738690946,
+    "scene": "193d06f3-b1c6-4466-8f2f-54203882ae21",
+    "generation": 2,
+    "occupied": 960,
+    "grid_digest": "9f6d4fa9d95ca0f92f0fc27da92bf0b998c48b3c5f89653754c1731d659e3898",
+    "origin": [
+      -1.6,
+      -0.5
+    ],
+    "resolution_m": 0.05,
+    "sdk_sha256": {
+      "astar": "70a27e2db0e4812e257e1ccc475e847d6481723452324c356ae4ecf6cb16d1e6",
+      "RuntimeSceneNavigationMapSource": "aa1140283343cdcfb094e432f24915db05ef03d33a4938f315ae4b4d280dc339"
+    },
+    "width": 94,
+    "height": 70,
+    "endpoints": [
+      [
+        0,
+        0.5
+      ],
+      [
+        1.19,
+        0.51
+      ]
+    ],
+    "host_received_ns": 28297590667229
+  },
+  "foreground_precedence": [
+    {
+      "front_job": 490,
+      "task": "PlanRoute",
+      "class_id": 2,
+      "earlier_waiters": [
+        489
+      ]
+    },
+    {
+      "front_job": 1413,
+      "task": "GenerateCandidates",
+      "class_id": 2,
+      "earlier_waiters": [
+        1412
+      ]
+    },
+    {
+      "front_job": 5368,
+      "task": "MoveToPosture",
+      "class_id": 0,
+      "earlier_waiters": [
+        5367
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "skill": "semantic-navigation",
+      "execution": "rex-1bef7a03-cade-4440-9092-d7c7005c06a9",
+      "delivered_batches": 830,
+      "unique_workers": 2,
+      "computed_inside": 826,
+      "inside_threads": [
+        655,
+        656
+      ],
+      "inside_cpu_s": 4.928266585,
+      "guest_time_bracket_ns": [
+        118197946200,
+        166667078460
+      ]
+    },
+    {
+      "skill": "grasp-object",
+      "execution": "rex-566fdba8-4221-4dbb-8649-c734c1b0c9c3",
+      "delivered_batches": 2057,
+      "unique_workers": 2,
+      "computed_inside": 2048,
+      "inside_threads": [
+        655,
+        656
+      ],
+      "inside_cpu_s": 12.172828565,
+      "guest_time_bracket_ns": [
+        167209513119,
+        326414106253
+      ]
+    },
+    {
+      "skill": "semantic-navigation",
+      "execution": "rex-cb192e21-93bb-4592-88ae-91b78dfa7898",
+      "delivered_batches": 138,
+      "unique_workers": 2,
+      "computed_inside": 138,
+      "inside_threads": [
+        655,
+        656
+      ],
+      "inside_cpu_s": 0.807017854,
+      "guest_time_bracket_ns": [
+        326910797501,
+        405567109786
+      ]
+    },
+    {
+      "skill": "place-object",
+      "execution": "rex-bc60f948-61e7-472c-95e3-350659a0f497",
+      "delivered_batches": 2463,
+      "unique_workers": 2,
+      "computed_inside": 2479,
+      "inside_threads": [
+        655,
+        656
+      ],
+      "inside_cpu_s": 14.749850295,
+      "guest_time_bracket_ns": [
+        406155513723,
+        542415812127
+      ]
+    }
+  ],
+  "matched_timing": null
+}

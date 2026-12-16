@@ -11,7 +11,7 @@ impl Ext4Filesystem {
         &self,
         inode: InodeNumber,
     ) -> rsext4::Ext4Result<rsext4::InodeInfo> {
-        if let Some(info) = self.inode_metadata.try_get(inode)? {
+        if let Some(info) = self.try_cached_inode_info(inode)? {
             return Ok(info);
         }
         let _admission = self.admission.enter()?;
@@ -24,7 +24,7 @@ impl Ext4Filesystem {
         &self,
         inode: InodeNumber,
     ) -> rsext4::Ext4Result<rsext4::InodeInfo> {
-        if let Some(info) = self.inode_metadata.try_get(inode)? {
+        if let Some(info) = self.try_cached_inode_info(inode)? {
             return Ok(info);
         }
         loop {

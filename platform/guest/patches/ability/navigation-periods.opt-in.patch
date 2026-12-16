@@ -1,0 +1,39 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -81,6 +81,9 @@
+         )
+         self._start_lock = RLock()
++        self._route_feedback = None
+ 
+     def close(self) -> None:
++        if self._route_feedback is not None:
++            self._route_feedback.close()
+         self.executions.close()
+ 
+@@ -93,8 +96,14 @@
+         request = model_type.model_validate(dict(input_data))
+         if task_name == "GetExecution":
++            watcher = self._route_feedback
++            if watcher and watcher.invocation == request.invocation_id and watcher.worker.is_alive():
++                return watcher.read(request.after_feedback_sequence)
+             record = self.executions.refresh(self.sdk, request.invocation_id)
+             record = self.handler.after_refresh(record)
+             return record.to_dict(request.after_feedback_sequence)
+         if task_name == "StopExecution":
++            watcher = self._route_feedback
++            if watcher and watcher.invocation == request.invocation_id:
++                watcher.stopped.set()
+             return self.executions.stop(
+                 self.sdk, request.invocation_id, request.reason
+@@ -141,4 +150,11 @@
+                 PARAMETERS.reset(parameter_token)
+                 SCOPE.reset(token)
++            if task_name == "FollowRoute" and record.command_id and not data.get("reason"):
++                from .managed_navigation import ACTIVE, RouteFeedback
++                if record.status in ACTIVE:
++                    if self._route_feedback is not None:
++                        self._route_feedback.close()
++                    self._route_feedback = RouteFeedback(self, record)
++                    self._route_feedback.worker.start()
+             return record.to_dict()
+ 

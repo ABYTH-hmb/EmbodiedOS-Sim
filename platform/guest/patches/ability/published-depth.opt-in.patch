@@ -1,0 +1,28 @@
+--- a/r1pro_abilities/task_models.py
++++ b/r1pro_abilities/task_models.py
+@@ -260,5 +260,13 @@
+ 
+ 
++class PublishedDepthRef(BaseModel):
++    model_config = ConfigDict(extra="forbid", strict=True)
++    invocation_id: str = Field(min_length=1, max_length=256)
++    candidate_id: str = Field(min_length=1, max_length=512)
++    sequence: int = Field(gt=0)
++
++
+ class LocateObjectInput(StrictInput):
++    capture_ref: PublishedDepthRef | None = None
+     object_ref: str
+     approximate_region_ref: str | None = None
+--- a/r1pro_abilities/handlers/object_perception.py
++++ b/r1pro_abilities/handlers/object_perception.py
+@@ -88,5 +88,8 @@
+         if task_name == "LocateObject":
+             from ..managed_gate import authorize, log_event
+-            decision = authorize(self.sdk.sensors.backend, first.generation, "locate", revision)
++            reference = data.get("capture_ref")
++            publication = (self.artifact_exchange_root, reference) if reference is not None else None
++            decision = authorize(self.sdk.sensors.backend, first.generation, "locate", revision,
++                                 publication=publication)
+             item = _resolve(
+                 first.objects,

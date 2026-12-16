@@ -1,0 +1,41 @@
+{
+  "index": 33,
+  "formal": false,
+  "base": "vision-encoding-v1",
+  "paired_revision": "vision-poll-v1",
+  "scope": "Only the query cadence of matching CaptureRGBD debug task IDs during the first 1200ms; identical task issue, timeout, camera, scene, gate and Studio.",
+  "patches": [
+    {
+      "input": "build/bench/D2-opt2-integration/ce-validation/vision-cas-v1/pilot/semantic-pilot-src/internal/pilot/abilityframework.go",
+      "before": "e161f6359b3c4e70ad47b0d8d70272bef1bb43800bb563b008445bc1afe489c1",
+      "output": "build/bench/D2-opt2-integration/ce-validation/vision-poll-v1/pilot/semantic-pilot-src/internal/pilot/abilityframework.go",
+      "after": "c0fe14af17776e367b0f7773556619e7bf3c40993f84ae493b3fbcf964d8a6d6",
+      "patch": "r33-abilityframework.go.patch",
+      "sha256": "b45ec11588ba80dbc275263427cd95c389067e8b3ac323e7c4ffe35a86c82fc4"
+    },
+    {
+      "input": "build/bench/D2-opt2-integration/vision-encoding-v1-clock.py",
+      "before": "ca5411beb865054fb8c782e8042570a7dfd5d60fd098fd5bd097cf29a6ca2034",
+      "output": "build/bench/D2-opt2-integration/vision-poll-v1-clock.py",
+      "after": "6122f852c905bf6ffc34184c5372dfecd53bd5eabd7732382839a699297a0f1b",
+      "patch": "r33-vision-encoding-v1-clock.py.patch",
+      "sha256": "2c2b9d6273b296b4cf8e3f5b82fc8cee877c6dcb56bae28e3fdcd1e19fffba47"
+    }
+  ],
+  "reviewer": "scripts/bench/review_vision_qualification.py",
+  "report": "build/bench/D2-opt2-integration/ce-validation/reviews/matched-vision-v1/render-vision-evidence-16-33.py",
+  "registrations": [
+    {
+      "name": "D2-qual-vision-opt2-feedback-r33",
+      "group": "Opt2",
+      "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+      "image": "58ab29c9e0aa1065e7461eeaac5c5c1674d01149d1e4e5a7e3d3d8eb2daf01d4"
+    },
+    {
+      "name": "D2-qual-vision-opt12-cycles-r33",
+      "group": "Opt1+Opt2",
+      "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+      "image": "76c03e771f953269b40c29a6aa8fa01165162ab0767dfa70fdc3611fcb09a203"
+    }
+  ]
+}

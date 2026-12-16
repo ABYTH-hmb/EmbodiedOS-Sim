@@ -1,0 +1,43 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -59,8 +59,8 @@
+ ) -> FastAPI:
+     settings = settings or Settings.from_env()
+     manager = manager or RuntimeManager(settings)
+-    from plugin_mujoco.runtime_clearance_pair import ClearancePairs
+-    clearance = ClearancePairs()
++    from plugin_mujoco.runtime_clearance_submit import StagedClearancePairs
++    clearance = StagedClearancePairs()
+ 
+     @asynccontextmanager
+     async def lifespan(_: FastAPI):
+@@ -282,9 +282,11 @@
+         payload: RobotCommandRequest,
+         request: Request,
+     ) -> RobotCommand:
+-        instance = _active(request)
++        return apply_command(_active(request),robot_id,payload,False)
++
++    def apply_command(instance,robot_id,payload,claimed):
+         arrival_ns = monotonic_ns()
+-        clearance.check_dispatch(instance, robot_id, payload)
++        clearance.check_command(instance,robot_id,payload,claimed)
+         result = instance.submit_command(robot_id, payload)
+         import json
+         import os
+@@ -356,6 +358,15 @@
+         frame = instance.components.sensors.sensor_frame(robot_id, sensor_id)
+         return frame.model_copy(update={"generation": instance.record.generation})
+ 
++    @robot.post("/robots/{robot_id}/clearance-prepare")
++    def prepare_clearance(robot_id: str, payload: RobotCommandRequest, request: Request) -> Response:
++        return clearance.prepare(_active(request),robot_id,payload,(request.client.host,request.client.port))
++
++    @robot.post("/robots/{robot_id}/clearance-commit",response_model=RobotCommandStatus,status_code=202)
++    def commit_clearance(robot_id: str, generation: int, command: str, request: Request) -> RobotCommand:
++        return clearance.commit(_active(request),robot_id,generation,command,(request.client.host,request.client.port),
++                                request.headers.get("X-Clearance-Receipt"),apply_command)
++
+     @robot.get("/robots/{robot_id}/clearance-depth-pair")
+     def clearance_depth_pair(robot_id: str, generation: int, command: str, request: Request) -> Response:
+         return clearance.capture(_active(request), robot_id, generation, command)

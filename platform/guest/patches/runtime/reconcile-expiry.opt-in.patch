@@ -1,0 +1,67 @@
+--- a/plugin_mujoco/runtime_clearance_pair.py
++++ b/plugin_mujoco/runtime_clearance_pair.py
+@@ -5,6 +5,10 @@
+ 
+ from fastapi.responses import JSONResponse
+ from plugin_mujoco.errors import ConflictError
++
++
++class UnsubmittedExpiredFrame(ConflictError):
++    """Only raised by check_dispatch before instance.submit_command is called."""
+ 
+ 
+ class ClearancePairs:
+@@ -56,4 +60,4 @@
+         if captures is not None:
+             now = monotonic_ns()
+             if any(not 0 <= now - stamp <= 1_500_000_000 for stamp in captures):
+-                raise ConflictError("Native camera pair expired before physical command acceptance")
++                raise UnsubmittedExpiredFrame("Native camera pair expired before physical command acceptance")
+--- a/plugin_mujoco/runtime_clearance_submit.py
++++ b/plugin_mujoco/runtime_clearance_submit.py
+@@ -7,13 +7,16 @@
+ 
+ from fastapi.responses import Response
+ from plugin_mujoco.errors import ConflictError
+-from .runtime_clearance_pair import ClearancePairs
++from .runtime_clearance_pair import ClearancePairs, UnsubmittedExpiredFrame
++from fastapi.responses import JSONResponse
++from hashlib import sha256
+ 
+ 
+ class StagedClearancePairs(ClearancePairs):
+     def __init__(self):
+         super().__init__()
+         self.staged = {}
++        self.injected = False
+ 
+     def store(self, instance, robot, payload, peer):
+         key = (instance.record.instance_id,payload.scene_generation,robot,payload.command_id)
+@@ -84,7 +87,26 @@
+         record = dict(scene=key[0],generation=generation,robot=robot,command=command,reused_tcp=True,
+                       capture_ns=list(stamps),arrival_ns=arrival,accepted=False)
+         try:
+-            result = submit(instance,robot,payload,True)
++            # Fault fixture, only enabled on a private diagnostic runtime. The gate and
++            # the complete submission path below are identical to the unforced trial.
++            if len(stamps)==1 and os.environ.get("EMBODIED_TEST_EXPIRE_ONE_COMMIT")=="yes":
++                with self.lock:
++                    delay=not self.injected
++                    self.injected=True
++                if delay:
++                    from time import sleep
++                    record["injected_ms"]=1600
++                    sleep(1.6)
++            try:
++                result = submit(instance,robot,payload,True)
++            except UnsubmittedExpiredFrame:
++                checked=monotonic_ns()
++                if not any(checked-stamp>1_500_000_000 for stamp in stamps):
++                    raise
++                record.update(reason="expired_before_submit",checked_ns=checked,submitted=False)
++                proof=dict(record,receipt_sha256=sha256(receipt.encode()).hexdigest())
++                return JSONResponse(status_code=409,content={"error":{"code":"expired_before_submit",
++                    "message":"Frame expired before submission","proof":proof}})
+             record["accepted"] = True
+             return result
+         finally:

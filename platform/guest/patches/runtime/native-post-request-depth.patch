@@ -1,0 +1,39 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -376,15 +376,36 @@
+         robot_id: str,
+         sensor_id: str,
+         request: Request,
++        motion_command: str | None = None,
++        motion_generation: int | None = None,
+     ) -> Response:
+         instance = _active(request)
++        entered = monotonic_ns()
++        if (motion_command is None) != (motion_generation is None):
++            raise ConflictError("Incomplete motion frame identity")
++        if motion_command is not None and (sensor_id != "camera.depth" or not 0 < len(motion_command) <= 192
++                                             or motion_generation != instance.record.generation):
++            raise ConflictError("Invalid motion frame identity")
+         frame = instance.encoded_sensor_frame(robot_id, sensor_id)
++        if motion_command is not None:
++            while frame.captured_mono_ns < entered:
++                if monotonic_ns() - entered >= 1_500_000_000:
++                    raise ConflictError("No new native depth publication for motion")
++                frame = instance.encoded_sensor_frame(robot_id, sensor_id, after_sequence=frame.metadata.sequence)
++            if frame.metadata.generation != motion_generation:
++                raise ConflictError("Motion frame generation changed")
++            key = (instance.record.instance_id, motion_generation, robot_id, motion_command)
++            with clearance.lock:
++                if key in clearance.frames:
++                    raise ConflictError("Duplicate motion observation request")
++                clearance.frames[key] = (frame.captured_mono_ns,)
+         metadata = frame.metadata
+         return Response(
+             content=frame.payload,
+             media_type=metadata.media_type,
+             headers={
+                 "X-Semantic-Instance": instance.record.instance_id,
++                **({"X-Semantic-Entered-Mono-Ns": str(entered)} if motion_command is not None else {}),
+                 "X-Semantic-Captured-Mono-Ns": str(frame.captured_mono_ns),
+                 "X-Semantic-Served-Mono-Ns": str(monotonic_ns()),
+                 "X-Semantic-Sequence": str(metadata.sequence),

@@ -84,7 +84,12 @@ try:
                 if not chunk:
                     sys.exit(1)
                 recent = (recent + chunk)[-4096:]
-                if b"D2_SHELL_READY" in recent:
+                # The shell can print READY before its line editor owns the
+                # terminal. Sending the next command then can duplicate part of
+                # it and leave an unmatched quote at the continuation prompt.
+                # Ignore the previous prompt, the echoed probe and partial reads.
+                _, ack, tail = recent.rpartition(b"D2_SHELL_READY")
+                if ack and b"# " in tail.partition(b"root@starry:")[2]:
                     break
             else:
                 sys.exit(1)
@@ -164,7 +169,8 @@ prepare_guest() (
                     server) need go x86_64-linux-musl-gcc patch ;;
                     pilot) need go patch ;;
                     studio) need git node npm ;;
-                    ability-worker|waypoint-ik) need patch ;;
+                    ability-worker|waypoint-ik|managed-sensor|managed-vision|managed-gate) need patch ;;
+                    managed-threads|managed-accel|managed-cycles) need patch "${CC:-cc}" ;;
                     *) die "Unknown compatibility component: $2" ;;
                 esac
                 compat_args+=(--compat "$2") ;;
@@ -332,6 +338,11 @@ prepare_efi() {
 start_guest() {
     local mode=$1 port=${EMBODIED_STUDIO_PORT:-3000} cpus runner attempt
     local run="$work/run" disk="$work/seed.img" snapshot=',snapshot=on'
+    local disk_format=raw
+    if [[ -f "$work/seed-format" ]]; then
+        [[ $(<"$work/seed-format") == qcow2 ]] || die 'Unsupported recorded seed format.'
+        disk_format=qcow2
+    fi
     local firmware_code=${EMBODIED_OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
     local firmware_vars=${EMBODIED_OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
     local LC_ALL=C
@@ -370,13 +381,26 @@ start_guest() {
 
     # Use firmware packaged for the host QEMU version and a private EFI variable store.
     local qemu_run=${run//,/,,}
-    nohup qemu-system-x86_64 \
+    local -a qemu_cmd=(qemu-system-x86_64)
+    if [[ ${EMBODIED_TEST_HTTPS_MSS:-} == 1200 ]]; then
+        [[ $mode == test && -f "$work/qemu_https_mss.so" ]] ||
+            die 'The TCP segment limit requires a private test guest.'
+        if [[ $work == /tmp/eos-formal-design-chain-s4-* ]]; then
+            python3 -B "$repo/scripts/bench/run_matched_s4_carry.py" "$repo/build/bench/D2-opt2-integration"                 --check-boot "$work" || die 'Unverified formal S4 guest.'
+        elif [[ $work == /tmp/eos-formal-pilotdrop-v1-* ]]; then
+            python3 -B "$repo/scripts/bench/verify_matched_pilot_boot.py" "$work" || die 'Unverified formal F2 guest.'
+        elif [[ $work != /tmp/eos-qual-* ]]; then
+            die 'Unsupported test guest for TCP segment limit.'
+        fi
+        qemu_cmd=(env "LD_PRELOAD=$work/qemu_https_mss.so" qemu-system-x86_64)
+    fi
+    nohup "${qemu_cmd[@]}" \
         -machine q35 -accel "$accel" -cpu "$cpu_model" -m 4G -smp "$cpus" -display none -monitor none -no-reboot \
         -drive "if=pflash,format=raw,unit=0,readonly=on,file=${firmware_code//,/,,}" \
         -drive "if=pflash,format=raw,unit=1,file=$qemu_run/ovmf-vars.fd" \
         -drive "format=raw,file=fat:rw:$qemu_run/esp" \
         -device nvme,drive=disk0,serial=embodied,max_ioqpairs=64,msix_qsize=65 \
-        -drive "file=${disk//,/,,},if=none,id=disk0,format=raw$snapshot" \
+        -drive "file=${disk//,/,,},if=none,id=disk0,format=$disk_format$snapshot" \
         -device virtio-net-pci,netdev=net0 \
         -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$port-:3000" \
         -pidfile "$run/pid" -qmp "unix:$qemu_run/qmp.sock,server=on,wait=off" \

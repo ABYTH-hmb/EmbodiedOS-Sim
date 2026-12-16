@@ -1,0 +1,120 @@
+--- a/r1pro_abilities/tool_load.py
++++ b/r1pro_abilities/tool_load.py
+@@ -222,22 +222,25 @@
+     last_state: RobotState | None = None
+     last_assessment: ToolLoadAssessment | None = None
+-    while True:
+-        now = monotonic()
+-        last_state, last_assessment = read_tool_load(sdk, tool_refs, policy)
+-        if last_assessment.sensor_fault or last_assessment.overloaded:
+-            return last_state, last_assessment, 0
+-        if accepted(last_assessment):
+-            stable_since = stable_since or now
+-        else:
+-            stable_since = None
+-        if (
+-            stable_since is not None
+-            and now - stable_since >= policy.stable_duration_s
+-        ):
+-            observed_ms = round((now - stable_since) * 1000)
+-            return last_state, last_assessment, observed_ms
+-        if now >= deadline:
+-            return last_state, last_assessment, 0
+-        sleep(policy.sample_interval_s)
++    from .managed_cycles import ScheduledFeedbackTrace as FeedbackTrace
++    with FeedbackTrace("tool_load", policy.sample_interval_s) as trace:
++        while True:
++            with trace.sample():
++                now = monotonic()
++                last_state, last_assessment = read_tool_load(sdk, tool_refs, policy)
++                if last_assessment.sensor_fault or last_assessment.overloaded:
++                    return last_state, last_assessment, 0
++                if accepted(last_assessment):
++                    stable_since = stable_since or now
++                else:
++                    stable_since = None
++                if (
++                    stable_since is not None
++                    and now - stable_since >= policy.stable_duration_s
++                ):
++                    observed_ms = round((now - stable_since) * 1000)
++                    return last_state, last_assessment, observed_ms
++                if now >= deadline:
++                    return last_state, last_assessment, 0
++            trace.wait(sleep, policy.sample_interval_s)
+ 
+ 
+--- a/r1pro_abilities/handlers/navigation.py
++++ b/r1pro_abilities/handlers/navigation.py
+@@ -31,5 +31,5 @@
+     read_tool_load,
+ )
+-from ..managed_threads import CONTROL, scheduled
++from ..managed_cycles import CONTROL, scheduled
+ from ..managed_accel import queued
+ from .base import AbilityHandler
+--- a/r1pro_abilities/handlers/manipulator_motion.py
++++ b/r1pro_abilities/handlers/manipulator_motion.py
+@@ -41,5 +41,5 @@
+     wait_for_confirmed_tool_engagement,
+ )
+-from ..managed_threads import CONTROL, scheduled
++from ..managed_cycles import CONTROL, scheduled
+ from ..managed_accel import queued
+ from .base import AbilityHandler
+@@ -456,19 +456,22 @@
+         deadline = monotonic() + load_policy.acquisition_timeout_s
+         stable_since: float | None = None
+-        while True:
+-            now = monotonic()
+-            state, load = read_tool_load(self.sdk, tool_refs, load_policy)
+-            maintained, reasons = self._required_contact_state(record, load)
+-            if load.sensor_fault or load.overloaded:
+-                return state, load, maintained, reasons
+-            if maintained:
+-                stable_since = stable_since or now
+-                if now - stable_since >= load_policy.stable_duration_s:
+-                    return state, load, True, reasons
+-            else:
+-                stable_since = None
+-            if now >= deadline:
+-                return state, load, False, reasons
+-            sleep(load_policy.sample_interval_s)
++        from ..managed_cycles import ScheduledFeedbackTrace as FeedbackTrace
++        with FeedbackTrace("required_contact", load_policy.sample_interval_s, record.invocation_id) as trace:
++            while True:
++                with trace.sample():
++                    now = monotonic()
++                    state, load = read_tool_load(self.sdk, tool_refs, load_policy)
++                    maintained, reasons = self._required_contact_state(record, load)
++                    if load.sensor_fault or load.overloaded:
++                        return state, load, maintained, reasons
++                    if maintained:
++                        stable_since = stable_since or now
++                        if now - stable_since >= load_policy.stable_duration_s:
++                            return state, load, True, reasons
++                    else:
++                        stable_since = None
++                    if now >= deadline:
++                        return state, load, False, reasons
++                trace.wait(sleep, load_policy.sample_interval_s)
+ 
+     @staticmethod
+--- a/r1pro_abilities/handlers/object_perception.py
++++ b/r1pro_abilities/handlers/object_perception.py
+@@ -32,5 +32,5 @@
+     wait_for_stable_tool_load,
+ )
+-from ..managed_threads import SENSOR, scheduled
++from ..managed_cycles import SENSOR, scheduled
+ from .base import AbilityHandler
+ 
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -26,5 +26,5 @@
+ from ..ability_utils import observation
+ from ..execution import ExecutionRecord
+-from ..managed_threads import SENSOR, scheduled
++from ..managed_cycles import SENSOR, scheduled
+ from .base import AbilityHandler
+ 

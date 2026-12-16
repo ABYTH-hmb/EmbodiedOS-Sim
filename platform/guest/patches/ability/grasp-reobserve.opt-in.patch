@@ -1,0 +1,71 @@
+--- a/r1pro_abilities/handlers/object_perception.py
++++ b/r1pro_abilities/handlers/object_perception.py
+@@ -105,7 +105,9 @@
+                 "scene_state": item.state,
+                 "identity_confidence": 1.0,
+             }
+-            decision.update(object_ref=value["object_ref"], target_pose=pose, extent_m=value["extent_m"])
++            from ..managed_grasp_reobserve import geometry
++            decision.update(object_ref=value["object_ref"], target_pose=pose, extent_m=value["extent_m"],
++                            scene_source_id=item.source_id, original_geometry=geometry(first))
+             log_event(decision)
+             kind, subject, confidence = "target_pose", str(data["object_ref"]), 1.0
+         elif task_name == "VerifyPregrasp":
+--- a/r1pro_abilities/managed_candidate_source.py
++++ b/r1pro_abilities/managed_candidate_source.py
+@@ -46,7 +46,11 @@
+         if len(matches) != 1:
+             raise ValueError("Expected one validated LocateObject source for this candidate")
+         source = matches[0]
+-        if source["target_pose"] != data["target_pose"] or source["extent_m"] != data["object_extent_m"]:
++        record.update(scene_source_id=source["scene_source_id"], original_geometry=source["original_geometry"])
++        from .managed_grasp_reobserve import same_observation_pose
++        record.update(located_pose=source["target_pose"], requested_pose=data["target_pose"],
++                      located_extent=source["extent_m"], requested_extent=data["object_extent_m"])
++        if not same_observation_pose(source["target_pose"],data["target_pose"]) or source["extent_m"] != data["object_extent_m"]:
+             raise ValueError("Candidate geometry differs from its located object")
+         generation = source["generation"]
+         if not revision.startswith(f"scene:{scene}:{generation}:"):
+--- a/r1pro_abilities/handlers/grasp_planning.py
++++ b/r1pro_abilities/handlers/grasp_planning.py
+@@ -78,6 +78,8 @@
+                 if str(exc) != "当前 Robot Backend 不提供 SceneSnapshot":
+                     raise
+             else:
++                from ..managed_grasp_reobserve import geometry, pose_record
++                source.update(planning_geometry=geometry(scene), planning_base=pose_record(robot_state.base_pose))
+                 scene_objects = scene.objects
+                 ordered = _order_strategies_for_scene(
+                     ordered, data, profile.settings, robot_state.base_pose, scene_objects
+--- a/r1pro_abilities/managed_grasp_dispatch.py
++++ b/r1pro_abilities/managed_grasp_dispatch.py
+@@ -55,7 +55,7 @@
+                  safety_sha256=safety["sha256"], safety_check_ns=safety["check_ns"], safety_allowed=safety["allowed"])
+     try:
+         mode = MODE.read_text().strip()
+-        if mode not in ("observe", "enforce"):
++        if mode not in ("observe", "enforce", "reobserve"):
+             raise ValueError("Unknown grasp dispatch mode")
+         request = targets(data["targets"])
+         event.update(mode=mode, object_ref=data["object_ref"], candidate=data["candidate_id"],
+@@ -79,7 +79,7 @@
+         event.update(candidate_invocation=source["invocation"],locate_invocation=source["source_invocation"],
+                      source_sequence=source["sequence"],source_sha256=source["sha256"],
+                      capture_earliest_ns=earliest,capture_latest_ns=latest,source_host_capture_ns=source["host_capture_ns"])
+-        if mode == "enforce":
++        if mode in ("enforce", "reobserve"):
+             args = bytearray(FRAME.pack(earliest,latest,source["generation"],source["sequence"],0,0))
+             with open("/dev/embodied", "r+b", buffering=0) as device:
+                 fcntl.ioctl(device, FRAME_IOCTL, args)
+@@ -89,7 +89,10 @@
+             now,allowed = time.monotonic_ns(),True
+         event.update(check_ns=now,age_lower_ns=now-latest,age_upper_ns=now-earliest,
+                      exceeds_limit=now-earliest > LIMIT_NS,allowed=bool(allowed))
+-        if not allowed:
++        if not allowed and mode == "reobserve":
++            from .managed_grasp_reobserve import recover
++            recover(backend, source, safety, event)
++        elif not allowed:
+             raise FrameRejected("Grasp clearance original observation expired at dispatch")
+     except Exception as exc:
+         event.update(allowed=False,error=str(exc)[:180],hold_begin_ns=time.monotonic_ns())

@@ -343,6 +343,17 @@ impl Ext4Filesystem {
         u64::from(self.inode_metadata.block_size())
     }
 
+    // The mount mutex serializes writers, but cache-only readers bypass it.
+    // A preempted reader can otherwise strand the only CPU in a writer's
+    // entries.lock(). Keep only the nonblocking lookup under this guard.
+    fn try_cached_inode_info(
+        &self,
+        inode: InodeNumber,
+    ) -> rsext4::Ext4Result<Option<rsext4::InodeInfo>> {
+        let _preempt = ax_sync::PreemptGuard::new();
+        self.inode_metadata.try_get(inode)
+    }
+
     pub(crate) fn directory_cache_generation(&self, inode: InodeNumber) -> VfsResult<Option<u64>> {
         // Namespace commits advance the canonical parent inode change attribute
         // through rsext4's parent_dir_change, invalidating misses in every
@@ -350,8 +361,7 @@ impl Ext4Filesystem {
         // keep stale misses after another alias creates a name.
         // The read-only capability never loads or waits; paused, evicted and
         // retired metadata must force ordinary lookup.
-        self.inode_metadata
-            .try_get(inode)
+        self.try_cached_inode_info(inode)
             .map(|cached| cached.map(|info| info.change_attribute))
             .map_err(into_vfs_err)
     }

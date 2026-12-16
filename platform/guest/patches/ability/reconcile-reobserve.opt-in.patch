@@ -1,0 +1,35 @@
+--- a/scripts/skill.py
++++ b/scripts/skill.py
+@@ -2151,6 +2151,32 @@
+         )
+         return
+ 
++    if details.get("error_code") == "VISION_REJECTED":
++        # An expired view invalidates all candidates derived from that view.
++        # Do not clear a held-object checkpoint or start a motion of unknown effect.
++        if (
++            physical_effect == "none"
++            and details.get("action_status") == "failed"
++            and state.stage == "approach"
++            and not state.primary_clamped
++            and not state.object_held
++            and not state.lift_completed
++            and state.observation_attempts < 2
++        ):
++            state.observation_attempts += 1
++            _reset_for_observation(state, preserve_attempts=True)
++            ctx.checkpoint(state)
++            ctx.report(
++                "stage.recovering",
++                summary="视觉拒绝后清除旧候选，重新定位后再接近",
++                evidence_refs=state.evidence_refs,
++            )
++        else:
++            await _request_agent_decision(
++                ctx, skill_input, state, reason=reason, details=details
++            )
++        return
++
+     if _is_precontact_planning_failure(details):
+         candidate = _selected_candidate(state)
+         candidate_index = next(

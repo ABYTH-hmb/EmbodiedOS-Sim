@@ -31,6 +31,15 @@ pub fn apply_current(profile: &EmbProfileV1) -> Result<SchedulePolicy, AbiError>
     Ok(original)
 }
 
+/// Observe the actual server budget and thread CPU charge, without changing policy.
+pub fn current_job_budget() -> Result<crate::embodied::abi::EmbJobBudget, AbiError> {
+    let thread = current_thread_handle().map_err(|_| AbiError::SchedulerRejected)?;
+    Ok(crate::embodied::abi::EmbJobBudget {
+        charged_cpu_ns: thread.runtime().map_err(|_| AbiError::SchedulerRejected)?.charged_runtime_ns(),
+        cbs_exhaustions: thread.deadline_overruns().map_err(|_| AbiError::SchedulerRejected)?,
+    })
+}
+
 /// Restore the policy captured before the first REGISTER transaction.
 pub fn restore_current(policy: SchedulePolicy) -> Result<(), AbiError> {
     current_thread_handle()

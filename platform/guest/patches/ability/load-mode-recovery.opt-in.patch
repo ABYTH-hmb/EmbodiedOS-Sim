@@ -1,0 +1,45 @@
+--- a/r1pro_abilities/tool_load.py
++++ b/r1pro_abilities/tool_load.py
+@@ -222,25 +222,37 @@
+     last_state: RobotState | None = None
+     last_assessment: ToolLoadAssessment | None = None
+     from .managed_cycles import ScheduledFeedbackTrace as FeedbackTrace
++    from .managed_load_recovery import observe_mode
+     with FeedbackTrace("tool_load", policy.sample_interval_s) as trace:
++        monitor = trace.info["task"] == "VerifyToolLoad"
++        extending = False
+         while True:
++            if extending and monotonic() >= deadline:
++                return last_state, last_assessment, 0
+             with trace.sample():
+                 now = monotonic()
+                 last_state, last_assessment = read_tool_load(sdk, tool_refs, policy)
+                 if last_assessment.sensor_fault or last_assessment.overloaded:
+                     return last_state, last_assessment, 0
+-                if accepted(last_assessment):
++                safe = accepted(last_assessment)
++                if safe:
+                     stable_since = stable_since or now
+                 else:
+                     stable_since = None
+-                if (
++                stable = (
+                     stable_since is not None
+                     and now - stable_since >= policy.stable_duration_s
+-                ):
++                )
++            more = monitor and observe_mode(trace, deadline, policy.sample_interval_s, extending, safe)
++            if extending and (not safe or monotonic() >= deadline):
++                return last_state, last_assessment, 0
++            if stable:
++                if not more:
+                     observed_ms = round((now - stable_since) * 1000)
+                     return last_state, last_assessment, observed_ms
+-                if now >= deadline:
+-                    return last_state, last_assessment, 0
++                extending = True
++            if now >= deadline:
++                return last_state, last_assessment, 0
+             trace.wait(sleep, policy.sample_interval_s)
+ 
+ 

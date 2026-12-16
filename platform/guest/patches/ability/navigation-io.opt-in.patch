@@ -1,0 +1,42 @@
+--- a/r1pro_abilities/execution.py
++++ b/r1pro_abilities/execution.py
+@@ -318,5 +318,5 @@
+             return record
+ 
+-    def refresh(self, sdk: R1ProSDK, invocation_id: str) -> ExecutionRecord:
++    def refresh(self, sdk: R1ProSDK, invocation_id: str, *, command_reader=None) -> ExecutionRecord:
+         with self._lock:
+             record = self._require(invocation_id)
+@@ -340,6 +340,9 @@
+                 return self._refresh_many_locked(sdk, record, command_ids)
+             try:
+-                feedback = list(sdk.commands.feedback(record.command_id))
+-                command = sdk.commands.get(record.command_id)
++                if command_reader is None:
++                    feedback = list(sdk.commands.feedback(record.command_id))
++                    command = sdk.commands.get(record.command_id)
++                else:
++                    feedback, command = command_reader(sdk, record.command_id)
+             except BackendUnavailable:
+                 # 一次状态读取超时只说明“这次没有读到”，不能证明物理命令已经
+--- a/r1pro_abilities/handlers/navigation.py
++++ b/r1pro_abilities/handlers/navigation.py
+@@ -56,5 +56,5 @@
+         raise ValueError(f"Navigation 不支持 Task: {task_name}")
+ 
+-    def after_refresh(self, record: ExecutionRecord) -> ExecutionRecord:
++    def after_refresh(self, record: ExecutionRecord, *, state_reader=None) -> ExecutionRecord:
+         if record.task_name != "FollowRoute" or not record.request.get(
+             "carrying_object"
+@@ -63,5 +63,10 @@
+         carrying = record.request["carrying_object"]
+         tool_refs = [str(value) for value in carrying.get("tool_refs", [])]
+-        state, load = read_tool_load(self.sdk, tool_refs)
++        if state_reader is None:
++            state, load = read_tool_load(self.sdk, tool_refs)
++        else:
++            from ..tool_load import assess_tool_load
++            state, tools = state_reader(self.sdk)
++            load = assess_tool_load(state, tools, tool_refs)
+         stable = load.safe
+         tool_states = {

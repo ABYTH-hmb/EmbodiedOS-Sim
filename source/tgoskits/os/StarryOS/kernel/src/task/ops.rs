@@ -572,6 +572,7 @@ pub fn do_exit(exit_code: i32, group_exit: bool) {
     #[cfg(feature = "embodied")]
     if let Some(thread) = thr.scheduler_id() {
         let tid = thread.as_u64();
+        crate::embodied::accel::forget(tid, None);
         crate::embodied::buffer::pool::forget_owner(tid);
         crate::embodied::sched::registry::forget(tid);
     }

@@ -1,0 +1,84 @@
+--- a/internal/pilot/abilitydebug.go
++++ b/internal/pilot/abilitydebug.go
+@@ -100,7 +100,7 @@
+ 	s.mu.Unlock()
+ 	s.report(request)
+ 
+-	task, err := s.Client.StartTask(ctx, request.AbilityInstanceID, request.TaskName, request.Input)
++	task, err := s.Client.StartTask(visionDebugContext(ctx, request.TaskName), request.AbilityInstanceID, request.TaskName, request.Input)
+ 	if err != nil {
+ 		var rejected *AbilityStartRejectedError
+ 		if errors.As(err, &rejected) {
+@@ -207,18 +207,33 @@
+ 	go s.monitor(ctx, id)
+ }
+ 
++// The expiring source frame is shared by CaptureRGBD, LocateObject and
++// the subsequent planner submission. Only bring forward two status reads.
++type visionStatusRead struct{}
++
++func visionDebugContext(ctx context.Context, task string) context.Context {
++	if task == "CaptureRGBD" || task == "LocateObject" {
++		return context.WithValue(ctx, visionStatusRead{}, true)
++	}
++	return ctx
++}
++
+ func (s *AbilityDebugService) monitor(ctx context.Context, id string) {
+ 	interval := s.Interval
+ 	if interval <= 0 {
+ 		interval = 200 * time.Millisecond
+ 	}
+ 	defer s.cancelMonitor(id)
+-	for {
++	for poll := 0; ; poll++ {
+ 		execution, err := s.Store.GetAbilityDebug(id)
+ 		if err != nil || abilityDebugTerminal(execution.Status) {
+ 			return
+ 		}
+-		state, pollErr := s.Client.GetExecution(ctx, execution.AbilityInstanceID, execution.InvocationID, 0)
++		readCtx := ctx
++		if poll < 2 {
++			readCtx = visionDebugContext(ctx, execution.TaskName)
++		}
++		state, pollErr := s.Client.GetExecution(readCtx, execution.AbilityInstanceID, execution.InvocationID, 0)
+ 		if pollErr != nil {
+ 			if ctx.Err() != nil {
+ 				return
+@@ -242,7 +257,11 @@
+ 		if abilityDebugTerminal(execution.Status) {
+ 			return
+ 		}
+-		timer := time.NewTimer(interval)
++		wait := interval
++		if readCtx.Value(visionStatusRead{}) == true && wait > 25*time.Millisecond {
++			wait = 25 * time.Millisecond
++		}
++		timer := time.NewTimer(wait)
+ 		select {
+ 		case <-ctx.Done():
+ 			timer.Stop()
+--- a/internal/pilot/abilityframework.go
++++ b/internal/pilot/abilityframework.go
+@@ -265,7 +265,7 @@
+ 		interval = 200 * time.Millisecond
+ 	}
+ 	retries := 0
+-	for {
++	for poll := 0; ; poll++ {
+ 		var status struct {
+ 			Status  string         `json:"status"`
+ 			Payload map[string]any `json:"payload"`
+@@ -296,7 +296,11 @@
+ 				return nil, fmt.Errorf("未知 Ability Task 状态 %q", status.Status)
+ 			}
+ 		}
+-		timer := time.NewTimer(interval)
++		wait := interval
++		if poll < 2 && retries == 0 && status.Status == "running" && ctx.Value(visionStatusRead{}) == true && wait > 25*time.Millisecond {
++			wait = 25 * time.Millisecond
++		}
++		timer := time.NewTimer(wait)
+ 		select {
+ 		case <-ctx.Done():
+ 			timer.Stop()

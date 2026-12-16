@@ -1,0 +1,59 @@
+--- a/r1pro_abilities/handlers/grasp_planning.py
++++ b/r1pro_abilities/handlers/grasp_planning.py
+@@ -57,7 +57,7 @@
+             )
+ 
+         from ..managed_candidate_source import check_candidate
+-        check_candidate(self.sdk.sensors.backend, data, invocation_id)
++        source = check_candidate(self.sdk.sensors.backend, data, invocation_id)
+         tools = self.sdk.state.capabilities().tools
+         by_side = {tool.side: tool for tool in tools if tool.kind == "tote_clamp"}
+         if set(by_side) != {"left", "right"}:
+@@ -194,6 +194,8 @@
+                 "GRASP_SITE_UNREACHABLE",
+                 message,
+             )
++        from ..managed_grasp_dispatch import issue
++        issue(source, candidates)
+         obs = observation(
+             "grasp_candidates",
+             profile.name,
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -130,12 +130,15 @@
+                 record = self.executions.refresh(self.sdk, invocation)
+                 return self.handler.after_refresh(record).to_dict()
+             from .managed_gate import FrameRejected, SCOPE
++            from .managed_grasp_dispatch import PARAMETERS
+             token = SCOPE.set((task_name, invocation))
++            parameter_token = PARAMETERS.set(data)
+             try:
+                 record = self.handler.execute(task_name, data, invocation, digest)
+             except FrameRejected as error:
+                 record = self.handler.failed(task_name, data, invocation, digest, "VISION_REJECTED", str(error))
+             finally:
++                PARAMETERS.reset(parameter_token)
+                 SCOPE.reset(token)
+             return record.to_dict()
+ 
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -266,9 +266,11 @@
+                 "stop_on_contact": target.stop_on_contact,
+             }
+         from r1pro_abilities.managed_gate import authorize, log_after_dispatch
++        from r1pro_abilities.managed_grasp_dispatch import before_dispatch
+         decision = authorize(self, plan.generation, "motion", command_id)
+         try:
+             try:
++                before_dispatch(self, decision)
+                 result = self._command(self._json("POST", self._robot_path("commands"), body))
+                 decision["runtime_ack"] = True
+                 return result
+--- a/r1pro_abilities/managed_candidate_source.py
++++ b/r1pro_abilities/managed_candidate_source.py
+@@ -78,3 +78,4 @@
+             write_receipt(record)
+         raise FrameRejected(str(exc)) from exc
+     write_receipt(record)
++    return record

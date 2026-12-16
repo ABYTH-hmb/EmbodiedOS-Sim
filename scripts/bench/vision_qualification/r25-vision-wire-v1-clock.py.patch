@@ -1,0 +1,31 @@
+--- a/vision-wire-v1-clock.py
++++ b/vision-wire-v1-clock.py
+@@ -546,2 +546,28 @@
+ save(out/'wire-probe.json',dict(before=hashlib.sha256(wire_before.encode()).hexdigest(),after=sha(api)))
++# Start the regular depth producer during RGB delivery of this same RGBD job.
++mod=overlay/'plugin_mujoco/runtime/instance.py'
++old=mod.read_text()
++i=old.index("    def encoded_sensor_frame(")
++j=old.index("        descriptor = next(",i)
++k=old.index("        self._frames.ensure(key, descriptor.fps, produce)",j)
++k=old.index(chr(10),k)+1
++ret="        return self._frames.latest(key, after_sequence=after_sequence, timeout=10.0)"
++ix=old.index(ret,k)
++assert 'camera.depth' not in old[j:k] and 'after_sequence' not in old[j:k]
++helper="    def _start_native_camera(self, robot_id: str, sensor_id: str) -> str:\n"+old[j:k]+"        return key\n\n"
++record=repr(str((out/'producer-starts.jsonl').resolve()))
++new=old[:i]+helper+old[i:j]+"        key = self._start_native_camera(robot_id, sensor_id)\n"+old[k:ix]+ret.replace("return ","frame = ")+"""
++        if sensor_id == "camera.rgb" and after_sequence == 0:
++            import time, json
++            begin = time.monotonic_ns()
++            self._start_native_camera(robot_id, "camera.depth")
++            done = time.monotonic_ns()
++            event=dict(begin_ns=begin, end_ns=done, sensor=sensor_id, generation=frame.metadata.generation,
++                       sequence=frame.metadata.sequence, robot=robot_id, scene=self.record.instance_id)
++            with open("""+record+""","a",encoding="utf-8") as file:
++                file.write(json.dumps(event)+chr(10))
++        return frame"""+old[ix+len(ret):]
++compile(new,str(mod),'exec')
++mod.write_text(new)
++save(out/'producer-patch.json',dict(before=hashlib.sha256(old.encode()).hexdigest(),after=sha(mod)))
+ env=dict(os.environ,PYTHONPATH=str(overlay),PLUGIN_MUJOCO_HOST='127.0.0.1',PLUGIN_MUJOCO_PORT=str(port),MUJOCO_GL='egl',MUJOCO_ASSET_ROOT=str(assets),PLUGIN_MUJOCO_PUBLIC_ENDPOINT=f'http://10.0.2.2:{port}',PLUGIN_MUJOCO_AUTHORING_ROOT=str(guest/'authoring'),PLUGIN_MUJOCO_REALTIME='1',PLUGIN_MUJOCO_BACKEND='mujoco')

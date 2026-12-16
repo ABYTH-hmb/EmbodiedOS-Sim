@@ -1,0 +1,89 @@
+--- a/plugin_mujoco/streaming/protocol.py
++++ b/plugin_mujoco/streaming/protocol.py
+@@ -79,4 +79,5 @@
+     metadata: FrameMetadata
+     payload: bytes
++    captured_mono_ns: int = 0
+ 
+     def packet(self) -> bytes:
+--- a/plugin_mujoco/native/backend.py
++++ b/plugin_mujoco/native/backend.py
+@@ -17,4 +17,6 @@
+ 
+ from __future__ import annotations
++
++from time import monotonic_ns
+ 
+ import base64
+@@ -726,8 +728,9 @@
+             raise NotFoundError(f"传感器不存在: {sensor_id}")
+         width, height = int(descriptor.width or 640), int(descriptor.height or 480)
++        capture_clock = []
+         if descriptor.kind == "rgb":
+             internal = f"{binding.prefix}{sensor_id.rsplit('.', 1)[0]}"
+             payload = encode_rgb_jpeg(
+-                self._render(internal, width, height, depth=False),
++                self._render(internal, width, height, depth=False, capture_clock=capture_clock),
+                 quality=quality,
+             )
+@@ -735,5 +738,5 @@
+         elif descriptor.kind == "depth":
+             internal = f"{binding.prefix}{sensor_id.rsplit('.', 1)[0]}"
+-            payload = encode_depth_png16(self._render(internal, width, height, depth=True))
++            payload = encode_depth_png16(self._render(internal, width, height, depth=True, capture_clock=capture_clock))
+             media_type, encoding = "image/png", "png16-mm"
+         else:
+@@ -759,4 +762,5 @@
+             ),
+             payload,
++            capture_clock[0] if capture_clock else 0,
+         )
+ 
+@@ -1085,6 +1089,6 @@
+         visual.offheight = target_height
+ 
+-    def _render(self, camera: str, width: int, height: int, *, depth: bool) -> np.ndarray:
+-        render_model, render_data = self._prepare_render_state()
++    def _render(self, camera: str, width: int, height: int, *, depth: bool, capture_clock: list[int] | None = None) -> np.ndarray:
++        render_model, render_data = self._prepare_render_state(capture_clock=capture_clock)
+         self._ensure_offscreen_size(width, height)
+         key = (width, height)
+@@ -1111,5 +1115,5 @@
+         return self._render_model, self._render_data
+ 
+-    def _prepare_render_state(self) -> tuple[Any, Any]:
++    def _prepare_render_state(self, *, capture_clock: list[int] | None = None) -> tuple[Any, Any]:
+         """快速复制物理状态，再在物理锁外准备一帧只读渲染状态。
+ 
+@@ -1132,4 +1136,6 @@
+         )
+         with self._lock:
++            if capture_clock is not None:
++                capture_clock.append(monotonic_ns())
+             state = {
+                 name: np.asarray(getattr(self.data, name)).copy()
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -17,4 +17,6 @@
+ 
+ from __future__ import annotations
++
++from time import monotonic_ns
+ 
+ import asyncio
+@@ -344,5 +346,6 @@
+         request: Request,
+     ) -> Response:
+-        frame = _active(request).encoded_sensor_frame(robot_id, sensor_id)
++        instance = _active(request)
++        frame = instance.encoded_sensor_frame(robot_id, sensor_id)
+         metadata = frame.metadata
+         return Response(
+@@ -350,4 +353,7 @@
+             media_type=metadata.media_type,
+             headers={
++                "X-Semantic-Instance": instance.record.instance_id,
++                "X-Semantic-Captured-Mono-Ns": str(frame.captured_mono_ns),
++                "X-Semantic-Served-Mono-Ns": str(monotonic_ns()),
+                 "X-Semantic-Sequence": str(metadata.sequence),
+                 "X-Semantic-Generation": str(metadata.generation),

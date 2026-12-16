@@ -1,0 +1,56 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -76,2 +76,12 @@
+         if role == AbilityRole.OBJECT_PERCEPTION:
++            # Import only static code. No camera request, validation, DB lookup or
++            # scheduler registration is issued until the actual invocation.
++            import time, sys
++            self._locate_imports_begin = time.monotonic_ns()
++            self._locate_load_count = 0
++            for module in (".ability_utils", ".task_models", ".managed_gate",
++                           ".managed_grasp_dispatch", ".managed_published_depth"):
++                self._locate_load_count += int(__package__ + module not in sys.modules)
++                import_module(module, __package__)
++            self._locate_imports_done = time.monotonic_ns()
+             backend = getattr(self.sdk.sensors, "backend", None)
+@@ -114,2 +124,8 @@
+     def invoke(self, task_name: str, input_data: Mapping[str, Any]) -> dict[str, Any]:
++        trace = None
++        if task_name=="LocateObject" and self._scene_backend is not None:
++            import time
++            trace = dict(service_enter=time.monotonic_ns(), imports_begin=self._locate_imports_begin,
++                         imports_ready=self._locate_imports_done, imports_new=self._locate_load_count)
++            self._scene_backend._vision_local.dispatch_cost = trace
+         from .task_models import TASK_INPUTS
+@@ -120,2 +136,4 @@
+         request = model_type.model_validate(dict(input_data))
++        if trace is not None:
++            trace["validation_done"] = time.monotonic_ns()
+         if task_name == "GetExecution":
+@@ -137,2 +155,4 @@
+         self._verify_robot(request)
++        if trace is not None:
++            trace["identity_done"] = time.monotonic_ns()
+         return self._invoke_business_task(task_name, request)
+@@ -153,2 +173,6 @@
+ 
++        trace = None
++        if task_name=="LocateObject" and self._scene_backend is not None:
++            import time
++            trace = getattr(self._scene_backend._vision_local,"dispatch_cost",None)
+         data = request.model_dump(mode="json")
+@@ -157,2 +181,4 @@
+         invocation = supplied_invocation or make_invocation_id(task_name, digest)
++        if trace is not None:
++            trace.update(digest_done=time.monotonic_ns(), invocation=invocation)
+         with self._start_lock:
+@@ -164,2 +190,4 @@
+                 return self.handler.after_refresh(record).to_dict()
++            if trace is not None:
++                trace["lookup_done"]=time.monotonic_ns()
+             from .managed_gate import FrameRejected, SCOPE
+@@ -169,2 +197,4 @@
+             try:
++                if trace is not None:
++                    trace["callback_begin"]=time.monotonic_ns()
+                 record = self.handler.execute(task_name, data, invocation, digest)

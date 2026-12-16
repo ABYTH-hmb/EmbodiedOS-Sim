@@ -72,4 +72,12 @@ impl ThreadHandle {
         let thread = self.id();
         runtime_task_system()?.thread_runtime(thread)
     }
+    /// Returns the number of CBS budget exhaustions for this thread's reservation.
+    ///
+    /// # Errors
+    /// Returns an error when the thread has no live deadline reservation.
+    pub fn deadline_overruns(&self) -> Result<u64, TaskError> {
+        Ok(runtime_task_system()?.deadline_runtime(self.id())?.overruns())
+    }
+
 }

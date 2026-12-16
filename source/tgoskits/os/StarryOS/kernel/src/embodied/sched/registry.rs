@@ -185,6 +185,7 @@ pub fn unregister(tid: u64) -> Result<bool, AbiError> {
         .iter_mut()
         .find(|slot| slot.as_ref().is_some_and(|entry| entry.tid == tid))
         .ok_or(AbiError::NotRegistered)?;
+    super::accounting::release(tid);
     *entry = None;
     drop(table);
     super::admission::release(tid);
@@ -216,6 +217,7 @@ pub fn forget(tid: u64) {
         .iter_mut()
         .find(|slot| slot.as_ref().is_some_and(|entry| entry.tid == tid))
     {
+        super::accounting::release(tid);
         *slot = None;
         drop(table);
         super::admission::release(tid);

@@ -160,7 +160,19 @@ pub fn job_end(tid: u64) -> Result<u64, AbiError> {
     Ok(elapsed)
 }
 
-/// 查询线程的已完成 job 序号（P3 e2e 与数据分析用）。
+/// Drop the registration's private job state. An unfinished job has no end
+/// sample and must not be added to the global completed-job counters.
+pub(super) fn release(tid: u64) {
+    let mut jobs = JOBS.lock();
+    if let Some(slot) = jobs
+        .iter_mut()
+        .find(|slot| slot.as_ref().is_some_and(|job| job.tid == tid))
+    {
+        *slot = None;
+    }
+}
+
+/// 查询当前注册期的已完成 job 序号（P3 e2e 与数据分析用）。
 #[allow(dead_code)]
 pub fn seq_of(tid: u64) -> u64 {
     JOBS.lock()

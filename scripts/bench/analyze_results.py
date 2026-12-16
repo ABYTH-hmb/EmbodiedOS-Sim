@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
+from exp_d_metrics import mixed_summary
 
 
 def _load_exp(stage_dir: Path, exp: str) -> Optional[Dict[str, Any]]:
@@ -18,6 +19,16 @@ def _load_exp(stage_dir: Path, exp: str) -> Optional[Dict[str, Any]]:
     if not fp.is_file():
         return None
     return json.loads(fp.read_text(encoding="utf-8"))
+
+
+def _gate_metrics(result: Dict[str, Any]) -> Dict[str, Any]:
+    metrics = {key: value for key, value in result.items() if key != "samples"}
+    if "metric_schema" not in result:
+        # The historical writer exported aborted_count/trials under the name "sar".
+        trials, blocked = result.get("trials"), result.get("aborted_count")
+        metrics["gate_block_rate"] = blocked / trials if trials and blocked is not None else None
+        metrics["sar"] = None
+    return metrics
 
 
 def _extract_metrics(stage_dir: Path) -> Dict[str, Any]:
@@ -90,7 +101,7 @@ def _extract_metrics(stage_dir: Path) -> Dict[str, Any]:
             "aoi_s": vp.get("aoi_s"),
             "aoi_over_threshold_rate": vp.get("aoi_over_threshold_rate"),
             "freshness_gate": {
-                k: {kk: vv for kk, vv in v.items() if kk != "samples"}
+                k: _gate_metrics(v)
                 for k, v in fg.items()
             },
             "_raw": {
@@ -105,9 +116,10 @@ def _extract_metrics(stage_dir: Path) -> Dict[str, Any]:
         s4_rows = ((plat.get("s4") or {}).get("samples") or [])
         idle_rows = ((plat.get("idle") or {}).get("samples") or [])
         out["experiments"]["exp_d"] = {
-            "idle": {k: v for k, v in (plat.get("idle") or {}).items() if k != "samples"},
-            "s4": {k: v for k, v in (plat.get("s4") or {}).items() if k != "samples"},
-            "comparisons": exp_d.get("comparisons"),
+            "idle": mixed_summary(plat.get("idle")),
+            "s4": mixed_summary(plat.get("s4")),
+            "comparisons": {k: v for k, v in (exp_d.get("comparisons") or {}).items()
+                            if k not in ("ai_dhr_idle", "ai_dhr_s4")},
             "kernel": exp_d.get("kernel"),
             "_raw": {
                 "idle_t_ability_ms": [float(r["elapsed_ms"]) for r in idle_rows if r.get("ok")],
@@ -196,11 +208,11 @@ def build_single_markdown(stage_name: str, data: Dict[str, Any]) -> str:
             "",
             f"- Pipeline `P2A` P50: `{_fmt((ec.get('p2a_s') or {}).get('p50'))}s`, `AoI` P50/P99: `{_fmt((ec.get('aoi_s') or {}).get('p50'))}s / {_fmt((ec.get('aoi_s') or {}).get('p99'))}s`",
             "",
-            "| Gate Mode | Status | SAR | Stale Drift P50 (mm) |",
-            "|---|---|---:|---:|",
+            "| Gate Mode | Status | Gate block rate | Stale-action rate | Stale Drift P50 (mm) |",
+            "|---|---|---:|---:|---:|",
         ])
         for gm, gv in (ec.get("freshness_gate") or {}).items():
-            lines.append(f"| {gm} | {gv.get('status')} | {_fmt(gv.get('sar'), 2)} | {_fmt((gv.get('stale_drift_mm') or {}).get('p50'), 2)} |")
+            lines.append(f"| {gm} | {gv.get('status')} | {_fmt(gv.get('gate_block_rate'), 2)} | {_fmt(gv.get('sar'), 2)} | {_fmt((gv.get('stale_drift_mm') or {}).get('p50'), 2)} |")
         lines.append("")
 
     if "exp_d" in exps:
@@ -210,7 +222,7 @@ def build_single_markdown(stage_name: str, data: Dict[str, Any]) -> str:
             d = ed.get(lt) or {}
             if d:
                 ta = d.get("t_ability_ms") or {}
-                lines.append(f"- `{lt}`: ok={d.get('ok_calls')}/{d.get('total_calls')}, `AI-DHR`={_fmt(d.get('ai_dhr'), 3)}, `T_Ability` P50/P99={_fmt(ta.get('p50'), 1)} / {_fmt(ta.get('p99'), 1)} ms")
+                lines.append(f"- `{lt}`: ok={d.get('ok_calls')}/{d.get('total_calls')}, `mixed_call_hit_rate`={_fmt(d.get('mixed_call_hit_rate'), 3)}, `T_Ability` P50/P99={_fmt(ta.get('p50'), 1)} / {_fmt(ta.get('p99'), 1)} ms")
         k = ed.get("kernel") or {}
         if k:
             lines.append(f"- Kernel (`{k.get('source')}`): {len(k.get('bench_records') or [])} `_BENCH` records")

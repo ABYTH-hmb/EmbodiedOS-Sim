@@ -1,0 +1,24 @@
+--- a/r1pro_abilities/handlers/navigation.py
++++ b/r1pro_abilities/handlers/navigation.py
+@@ -33,1 +33,2 @@
++from ..managed_accel import queued
+ from .base import AbilityHandler
+@@ -37,1 +38,2 @@
++    @queued("PlanRoute")
+     def execute(
+--- a/r1pro_abilities/handlers/grasp_planning.py
++++ b/r1pro_abilities/handlers/grasp_planning.py
+@@ -32,1 +32,2 @@
++from ..managed_accel import queued
+ from .base import AbilityHandler
+@@ -38,1 +39,2 @@
++    @queued("GenerateCandidates")
+     def execute(
+--- a/r1pro_abilities/handlers/manipulator_motion.py
++++ b/r1pro_abilities/handlers/manipulator_motion.py
+@@ -43,1 +43,2 @@
++from ..managed_accel import queued
+ from .base import AbilityHandler
+@@ -770,1 +771,2 @@
++    @queued("MoveToPosture")
+     def execute(

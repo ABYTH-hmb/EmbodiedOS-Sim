@@ -1,0 +1,1643 @@
+[
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyToolLoad",
+    "invocation": "invocation-3c5ea79d-8ccb-4f1e-9abc-d35fdaf14bdf",
+    "tid": 1165,
+    "pid": 279,
+    "verify_state_reads": [
+      {
+        "request_ns": 344036959707,
+        "received_ns": 344345961859,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:28.879642+00:00"
+      },
+      {
+        "request_ns": 344367540614,
+        "received_ns": 344515672321,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:29.056554+00:00"
+      },
+      {
+        "request_ns": 344543039737,
+        "received_ns": 344697641291,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:29.309981+00:00"
+      }
+    ],
+    "load_deadline_ns": 345417561653,
+    "load_confirmed_ms": 175,
+    "load_state_times": [
+      "2026-12-13T13:15:28.879642+00:00",
+      "2026-12-13T13:15:29.056554+00:00",
+      "2026-12-13T13:15:29.309981+00:00"
+    ],
+    "last_load_read_ns": 344698034885,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 344036959114,
+        "accepted": false,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [
+          "component://tool/left:hook_contact_missing",
+          "component://tool/left:hook_force_low",
+          "component://tool/left:vertical_support_low"
+        ],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": false,
+            "clamp_contact": true,
+            "hook_force_n": 0.0,
+            "clamp_force_n": 18.965355735525648,
+            "hook_support_ratio": 0.0,
+            "hook_tangential_speed_m_s": 0.0,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 14.608008446961444,
+            "clamp_force_n": 17.513380417395744,
+            "hook_support_ratio": 0.9999998520955758,
+            "hook_tangential_speed_m_s": 0.018254695127679823,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 344367539493,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 29.4826702638264,
+            "clamp_force_n": 17.576362268249905,
+            "hook_support_ratio": 0.9999999636291801,
+            "hook_tangential_speed_m_s": 0.00545156828138989,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 11.72874951552794,
+            "clamp_force_n": 17.391387085834346,
+            "hook_support_ratio": 0.9999999636291799,
+            "hook_tangential_speed_m_s": 0.005733006584731488,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 344543038152,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 21.08013736211558,
+            "clamp_force_n": 18.153878634002115,
+            "hook_support_ratio": 0.9999999499784917,
+            "hook_tangential_speed_m_s": 0.01680237067867078,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 28.54739601963436,
+            "clamp_force_n": 17.18994018138356,
+            "hook_support_ratio": 0.999999949978483,
+            "hook_tangential_speed_m_s": 0.017928023081249606,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 344036954496,
+        "finish_ns": 344347072174,
+        "thread_cpu_ns": 1719645,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": false,
+        "remaining_ns": 1070173717
+      },
+      {
+        "release_ns": 344367396856,
+        "start_ns": 344367537444,
+        "finish_ns": 344522585902,
+        "thread_cpu_ns": 1244131,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 894686229
+      },
+      {
+        "release_ns": 344542885059,
+        "start_ns": 344543035931,
+        "finish_ns": 344698057893,
+        "thread_cpu_ns": 745514,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 719223187
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "LiftHeldObject",
+    "invocation": "invocation-3c47b877-0e6c-47e4-9016-4867ce590c59",
+    "tid": 1179,
+    "pid": 253,
+    "lift_state_reads": [
+      {
+        "request_ns": 349137477244,
+        "received_ns": 349451754829,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:33.947184+00:00"
+      },
+      {
+        "request_ns": 349473720172,
+        "received_ns": 349532104775,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:34.135692+00:00"
+      }
+    ],
+    "load_deadline_ns": 350635679760,
+    "load_confirmed_ms": 336,
+    "load_state_times": [
+      "2026-12-13T13:15:33.947184+00:00",
+      "2026-12-13T13:15:34.135692+00:00"
+    ],
+    "last_load_read_ns": 349532485142,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 349137476712,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 41.02479270181641,
+            "clamp_force_n": 18.66935614047864,
+            "hook_support_ratio": 0.9999999775674241,
+            "hook_tangential_speed_m_s": 0.01612959483223482,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 16.43221598478787,
+            "clamp_force_n": 17.75039767181207,
+            "hook_support_ratio": 0.9999999775674248,
+            "hook_tangential_speed_m_s": 0.013348969279196182,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 349473718479,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 16.317113168367307,
+            "clamp_force_n": 18.523268655951647,
+            "hook_support_ratio": 0.999999958679975,
+            "hook_tangential_speed_m_s": 0.009053443654823305,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 16.862431994259367,
+            "clamp_force_n": 17.5905833260548,
+            "hook_support_ratio": 0.9999999586799756,
+            "hook_tangential_speed_m_s": 0.0019225450681875746,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 349137474320,
+        "finish_ns": 349453273550,
+        "thread_cpu_ns": 2178383
+      },
+      {
+        "release_ns": 349473572168,
+        "start_ns": 349473715647,
+        "finish_ns": 349532626000,
+        "thread_cpu_ns": 868830
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyGrasp",
+    "invocation": "invocation-1f1d73d7-352e-4c9c-bad7-80d392c4ac17",
+    "tid": 1194,
+    "pid": 297,
+    "load_deadline_ns": 357772899364,
+    "load_confirmed_ms": 636,
+    "load_state_times": [
+      "2026-12-13T13:15:41.067020+00:00",
+      "2026-12-13T13:15:41.226344+00:00",
+      "2026-12-13T13:15:41.495117+00:00",
+      "2026-12-13T13:15:41.668374+00:00"
+    ],
+    "last_load_read_ns": 357128825502,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.5,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 356311999516,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.86238513603896,
+            "clamp_force_n": 18.098811380142592,
+            "hook_support_ratio": 0.9999895895879503,
+            "hook_tangential_speed_m_s": 0.00039575235937858497,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.34250733821942,
+            "clamp_force_n": 17.364872616496378,
+            "hook_support_ratio": 0.9999895895879455,
+            "hook_tangential_speed_m_s": 0.0006033588298017117,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 356521772218,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.03861205612834,
+            "clamp_force_n": 17.41895069261701,
+            "hook_support_ratio": 0.9999896028981904,
+            "hook_tangential_speed_m_s": 0.00034088825500074954,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.969871993753415,
+            "clamp_force_n": 17.78859953946759,
+            "hook_support_ratio": 0.9999896028981882,
+            "hook_tangential_speed_m_s": 0.0013962285480261837,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 356696494931,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.76807512801551,
+            "clamp_force_n": 18.099185873593534,
+            "hook_support_ratio": 0.9999896628190543,
+            "hook_tangential_speed_m_s": 0.00016093720577505232,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.34993431493587,
+            "clamp_force_n": 17.359638114421134,
+            "hook_support_ratio": 0.9999896628190467,
+            "hook_tangential_speed_m_s": 0.0001588870746578794,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 356948024695,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.77485011315642,
+            "clamp_force_n": 18.106702634851917,
+            "hook_support_ratio": 0.9999896446261287,
+            "hook_tangential_speed_m_s": 0.00015605716153649745,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.3506494343506,
+            "clamp_force_n": 17.363381738980813,
+            "hook_support_ratio": 0.999989644626136,
+            "hook_tangential_speed_m_s": 0.00021855640871768398,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 356311996470,
+        "finish_ns": 356500921231,
+        "thread_cpu_ns": 1628928
+      },
+      {
+        "release_ns": 356521574168,
+        "start_ns": 356521768645,
+        "finish_ns": 356674880510,
+        "thread_cpu_ns": 2392079
+      },
+      {
+        "release_ns": 356695213062,
+        "start_ns": 356696492436,
+        "finish_ns": 356927506585,
+        "thread_cpu_ns": 3314465
+      },
+      {
+        "release_ns": 356947850775,
+        "start_ns": 356948022745,
+        "finish_ns": 357128910598,
+        "thread_cpu_ns": 8797267
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "LiftHeldObject",
+    "invocation": "invocation-08894895-6d12-4ebe-a0c9-874fbdb07853",
+    "tid": 1204,
+    "pid": 253,
+    "lift_state_reads": [
+      {
+        "request_ns": 360161173199,
+        "received_ns": 360433923251,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:44.933990+00:00"
+      },
+      {
+        "request_ns": 360454827120,
+        "received_ns": 360520465806,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:15:45.141045+00:00"
+      }
+    ],
+    "load_deadline_ns": 361660961194,
+    "load_confirmed_ms": 294,
+    "load_state_times": [
+      "2026-12-13T13:15:44.933990+00:00",
+      "2026-12-13T13:15:45.141045+00:00"
+    ],
+    "last_load_read_ns": 360520887210,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 360161172516,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.87076984602112,
+            "clamp_force_n": 18.10344931639506,
+            "hook_support_ratio": 0.9999896467650293,
+            "hook_tangential_speed_m_s": 0.00042021677599905327,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.279780659636884,
+            "clamp_force_n": 17.36038289827733,
+            "hook_support_ratio": 0.9999896467650259,
+            "hook_tangential_speed_m_s": 0.0003718022694757732,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 360454825966,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.865508347173964,
+            "clamp_force_n": 18.10601631349838,
+            "hook_support_ratio": 0.9999896090709756,
+            "hook_tangential_speed_m_s": 0.0003323326092024821,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.278216186351834,
+            "clamp_force_n": 17.36232481239372,
+            "hook_support_ratio": 0.9999896090709787,
+            "hook_tangential_speed_m_s": 0.00030366417768256114,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 360161169892,
+        "finish_ns": 360434361487,
+        "thread_cpu_ns": 2893074
+      },
+      {
+        "release_ns": 360454683084,
+        "start_ns": 360454823208,
+        "finish_ns": 360520909274,
+        "thread_cpu_ns": 782501
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyGrasp",
+    "invocation": "invocation-1d06827d-dfa7-45be-9789-16947a29fee2",
+    "tid": 1217,
+    "pid": 297,
+    "load_deadline_ns": 368415350795,
+    "load_confirmed_ms": 660,
+    "load_state_times": [
+      "2026-12-13T13:15:51.738947+00:00",
+      "2026-12-13T13:15:51.896071+00:00",
+      "2026-12-13T13:15:51.939631+00:00",
+      "2026-12-13T13:15:51.981169+00:00",
+      "2026-12-13T13:15:52.030356+00:00",
+      "2026-12-13T13:15:52.105444+00:00",
+      "2026-12-13T13:15:52.150743+00:00",
+      "2026-12-13T13:15:52.190387+00:00",
+      "2026-12-13T13:15:52.241384+00:00"
+    ],
+    "last_load_read_ns": 367596218347,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.5,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 366915530468,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.23559646632202,
+            "clamp_force_n": 17.435871644302047,
+            "hook_support_ratio": 0.9999496731658785,
+            "hook_tangential_speed_m_s": 0.00043869784202691097,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.75025910822002,
+            "clamp_force_n": 17.65762478378364,
+            "hook_support_ratio": 0.9999496731658768,
+            "hook_tangential_speed_m_s": 0.0011654473664650747,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367212109020,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.888829342715425,
+            "clamp_force_n": 18.133052067498255,
+            "hook_support_ratio": 0.9999500449142463,
+            "hook_tangential_speed_m_s": 0.0001576499301953513,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.1128031120077,
+            "clamp_force_n": 17.23232493706946,
+            "hook_support_ratio": 0.9999500449142327,
+            "hook_tangential_speed_m_s": 0.00018489381177710503,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367275798502,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.9841526564757,
+            "clamp_force_n": 18.114610980345695,
+            "hook_support_ratio": 0.9999501681050577,
+            "hook_tangential_speed_m_s": 0.0004975506816904647,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.092436345906656,
+            "clamp_force_n": 17.23318709229899,
+            "hook_support_ratio": 0.9999501681050709,
+            "hook_tangential_speed_m_s": 0.0006506017291948271,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367316926383,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.2030245472219,
+            "clamp_force_n": 17.44423561258272,
+            "hook_support_ratio": 0.999950149031442,
+            "hook_tangential_speed_m_s": 0.00038663054205183696,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.75975458375356,
+            "clamp_force_n": 17.659057395927874,
+            "hook_support_ratio": 0.9999501490314572,
+            "hook_tangential_speed_m_s": 0.0012875034853779383,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367355785532,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.88590261335204,
+            "clamp_force_n": 18.130246921006766,
+            "hook_support_ratio": 0.9999501451859772,
+            "hook_tangential_speed_m_s": 0.0001740104502851405,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.11133317833459,
+            "clamp_force_n": 17.23007233067883,
+            "hook_support_ratio": 0.9999501451859846,
+            "hook_tangential_speed_m_s": 0.0001344130129797292,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367408923422,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.87778342006452,
+            "clamp_force_n": 18.12802797699508,
+            "hook_support_ratio": 0.9999502220346773,
+            "hook_tangential_speed_m_s": 0.00030039545064706346,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.09625663577248,
+            "clamp_force_n": 17.228662849798305,
+            "hook_support_ratio": 0.999950222034697,
+            "hook_tangential_speed_m_s": 0.00013650853854580485,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367487489240,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.012565532005134,
+            "clamp_force_n": 18.133430452520855,
+            "hook_support_ratio": 0.9999503328137934,
+            "hook_tangential_speed_m_s": 0.0004506574657258604,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.09674255841628,
+            "clamp_force_n": 17.240587750449684,
+            "hook_support_ratio": 0.9999503328138063,
+            "hook_tangential_speed_m_s": 0.0005990646290743294,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367532113781,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.255723326688056,
+            "clamp_force_n": 17.439954502281232,
+            "hook_support_ratio": 0.9999501226140285,
+            "hook_tangential_speed_m_s": 0.0003717362747449497,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.74683292132698,
+            "clamp_force_n": 17.65779057466597,
+            "hook_support_ratio": 0.9999501226140454,
+            "hook_tangential_speed_m_s": 0.0012383193606852819,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 367575443727,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.3525803826262,
+            "clamp_force_n": 17.496431991326254,
+            "hook_support_ratio": 0.9999500862097532,
+            "hook_tangential_speed_m_s": 0.00011212885305294742,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.6940997164388,
+            "clamp_force_n": 17.663944109006778,
+            "hook_support_ratio": 0.9999500862097532,
+            "hook_tangential_speed_m_s": 0.0008634136078105726,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 366915527930,
+        "finish_ns": 367191631259,
+        "thread_cpu_ns": 1276625
+      },
+      {
+        "release_ns": 367211973421,
+        "start_ns": 367212106574,
+        "finish_ns": 367255344080,
+        "thread_cpu_ns": 1214025
+      },
+      {
+        "release_ns": 367275688649,
+        "start_ns": 367275796071,
+        "finish_ns": 367296518112,
+        "thread_cpu_ns": 1050085
+      },
+      {
+        "release_ns": 367316790703,
+        "start_ns": 367316923882,
+        "finish_ns": 367335315398,
+        "thread_cpu_ns": 1227690
+      },
+      {
+        "release_ns": 367355642728,
+        "start_ns": 367355783014,
+        "finish_ns": 367388470899,
+        "thread_cpu_ns": 1174941
+      },
+      {
+        "release_ns": 367408771057,
+        "start_ns": 367408920946,
+        "finish_ns": 367467012203,
+        "thread_cpu_ns": 1201533
+      },
+      {
+        "release_ns": 367487349083,
+        "start_ns": 367487487066,
+        "finish_ns": 367511473666,
+        "thread_cpu_ns": 1285112
+      },
+      {
+        "release_ns": 367531851975,
+        "start_ns": 367532109455,
+        "finish_ns": 367554973278,
+        "thread_cpu_ns": 1214344
+      },
+      {
+        "release_ns": 367575294263,
+        "start_ns": 367575441227,
+        "finish_ns": 367596249901,
+        "thread_cpu_ns": 1262119
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyToolLoad",
+    "invocation": "invocation-b42da784-e569-48ac-870b-9ca626c8a32d",
+    "tid": 1285,
+    "pid": 279,
+    "verify_state_reads": [
+      {
+        "request_ns": 396486943753,
+        "received_ns": 396634894566,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:16:21.193625+00:00"
+      },
+      {
+        "request_ns": 396655872650,
+        "received_ns": 396740239053,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:16:21.326681+00:00"
+      }
+    ],
+    "load_deadline_ns": 397986631823,
+    "load_confirmed_ms": 169,
+    "load_state_times": [
+      "2026-12-13T13:16:21.193625+00:00",
+      "2026-12-13T13:16:21.326681+00:00"
+    ],
+    "last_load_read_ns": 396743341158,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 396486943247,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.496752203982936,
+            "clamp_force_n": 17.19699637335984,
+            "hook_support_ratio": 0.9999602163400046,
+            "hook_tangential_speed_m_s": 0.0005520627430442808,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.58463787283778,
+            "clamp_force_n": 17.342422410574528,
+            "hook_support_ratio": 0.9999602163400203,
+            "hook_tangential_speed_m_s": 0.0015941528257739615,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 396655871165,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.5282259721225,
+            "clamp_force_n": 17.208846530807843,
+            "hook_support_ratio": 0.9999602316410228,
+            "hook_tangential_speed_m_s": 0.000544068283864055,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.587692122405194,
+            "clamp_force_n": 17.342609422968206,
+            "hook_support_ratio": 0.9999602316410239,
+            "hook_tangential_speed_m_s": 0.0016084991865896949,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 396486940771,
+        "finish_ns": 396635376339,
+        "thread_cpu_ns": 1323642,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1350901474
+      },
+      {
+        "release_ns": 396655737940,
+        "start_ns": 396655868662,
+        "finish_ns": 396743557501,
+        "thread_cpu_ns": 5202968,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1240176494
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyToolLoad",
+    "invocation": "invocation-3054385e-a8b5-4de1-8f1b-0c164d916aad",
+    "tid": 1394,
+    "pid": 279,
+    "verify_state_reads": [
+      {
+        "request_ns": 448625985779,
+        "received_ns": 448849518515,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:17:13.411067+00:00"
+      },
+      {
+        "request_ns": 448870905210,
+        "received_ns": 448944887636,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:17:13.568776+00:00"
+      }
+    ],
+    "load_deadline_ns": 450125797200,
+    "load_confirmed_ms": 245,
+    "load_state_times": [
+      "2026-12-13T13:17:13.411067+00:00",
+      "2026-12-13T13:17:13.568776+00:00"
+    ],
+    "last_load_read_ns": 448945260345,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 448625985359,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 46.90256623240515,
+            "clamp_force_n": 17.289268029087765,
+            "hook_support_ratio": 0.9999601882218779,
+            "hook_tangential_speed_m_s": 0.0004448839063328278,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.65575450247102,
+            "clamp_force_n": 17.305405100227407,
+            "hook_support_ratio": 0.999960188221884,
+            "hook_tangential_speed_m_s": 0.0010350892421882834,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 448870903451,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.463954312517835,
+            "clamp_force_n": 18.142342711090762,
+            "hook_support_ratio": 0.9999601930704928,
+            "hook_tangential_speed_m_s": 0.000554717480706651,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.70989982156611,
+            "clamp_force_n": 17.12028088068137,
+            "hook_support_ratio": 0.9999601930704973,
+            "hook_tangential_speed_m_s": 0.0003660899856042418,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 448625983090,
+        "finish_ns": 448850441948,
+        "thread_cpu_ns": 2209980,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1275034409
+      },
+      {
+        "release_ns": 448870768889,
+        "start_ns": 448870901099,
+        "finish_ns": 448945311475,
+        "thread_cpu_ns": 760024,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1180215687
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyToolLoad",
+    "invocation": "invocation-295fc186-d1b8-41c4-b2bb-19c50c0c7334",
+    "tid": 1516,
+    "pid": 279,
+    "verify_state_reads": [
+      {
+        "request_ns": 501609586624,
+        "received_ns": 501824725711,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:18:06.349921+00:00"
+      },
+      {
+        "request_ns": 501846879196,
+        "received_ns": 501903672782,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:18:06.545256+00:00"
+      }
+    ],
+    "load_deadline_ns": 503109223917,
+    "load_confirmed_ms": 237,
+    "load_state_times": [
+      "2026-12-13T13:18:06.349921+00:00",
+      "2026-12-13T13:18:06.545256+00:00"
+    ],
+    "last_load_read_ns": 501904330320,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 501609586078,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.92531747858924,
+            "clamp_force_n": 18.118873036035968,
+            "hook_support_ratio": 0.9999605248336588,
+            "hook_tangential_speed_m_s": 0.0005166671570664526,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.717063349746695,
+            "clamp_force_n": 17.1483225413164,
+            "hook_support_ratio": 0.9999605248336528,
+            "hook_tangential_speed_m_s": 0.000266792833633413,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 501846877767,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.60722047359709,
+            "clamp_force_n": 18.188339795263477,
+            "hook_support_ratio": 0.9999604967354808,
+            "hook_tangential_speed_m_s": 0.0014572147923576858,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.01698023153872,
+            "clamp_force_n": 17.170613971489473,
+            "hook_support_ratio": 0.9999604967354748,
+            "hook_tangential_speed_m_s": 0.00045644585343088427,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 501609581692,
+        "finish_ns": 501825946672,
+        "thread_cpu_ns": 2486021,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1282487594
+      },
+      {
+        "release_ns": 501846745563,
+        "start_ns": 501846875768,
+        "finish_ns": 501904350477,
+        "thread_cpu_ns": 1591845,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1204515395
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyToolLoad",
+    "invocation": "invocation-acaacbff-865b-49ac-b61d-3daaa63d8243",
+    "tid": 1629,
+    "pid": 279,
+    "verify_state_reads": [
+      {
+        "request_ns": 555857295616,
+        "received_ns": 556008026959,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:19:00.623170+00:00"
+      },
+      {
+        "request_ns": 556029658783,
+        "received_ns": 556093925555,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:19:00.731532+00:00"
+      },
+      {
+        "request_ns": 556117137981,
+        "received_ns": 556166778476,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:19:00.825095+00:00"
+      }
+    ],
+    "load_deadline_ns": 557357025195,
+    "load_confirmed_ms": 260,
+    "load_state_times": [
+      "2026-12-13T13:19:00.623170+00:00",
+      "2026-12-13T13:19:00.731532+00:00",
+      "2026-12-13T13:19:00.825095+00:00"
+    ],
+    "last_load_read_ns": 556167627115,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 555857295045,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 49.93891659609946,
+            "clamp_force_n": 17.38445951050333,
+            "hook_support_ratio": 0.9999606057902587,
+            "hook_tangential_speed_m_s": 0.001014210379347286,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.187379943117264,
+            "clamp_force_n": 16.93180380251866,
+            "hook_support_ratio": 0.9999606057902516,
+            "hook_tangential_speed_m_s": 0.0009007130897202212,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 556029639136,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.52785715493524,
+            "clamp_force_n": 17.482929416969963,
+            "hook_support_ratio": 0.9999605602302672,
+            "hook_tangential_speed_m_s": 0.00036184026947784465,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.87560329753055,
+            "clamp_force_n": 16.896915441956338,
+            "hook_support_ratio": 0.9999605602302603,
+            "hook_tangential_speed_m_s": 0.0003264668628471046,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 556117130435,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 47.86901085356153,
+            "clamp_force_n": 17.466284342929555,
+            "hook_support_ratio": 0.9999604897016638,
+            "hook_tangential_speed_m_s": 0.000407951258805203,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.775430859952806,
+            "clamp_force_n": 17.38184960859253,
+            "hook_support_ratio": 0.999960489701659,
+            "hook_tangential_speed_m_s": 0.000542352060906959,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 555857291023,
+        "finish_ns": 556008770725,
+        "thread_cpu_ns": 1398750,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1347949396
+      },
+      {
+        "release_ns": 556029082319,
+        "start_ns": 556029631988,
+        "finish_ns": 556094992905,
+        "thread_cpu_ns": 1776644,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1260538169
+      },
+      {
+        "release_ns": 556116509157,
+        "start_ns": 556117123926,
+        "finish_ns": 556167664329,
+        "thread_cpu_ns": 1724295,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1189017459
+      }
+    ]
+  },
+  {
+    "loop": "tool_load",
+    "interval_ns": 20000000,
+    "task": "VerifyToolLoad",
+    "invocation": "invocation-a76437b2-0080-4cc3-ba49-99f0387cb5b3",
+    "tid": 1684,
+    "pid": 279,
+    "verify_state_reads": [
+      {
+        "request_ns": 579334914606,
+        "received_ns": 579466061032,
+        "same_connection": false,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:19:24.091527+00:00"
+      },
+      {
+        "request_ns": 579486982423,
+        "received_ns": 579534136989,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:19:24.177594+00:00"
+      },
+      {
+        "request_ns": 579555144350,
+        "received_ns": 579586255518,
+        "same_connection": true,
+        "status": 200,
+        "generation": 2,
+        "robot": "r1_pro_tote_gripper-1",
+        "observed_at": "2026-12-13T13:19:24.254121+00:00"
+      }
+    ],
+    "load_deadline_ns": 580834705044,
+    "load_confirmed_ms": 220,
+    "load_state_times": [
+      "2026-12-13T13:19:24.091527+00:00",
+      "2026-12-13T13:19:24.177594+00:00",
+      "2026-12-13T13:19:24.254121+00:00"
+    ],
+    "last_load_read_ns": 579586655200,
+    "load_policy": {
+      "minimum_hook_force_n": 1.0,
+      "minimum_clamp_force_n": 2.0,
+      "minimum_support_ratio": 0.6,
+      "maximum_tangential_speed_m_s": 0.05,
+      "maximum_force_ratio": 1.0,
+      "stable_duration_s": 0.12,
+      "acquisition_timeout_s": 1.5,
+      "sample_interval_s": 0.02
+    },
+    "load_samples": [
+      {
+        "sample_start_ns": 579334914154,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 50.96381796041067,
+            "clamp_force_n": 18.08350619943725,
+            "hook_support_ratio": 0.9999619895167182,
+            "hook_tangential_speed_m_s": 0.00022497660776141275,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 48.884512700159746,
+            "clamp_force_n": 17.25037309478579,
+            "hook_support_ratio": 0.9999619895167212,
+            "hook_tangential_speed_m_s": 0.001250867317922411,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 579486981040,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.31412009927497,
+            "clamp_force_n": 18.124570431076833,
+            "hook_support_ratio": 0.9999618188366772,
+            "hook_tangential_speed_m_s": 0.0003420938933871941,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.42516615801385,
+            "clamp_force_n": 17.24882226239551,
+            "hook_support_ratio": 0.9999618188366739,
+            "hook_tangential_speed_m_s": 0.0004890785556342841,
+            "sensor_fault": false
+          }
+        }
+      },
+      {
+        "sample_start_ns": 579555142799,
+        "accepted": true,
+        "sensor_fault": false,
+        "overloaded": false,
+        "slipping": false,
+        "reasons": [],
+        "tools": {
+          "component://tool/left": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 51.328047102899305,
+            "clamp_force_n": 17.684177205819914,
+            "hook_support_ratio": 0.9999618108281135,
+            "hook_tangential_speed_m_s": 0.0015804523887298094,
+            "sensor_fault": false
+          },
+          "component://tool/right": {
+            "hook_contact": true,
+            "clamp_contact": true,
+            "hook_force_n": 49.03338583533434,
+            "clamp_force_n": 16.981950890700876,
+            "hook_support_ratio": 0.999961810828105,
+            "hook_tangential_speed_m_s": 0.0009050286999452155,
+            "sensor_fault": false
+          }
+        }
+      }
+    ],
+    "samples": [
+      {
+        "release_ns": null,
+        "start_ns": 579334912134,
+        "finish_ns": 579466473666,
+        "thread_cpu_ns": 1078228,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1367887309
+      },
+      {
+        "release_ns": 579486824782,
+        "start_ns": 579486978667,
+        "finish_ns": 579534589652,
+        "thread_cpu_ns": 770428,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1299819764
+      },
+      {
+        "release_ns": 579554892488,
+        "start_ns": 579555140374,
+        "finish_ns": 579586675026,
+        "thread_cpu_ns": 734936,
+        "mode_after_job": 0,
+        "recovery_observation": false,
+        "load_accepted": true,
+        "remaining_ns": 1247721571
+      }
+    ]
+  }
+]

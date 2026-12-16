@@ -1,0 +1,113 @@
+--- a/internal/pilot/remote.go
++++ b/internal/pilot/remote.go
+@@ -54,8 +54,51 @@
+ 	logger     *log.Logger
+ 	debug      *AbilityDebugService
+ 
+-	mu   sync.Mutex
+-	conn *websocket.Conn
++	mu     sync.Mutex
++	conn   *websocket.Conn
++	unsent []pendingActionNotice
++}
++
++// An offline notice is an immutable event, never a command or request to the worker.
++type pendingActionNotice struct {
++	body                                 []byte
++	event, execution, invocation, action string
++}
++
++func (c *RemoteClient) sendLocked(body []byte) error {
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	return c.conn.Write(ctx, websocket.MessageText, body)
++}
++
++func (c *RemoteClient) registerConnection(conn *websocket.Conn, hello any) error {
++	body, err := json.Marshal(hello)
++	if err != nil {
++		return err
++	}
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	c.conn = conn
++	if err := c.sendLocked(body); err != nil {
++		c.conn = nil
++		return err
++	}
++	for len(c.unsent) > 0 {
++		n := c.unsent[0]
++		// Remove before attempting any write. An ambiguous write must not be retried.
++		c.unsent[0] = pendingActionNotice{}
++		c.unsent = c.unsent[1:]
++		err := c.sendLocked(n.body)
++		if f, e := os.OpenFile("/tmp/embodied-ability-offline-events.jsonl", os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0600); e == nil {
++			_ = json.NewEncoder(f).Encode(map[string]any{"event": n.event, "execution": n.execution, "invocation": n.invocation, "action": n.action, "written": err == nil})
++			_ = f.Close()
++		}
++		if err != nil {
++			c.conn = nil
++			return err
++		}
++	}
++	return nil
+ }
+ 
+ type serverCommand struct {
+@@ -128,9 +171,6 @@
+ 	// 携带结构化 checkpoint。这里必须与 Server 的 Pilot 上行限制保持对称，
+ 	// 否则合法消息超过 WebSocket 库默认的 32 KiB 后会形成每秒重连循环。
+ 	conn.SetReadLimit(pilotServerReadLimit)
+-	c.mu.Lock()
+-	c.conn = conn
+-	c.mu.Unlock()
+ 	stopContextCloser := make(chan struct{})
+ 	go func() {
+ 		select {
+@@ -163,7 +203,7 @@
+ 			})
+ 		}
+ 	}
+-	if err := c.write(map[string]any{"type": "register", "pilot": c.pilotSnapshot(), "skills": actualSkills}); err != nil {
++	if err := c.registerConnection(conn, map[string]any{"type": "register", "pilot": c.pilotSnapshot(), "skills": actualSkills}); err != nil {
+ 		return err
+ 	}
+ 	if c.debug != nil {
+@@ -450,7 +490,25 @@
+ }
+ 
+ func (c *RemoteClient) SendEvent(eventType string, payload map[string]any) error {
+-	return c.write(map[string]any{"type": "event", "event_type": eventType, "payload": payload})
++	body, err := json.Marshal(map[string]any{"type": "event", "event_type": eventType, "payload": payload})
++	if err != nil {
++		return err
++	}
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	if c.conn != nil {
++		return c.sendLocked(body)
++	}
++	if eventType == "action.started" || eventType == "action.terminal" {
++		eid, _ := payload["execution_id"].(string)
++		iid, _ := payload["invocation_id"].(string)
++		aid, _ := payload["action_id"].(string)
++		if eid != "" && iid != "" && aid != "" && len(c.unsent) < 256 && len(body) <= pilotServerReadLimit {
++			c.unsent = append(c.unsent, pendingActionNotice{body, eventType, eid, iid, aid})
++			return nil
++		}
++	}
++	return errors.New("Pilot is offline")
+ }
+ 
+ func (c *RemoteClient) write(value any) error {
+@@ -463,9 +521,7 @@
+ 	if c.conn == nil {
+ 		return errors.New("Pilot 尚未连接 Server")
+ 	}
+-	writeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+-	defer cancel()
+-	return c.conn.Write(writeCtx, websocket.MessageText, body)
++	return c.sendLocked(body)
+ }
+ 
+ // RemoteRuntimeEventSink 原样转发 Skill 的 Stage/expectation/observation/deviation/

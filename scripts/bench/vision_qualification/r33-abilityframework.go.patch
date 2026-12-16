@@ -1,0 +1,60 @@
+--- a/abilityframework.go
++++ b/abilityframework.go
+@@ -173,7 +173,13 @@
+ 	// 这里等待的是“invocation 已登记”这一步，不是等待 Robot 物理动作结束；
+ 	// 也不会再次发送 start。否则 Worker 可能在 invocation 写入 Execution Store
+ 	// 前调用 GetExecution，并把一个正常的异步启动误判为中断。
+-	payload, err := c.waitTask(ctx, instanceID, taskID)
++	waitContext := ctx
++	if taskName == "CaptureRGBD" && taskID != "" {
++		if ids, ok := input["sensor_ids"].([]any); ok && len(ids) == 2 && ids[0] == "camera.rgb" && ids[1] == "camera.depth" {
++			waitContext = context.WithValue(ctx, captureCadenceKey{}, taskID)
++		}
++	}
++	payload, err := c.waitTask(waitContext, instanceID, taskID)
+ 	if err != nil {
+ 		return AbilityTask{TaskID: taskID}, err
+ 	}
+@@ -281,13 +287,30 @@
+ 	return c.waitTask(ctx, instanceID, taskID)
+ }
+ 
++type captureCadenceKey struct{}
++
++func captureWaitInterval(interval, elapsed time.Duration, capture bool) time.Duration {
++	// Keep the framework interval while the paired camera is still starting.
++	// Switch to the fast terminal check within 1.2 s; a slow GET may itself
++	// have used this budget. Never extend caller deadlines or retry a start.
++	if capture && elapsed < 1200*time.Millisecond {
++		return min(interval, 1200*time.Millisecond-elapsed)
++	}
++	return min(interval, 25*time.Millisecond)
++}
+ func (c *AbilityFrameworkClient) waitTask(ctx context.Context, instanceID, taskID string) (map[string]any, error) {
+ 	interval := c.PollInterval
+ 	if interval <= 0 {
+ 		interval = 200 * time.Millisecond
+ 	}
+ 	retries := 0
++	pollBegin := time.Now()
++	capHint, _ := ctx.Value(captureCompletionKey{}).(*captureCompletion)
++	paired := taskID != "" && ctx.Value(captureCadenceKey{}) == taskID && capHint != nil && capHint.id != "" && capHint.instance == instanceID && ctx.Value(visionStatusRead{}) == true
+ 	for poll := 0; ; poll++ {
++		if paired {
++			stampVision(capHint.id, fmt.Sprintf("capture_poll_%03d", poll))
++		}
+ 		var status struct {
+ 			Status  string         `json:"status"`
+ 			Payload map[string]any `json:"payload"`
+@@ -320,7 +343,10 @@
+ 		}
+ 		wait := interval
+ 		if retries == 0 && status.Status == "running" && ctx.Value(visionStatusRead{}) == true && wait > 25*time.Millisecond {
+-			wait = 25 * time.Millisecond
++			wait = captureWaitInterval(wait, time.Since(pollBegin), paired)
++			if paired && wait > 25*time.Millisecond {
++				stampVision(capHint.id, fmt.Sprintf("capture_backoff_%03d", poll))
++			}
+ 		}
+ 		timer := time.NewTimer(wait)
+ 		select {

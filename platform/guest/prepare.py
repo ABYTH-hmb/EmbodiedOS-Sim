@@ -25,6 +25,12 @@ LIBRARY_DIRS = (
 )
 
 
+def build_scheduler_library(destination):
+    library = HERE.parents[1] / 'source/tgoskits/apps/starry/embodied-runtime/libembodied'
+    subprocess.run([os.environ.get('CC', 'cc'), '-shared', '-fPIC', '-O2', '-I', str(library / 'include'),
+                    str(library / 'libembodied.c'), '-o', str(destination)], check=True)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(
         prog='prepare.sh',
@@ -38,7 +44,7 @@ def parse_args():
     parser.add_argument('--config', default=HERE / 'config.env.example', type=Path, metavar='FILE')
     parser.add_argument('--ability-framework-bin', type=Path, metavar='FILE')
     parser.add_argument('--robot-instance-bin', type=Path, metavar='FILE')
-    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker', 'waypoint-ik'), default=[])
+    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker', 'waypoint-ik', 'managed-sensor', 'managed-threads', 'managed-accel', 'managed-vision', 'managed-gate', 'managed-cycles'), default=[])
     parser.add_argument('--deepseek-nginx-dir', type=Path, metavar='DIR')
     return parser.parse_args()
 
@@ -240,7 +246,7 @@ def patch_semantic_sources(temporary, component, paths, patches):
     return source, overlay.resolve()
 
 
-def build_compatible_server(product, temporary, *, wait_for_robot=None):
+def build_compatible_server(product, temporary, *, wait_for_robot=None, fresh_model_connections=False, early_eof_retry=False):
     if wait_for_robot is None:
         wait_for_robot = os.environ.get('EMBODIED_GUEST_WAIT_ROBOT_READY') == '1'
     source, overlay = patch_semantic_sources(temporary, 'server', (
@@ -252,9 +258,12 @@ def build_compatible_server(product, temporary, *, wait_for_robot=None):
         'internal/simulation/robot_lifecycle.go', 'internal/simulation/robot_lifecycle_test.go',
         'internal/simulation/registry.go', 'internal/simulation/catalog_timeout_test.go',
         'internal/server/http/router.go',
-    ), ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch',
+    ) + (('internal/agent/kernel/factory.go',) if fresh_model_connections else ()),
+       ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch',
         'managed-startup-budget.patch', 'scene-start-budget.patch', 'embodied-dev-api.patch')
-       + (('robot-skill-handoff.patch',) if wait_for_robot else ()))
+       + (('robot-skill-handoff.patch',) if wait_for_robot else ())
+       + (('deepseek-transport.opt-in.patch',) if fresh_model_connections else ())
+       + (('deepseek-early-eof.opt-in.patch',) if early_eof_retry else ()))
     env = dict(os.environ, CGO_ENABLED='1', CC='x86_64-linux-musl-gcc', GOOS='linux', GOARCH='amd64')
     subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
                     '-ldflags=-linkmode=external -extldflags=-static', '-o',
@@ -312,12 +321,39 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher)
     # staging leaves the installed files intact without another wheel copy.
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'hardlink',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
+    if 'managed-cycles' in compat:
+        compat = set(compat) | {'managed-threads', 'managed-accel', 'managed-gate'}
     ability_patches = []
     if 'ability-worker' in compat:
         ability_patches.extend(('ability-bootstrap.patch', 'collision-only-kinematics.patch',
                                 'navigation-stop-dispatch.patch'))
     if 'waypoint-ik' in compat:
         ability_patches.append('bilateral-waypoint-step.patch')
+    if any(option in compat for option in ('managed-sensor', 'managed-vision', 'managed-gate')):
+        ability_patches.append('managed-sensor.opt-in.patch')
+        shutil.copyfile(HERE / 'managed_sensor.py', site_packages / 'r1pro_abilities/managed_sensor.py')
+    if 'managed-threads' in compat:
+        ability_patches.append('managed-threads.opt-in.patch')
+        dest = site_packages / 'r1pro_abilities'
+        shutil.copyfile(HERE / 'managed_threads.py', dest / 'managed_threads.py')
+    if 'managed-accel' in compat:
+        ability_patches.append('managed-accel.opt-in.patch')
+        dest = site_packages / 'r1pro_abilities'
+        shutil.copyfile(HERE / 'managed_accel.py', dest / 'managed_accel.py')
+    if 'managed-vision' in compat or 'managed-gate' in compat:
+        ability_patches.append('native-camera-clock.opt-in.patch')
+        shutil.copyfile(HERE / 'managed_vision.py', site_packages / 'r1pro_abilities/managed_vision.py')
+    if 'managed-gate' in compat:
+        ability_patches.extend(('native-frame-gate.opt-in.patch', 'published-depth.opt-in.patch'))
+        shutil.copyfile(HERE / 'managed_published_depth.py', site_packages / 'r1pro_abilities/managed_published_depth.py')
+        shutil.copyfile(HERE / 'managed_gate.py', site_packages / 'r1pro_abilities/managed_gate.py')
+    if 'managed-cycles' in compat:
+        ability_patches.append('managed-cycles.opt-in.patch')
+        pkg = site_packages / 'r1pro_abilities'
+        shutil.copyfile(HERE / 'managed_cycles.py', pkg / 'managed_cycles.py')
+        shutil.copyfile(HERE.parents[1] / 'scripts/bench/guest_feedback_trace.py', pkg / 'feedback_trace.py')
+    if 'managed-threads' in compat or 'managed-accel' in compat:
+        build_scheduler_library(site_packages / 'r1pro_abilities/libembodied_sched.so')
     for patch in ability_patches:
         subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
                         '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)

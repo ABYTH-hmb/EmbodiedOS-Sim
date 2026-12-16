@@ -1,0 +1,66 @@
+--- a/vision_measure_v11.py
++++ b/vision_measure_v11.py
+@@ -66,6 +66,26 @@
+     raise RuntimeError("Gate policy readback failed")
+ 
+ 
++def wait_for_browser_transfer(root, budget=50):
++    """Require a NEW byte delta before dispatch. No observation is credited to the timed operation."""
++    from native_s4_design_chain import pressure_streams
++    start=time.monotonic_ns()
++    while time.monotonic_ns()-start < budget*1_000_000_000:
++        stream=pressure_streams(root)["browser"]
++        if len(stream)>=2:
++            a,b=stream[-2:]
++            sa,sb=a["sample"],b["sample"]
++            if (a["host_received_ns"]>=start and b["host_received_ns"]>a["host_received_ns"]
++                    and sb["streamBytes"]>sa["streamBytes"] and sb["streamBytes"]>sb["fullBytes"]
++                    and sb["glb"]>=1 and not sb["errors"]):
++                save(root/'browser-transfer-ready.json',dict(start_ns=start,
++                     previous_ns=a["host_received_ns"],current_ns=b["host_received_ns"],
++                     bytes_before=sa["streamBytes"],bytes_after=sb["streamBytes"],full_bytes=sb["fullBytes"],
++                     wait_ms=(time.monotonic_ns()-start)/1e6))
++                return
++        time.sleep(.05)
++    raise TimeoutError("No active GLB transfer at preflight. No measurement submitted.")
++
+ def run_case(client, guest, root, mode, stale, generation, *, planner=None):
+     folder=root/(mode+("-stale" if stale else "-fresh"))
+     folder.mkdir()
+@@ -85,6 +105,7 @@
+     try:
+         ws.send_json(dict(type='sync',after_sequence=0))
+         time.sleep(.25)
++        wait_for_browser_transfer(root)
+         before=client.get_embodied_status()['counters']
+         save(folder/'before.json',before)
+         begin=time.monotonic_ns()
+@@ -188,7 +209,7 @@
+     activation=threading.Event()
+     rows=[]
+     sampler=TrajectorySampler(client,trial/"trajectory.jsonl",hz=25)
+-    from native_matched_motion import enable_pressure,finish_pressure
++    from vision_pressure_v12 import enable_pressure,finish_pressure
+     from native_s4_design_chain import pressure_streams
+     from audit_full_s4 import common_activity
+     assert spec['load']=='S4' and spec['strict_s4_requested'] and spec['controls'] in (['kernel'],['user'])
+@@ -219,6 +240,10 @@
+         save(trial/(name+"-window.json"),streams[name])
+     trace=lines(trial/"trajectory.jsonl")
+     live=pressure_streams(trial)
++    original_common=common_activity(dict(execution_id=r['invocation'],skill_name="CaptureRGBD+LocateObject",
++        submit_monotonic_ns=r['capture_begin_ns'],terminal_observed_monotonic_ns=r['end_ns']),live)
++    from vision_buffer_samples import with_witnesses
++    live=with_witnesses(trial,live)
+     common=common_activity(dict(execution_id=r['invocation'],skill_name="CaptureRGBD+LocateObject",
+         submit_monotonic_ns=r['capture_begin_ns'],terminal_observed_monotonic_ns=r['end_ns']),live)
+     ends={k:read(trial/('background-'+k)/'end.json') for k in live}
+@@ -231,7 +256,7 @@
+     balanced=all(before[k]==after[k] for k in ("buffer_objects","buffer_closing_bytes","buffer_used_sensor","registered","accel_used_slots"))
+     checks=dict(pairs=len(audits)==1 and all(a["verified"] for a in audits),no_commands=no_motion,
+                 steady_base=displacement<.0001,balanced=balanced,drained=drained,workers=workers,common=common["verified"],continuous=read(trial/"background-browser/host-power-event.json")["uninterrupted"])
+-    return dict(passed=all(checks.values()),checks=checks,cases=audits,generation=generation,common=common,jobs=jobs,
++    return dict(passed=all(checks.values()),checks=checks,cases=audits,generation=generation,common=common,jobs=jobs,original_common=original_common,
+                 samples=len(trace),max_base_mm=1000*displacement)
+ 
+ 

@@ -97,9 +97,12 @@ fn live_core(handle: u64) -> Result<Arc<BufCore>, AbiError> {
         .ok_or(AbiError::UnknownHandle)
 }
 
-/// 内存策略消融位是否打开（C-M 对照组：只关准入联动，不关调度）。
-fn buffer_policy_ablated() -> bool {
-    crate::embodied::manager::ablation() & crate::embodied::abi::ABLATION_BUFFER_POLICY != 0
+/// CM 只豁免后台缓冲的模式拒收。类别与申请者配额仍由 checked_add 检查。
+fn buffer_class_allowed(class: u32) -> bool {
+    use crate::embodied::{abi, manager};
+
+    manager::class_allowed(class)
+        || (class == abi::TASK_CLASS_BE && manager::ablation() & abi::ABLATION_BUFFER_POLICY != 0)
 }
 
 /// 把一个新对象提交进台账（调用方已完成配额预检与资源准备）。
@@ -147,7 +150,7 @@ pub fn create(spec: &EmbBufSpec, owner: u64) -> Result<u64, AbiError> {
         return Err(AbiError::InvalidBufferSize);
     }
     // 降级联动：过载期间低关键类别不再获得新缓冲（已持有对象不受影响）。
-    if !buffer_policy_ablated() && !crate::embodied::manager::class_allowed(spec.class) {
+    if !buffer_class_allowed(spec.class) {
         stats::note_quota_reject();
         return Err(AbiError::AdmissionDenied);
     }
@@ -224,7 +227,7 @@ pub fn import(spec: &EmbBufImport, owner: u64) -> Result<u64, AbiError> {
     if spec.length > file_len {
         return Err(AbiError::InvalidBufferSize);
     }
-    if !buffer_policy_ablated() && !crate::embodied::manager::class_allowed(spec.class) {
+    if !buffer_class_allowed(spec.class) {
         stats::note_quota_reject();
         return Err(AbiError::AdmissionDenied);
     }

@@ -134,23 +134,25 @@ def reconnect_trial(client, project, relay, directory, out, row, query_ids=None)
         raise RuntimeError("The injected grasp and submitted workflow could not be matched")
 
 
-def collect(client, project, relay, directory, out, query_ids=None, recover=None):
+def collect(client, project, relay, directory, out, query_ids=None, recover=None, *, rounds=10):
     rows = []
-    for n in range(1, 11):
+    if not 1 <= rounds <= 10:
+        raise ValueError("Expected between 1 and 10 independent trials")
+    for n in range(1, rounds + 1):
         row = dict(round=n, disconnected=False)
         try:
             reconnect_trial(client, project, relay, directory, out, row, query_ids)
         except Exception as err:
             row["error"] = str(err)[:500]
         rows.append(row)
-        save(out / "result.json", dict(planned=10, rows=rows))
+        save(out / "result.json", dict(planned=rounds, rows=rows))
         print(n, row.get("same_execution_completed"), row.get("map_revision_advanced"), row.get("error"), flush=True)
         recovery = out/f"workflow-{n:02}/round-01/scene-recovery.json"
         if row.get("error") or row.get("workflow_runner_exit") or recovery.exists():
-            if n<10 and recover is not None and recovery.is_file() and row.get("disconnected"):
+            if n<rounds and recover is not None and recovery.is_file() and row.get("disconnected"):
                 replacement = recover(recovery)
                 if replacement is not None:
                     client, project = replacement
                     continue
-            if n<10 or row.get("error"):
+            if n<rounds or row.get("error"):
                 raise RuntimeError(f"F2 fixture requires review after round {n}; artifacts retained")

@@ -1,5 +1,6 @@
 """Refresh only the formal design coverage section from completed results and phase receipts."""
 from pathlib import Path
+from cohort_coverage import reconnect_batches, injected_executions
 import json
 import statistics
 import subprocess
@@ -162,13 +163,15 @@ for name,tag,pairtag in tags:
                    f"底盘和箱体最大位移分别为 {number(max(r['max_base_mm'] for r in verified),4)} 和 {number(max(r['max_tote_mm'] for r in verified),4)} 毫米")
         row("F 含糊指令",f"提出与箱体或槽位相关的澄清并保持静止 {sum(bool(x['pass']) for x in rr)}/{len(rr)}，计划 10 次"+extra,f)
 for title,dirname in [("原生 Linux","L0-stock014-pilot-reconnect"),("Opt1，独立故障镜像","D2-opt1-fault-only-F2"),("Fair，独立故障镜像","D2-fair-fault-only-F2")]:
-    f=base/dirname/"result.json"
-    if f.exists():
-        rows=read(f)["rows"]
+    batches = reconnect_batches(base, dirname)
+    if batches:
+        rows = [r for f in batches for r in read(f)["rows"]]
+        injected = injected_executions(rows)
+        sources = " · ".join(link(f) for f in batches)
         valid=[r for r in rows if r.get("map_to_physics_tote_xyz_mm") is not None]
         counts_known=[r for r in rows if r.get("duplicate_violations") is not None]
         dups=sum(r["duplicate_violations"] for r in counts_known)
-        lines.append(f"| {title} | F 抓箱中断开代理连接 | 实际断开 {sum(bool(r.get('disconnected')) for r in rows)}/{len(rows)}，同一执行在重连后完成 {sum(bool(r.get('same_execution_completed')) for r in rows)}/{len(rows)}，同代地图修订推进 {sum(bool(r.get('map_revision_advanced')) for r in rows)}/{len(rows)}。另有 {sum(bool(r.get('map_tote_within_5mm')) for r in valid)}/{len(valid)} 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，{sum(bool(r.get('grasp_checkpoint_correlated')) for r in rows)}/{len(rows)} 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 {len(counts_known)} 轮合计产生 {dups} 条重复执行 | {link(f)} |")
+        lines.append(f"| {title} | F 抓箱中断开代理连接 | 实际断开 {injected}/{len(rows)}，同一执行在重连后完成 {sum(bool(r.get('same_execution_completed')) for r in rows)}/{len(rows)}，同代地图修订推进 {sum(bool(r.get('map_revision_advanced')) for r in rows)}/{len(rows)}。另有 {sum(bool(r.get('map_tote_within_5mm')) for r in valid)}/{len(valid)} 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，{sum(bool(r.get('grasp_checkpoint_correlated')) for r in rows)}/{len(rows)} 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 {len(counts_known)} 轮合计产生 {dups} 条重复执行 | {sources} |")
 if len(lines)==6:lines.append("| 三组 | 正式重复测量 | 当前可读的六项功能试验及实际时间列在下节。 | [运行时间线](../build/bench/D2-hwaccel-verification/matrix-events.jsonl) |")
 lines.extend(["","S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬运、强干扰和故障注入。S3 连续两箱在同一平台寿命内逐箱重置场景，每对最多计八步。未取得真实全栈资源接入计数时，Opt1 数据只代表启用具身设备的配置。设计稿的 Opt2 指缓冲、推理仲裁与视觉门控均已接入的配置。Board 指同规格 Linux 与 Opt2 的对决，操作系统直接胜负需两端都满足该定义。",""])
 from fixed_failures import collect as failed_fixed_transports

@@ -1,0 +1,41 @@
+{
+  "index": 31,
+  "formal": false,
+  "base": "vision-cas-v1",
+  "paired_revision": "vision-encoding-v1",
+  "scope": "Opt-in for SDK GET scene snapshot only, after the original FastAPI serialization. No changes to native camera data, Studio browser requests or gate clocks.",
+  "patches": [
+    {
+      "input": "build/bench/D2-opt2-integration/ce-validation/vision-dispatch-v1/mujoco.py",
+      "before": "38e9dd51322d506557f9c0ad558e6606fa932e605762cb1d0056326b92f06aca",
+      "output": "build/bench/D2-opt2-integration/ce-validation/vision-encoding-v1/mujoco.py",
+      "after": "3c379340a76a33c4837b3317dec18e6c29c803befddb6f4b13e1d12e6a74cd09",
+      "patch": "r31-mujoco.py.patch",
+      "sha256": "1d352e3e56993b5eb39a80ac3d61378e3919b93059f09757b815b936c53e1fc9"
+    },
+    {
+      "input": "build/bench/D2-opt2-integration/vision-bounded-v1-clock.py",
+      "before": "eeb98562f90c310c5d9e0e212fd854bb70a468bc2d96e4dcfb310e828092550a",
+      "output": "build/bench/D2-opt2-integration/vision-encoding-v1-clock.py",
+      "after": "ca5411beb865054fb8c782e8042570a7dfd5d60fd098fd5bd097cf29a6ca2034",
+      "patch": "r31-vision-bounded-v1-clock.py.patch",
+      "sha256": "f10b03ea6d92a053e5d3afdee2df039a2b1009ef74ca33869e1af2e7f586abb3"
+    }
+  ],
+  "reviewer": "scripts/bench/review_vision_qualification.py",
+  "report": "build/bench/D2-opt2-integration/ce-validation/reviews/matched-vision-v1/render-vision-evidence-16-31.py",
+  "registrations": [
+    {
+      "name": "D2-qual-vision-opt2-feedback-r31",
+      "group": "Opt2",
+      "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+      "image": "38ed33b863c74a1b4918a6c29ffeb22e2d3871583fba6d115d592e8161000778"
+    },
+    {
+      "name": "D2-qual-vision-opt12-cycles-r31",
+      "group": "Opt1+Opt2",
+      "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+      "image": "8fe9fdac12a45936ec4f40ced74c4f1015ad643dc858ef47ebe8c55ad9630efe"
+    }
+  ]
+}

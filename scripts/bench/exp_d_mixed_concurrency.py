@@ -15,6 +15,7 @@ from typing import Any, Dict, List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
+from exp_d_metrics import mixed_rates
 
 
 WORKLOAD_MIX = [
@@ -120,7 +121,7 @@ def run_concurrent_round(
         "total_calls": total_calls,
         "ok_calls": sum(1 for r in rows if r["ok"]),
         "deadline_misses": deadline_misses,
-        "ai_dhr": (deadline_misses / total_calls) if total_calls else 0.0,
+        **mixed_rates(total_calls, deadline_misses),
         "t_ability_ms": common.summarize_series(latencies),
         "samples": rows,
     }
@@ -279,8 +280,8 @@ def main() -> int:
             ts = platform_results["s4"]["t_ability_ms"]
             comparisons["t_ability_p99_dr"] = common.degradation_ratio(ts.get("p99"), ti.get("p99"))
             comparisons["t_ability_p50_dr"] = common.degradation_ratio(ts.get("p50"), ti.get("p50"))
-            comparisons["ai_dhr_idle"] = platform_results["idle"]["ai_dhr"]
-            comparisons["ai_dhr_s4"] = platform_results["s4"]["ai_dhr"]
+            for load in ("idle", "s4"):
+                comparisons["mixed_call_hit_rate_" + load] = platform_results[load]["mixed_call_hit_rate"]
 
     if args.mode in ("kernel", "all"):
         print(f"[Exp-D] Gathering StarryOS kernel innovations metrics (source={args.kernel_source})...")
@@ -310,7 +311,9 @@ def main() -> int:
         st = res["t_ability_ms"]
         p50_s = f"{st['p50']:.1f}ms" if st.get("p50") is not None else "N/A"
         p99_s = f"{st['p99']:.1f}ms" if st.get("p99") is not None else "N/A"
-        print(f"  Platform[{lt}] ok={res['ok_calls']}/{res['total_calls']} AI-DHR={res['ai_dhr']*100:.1f}% p50={p50_s} p99={p99_s}")
+        rate = res["mixed_call_hit_rate"]
+        hit = f"{rate:.1%}" if rate is not None else "N/A"
+        print(f"  Platform[{lt}] ok={res['ok_calls']}/{res['total_calls']} mixed_call_hit_rate={hit} p50={p50_s} p99={p99_s}")
     if kernel_results:
         print(f"  Kernel[{kernel_results['source']}] records={len(kernel_results.get('bench_records') or [])}")
     return 0

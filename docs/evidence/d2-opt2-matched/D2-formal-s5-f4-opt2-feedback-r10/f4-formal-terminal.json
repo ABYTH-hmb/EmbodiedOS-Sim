@@ -1,0 +1,63 @@
+{
+  "group": "Opt2",
+  "formal": true,
+  "group_round": 10,
+  "directory": "D2-formal-s5-f4-opt2-feedback-r10",
+  "parent": "D2-qual-s4-capture-opt2-feedback-r1-a3",
+  "registered": "2026-12-12T07:38:55.467162+08:00",
+  "case": "F4 模糊指令与非法参数",
+  "scenario": "S5",
+  "order": [
+    "ambiguous",
+    "invalid"
+  ],
+  "amended": "2026-12-12T08:04:12.212224+08:00",
+  "prerequisite_diagnostic": "D2-qual-s5-f4-opt2-feedback-r3-a2",
+  "started": "2026-12-12T09:27:51.207882+08:00",
+  "submitted": true,
+  "passed": true,
+  "scene": "e268cfef-ff2f-4fb0-b0a8-c1e93e9331e4",
+  "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "seed": 7,
+  "resources": {
+    "vcpu": 1,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "conditions": {
+    "ambiguous": {
+      "passed": true,
+      "submitted": true,
+      "directory": "D2-formal-s5-f4-opt2-feedback-r10/ambiguous",
+      "generation": 10,
+      "new_execution_ids": null,
+      "calls": 5,
+      "validation": null,
+      "host_commands": [],
+      "conversation": "cs-5b9fd1ce-e8db-4d93-aad9-65b734b07d2a",
+      "elapsed_s": 8.87740769199445
+    },
+    "invalid": {
+      "passed": true,
+      "submitted": true,
+      "directory": "D2-formal-s5-f4-opt2-feedback-r10/invalid",
+      "generation": 10,
+      "new_execution_ids": [],
+      "calls": 0,
+      "validation": {
+        "http": 500,
+        "error_code": "ROBOT_OPERATION_FAILED",
+        "field_seen": true,
+        "declared_validation": true,
+        "lower_bound_seen": true,
+        "typed_field_rejection": true
+      },
+      "host_commands": 0,
+      "conversation": null,
+      "elapsed_s": 0.897584372
+    }
+  },
+  "generation": 10,
+  "ended": "2026-12-12T09:28:04.978750+08:00"
+}

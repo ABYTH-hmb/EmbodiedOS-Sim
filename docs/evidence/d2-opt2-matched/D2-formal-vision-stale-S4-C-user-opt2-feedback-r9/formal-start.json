@@ -1,0 +1,39 @@
+{
+  "scene": "f304823b-8ea3-4cec-ac67-294febcca05c",
+  "seed": 7,
+  "generation": 1,
+  "layout": "layout_smoke",
+  "scene_key": "palletizing_depalletizing_tote_v1",
+  "start_mode": 0,
+  "ablation": 0,
+  "box_in_chain": null,
+  "load": "S4",
+  "gate": "user",
+  "delay_ms": 2200,
+  "guest_pid": 331131,
+  "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "resources": {
+    "vcpu": 1,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "mechanisms": [
+    "sensor-buffer-import",
+    "worker-accel",
+    "camera-source-clock",
+    "vision-frame-gate",
+    "feedback-observer",
+    "candidate-source-check",
+    "grasp-clearance-dispatch",
+    "grasp-clearance-reobservation"
+  ],
+  "initial_gate": "kernel",
+  "initial_delay_ms": 0,
+  "limit_ms": 1500,
+  "formal": true,
+  "scenario": "S5",
+  "experiment": "C",
+  "strict_s4_requested": true,
+  "protocol": "matched-vision-v1"
+}

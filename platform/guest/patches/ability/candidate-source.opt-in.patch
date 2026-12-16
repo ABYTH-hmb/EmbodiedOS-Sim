@@ -1,0 +1,24 @@
+--- a/r1pro_abilities/handlers/object_perception.py
++++ b/r1pro_abilities/handlers/object_perception.py
+@@ -89,5 +89,4 @@
+             from ..managed_gate import authorize, log_event
+             decision = authorize(self.sdk.sensors.backend, first.generation, "locate", revision)
+-            log_event(decision)
+             item = _resolve(
+                 first.objects,
+@@ -107,4 +106,6 @@
+                 "identity_confidence": 1.0,
+             }
++            decision.update(object_ref=value["object_ref"], target_pose=pose, extent_m=value["extent_m"])
++            log_event(decision)
+             kind, subject, confidence = "target_pose", str(data["object_ref"]), 1.0
+         elif task_name == "VerifyPregrasp":
+--- a/r1pro_abilities/handlers/grasp_planning.py
++++ b/r1pro_abilities/handlers/grasp_planning.py
+@@ -57,4 +57,6 @@
+             )
+ 
++        from ..managed_candidate_source import check_candidate
++        check_candidate(self.sdk.sensors.backend, data, invocation_id)
+         tools = self.sdk.state.capabilities().tools
+         by_side = {tool.side: tool for tool in tools if tool.kind == "tote_clamp"}

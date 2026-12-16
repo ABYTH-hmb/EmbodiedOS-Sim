@@ -1,0 +1,28 @@
+--- a/r1pro_abilities/execution.py
++++ b/r1pro_abilities/execution.py
+@@ -20,4 +20,5 @@
+ import json
+ import sqlite3
++from contextvars import ContextVar
+ from dataclasses import dataclass, field
+ from datetime import datetime, timezone
+@@ -35,4 +36,7 @@
+ )
+ from semantic_robot_sdk_r1pro import R1ProSDK
++
++
++ROUTE_WRITER = ContextVar("route_writer", default=None)
+ 
+ 
+@@ -637,4 +641,11 @@
+ 
+     def _save(self, record: ExecutionRecord) -> None:
++        writer = ROUTE_WRITER.get()
++        if writer is None:
++            return self._persist(record)
++        # The caller retains the registry lock until commit or the original exception.
++        return writer(self._persist, record)
++
++    def _persist(self, record: ExecutionRecord) -> None:
+         payload = {
+             **record.__dict__,

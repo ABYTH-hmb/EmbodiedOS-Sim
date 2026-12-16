@@ -1,0 +1,12 @@
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -54,4 +54,8 @@
+             from ..managed_vision import record_frame
+-            frame, source_clock = self.sdk.sensors.latest_timed(str(sensor_id))
++            if str(sensor_id) == "camera.depth":
++                from ..managed_fresh_capture import next_depth
++                frame, source_clock = next_depth(self.sdk.sensors)
++            else:
++                frame, source_clock = self.sdk.sensors.latest_timed(str(sensor_id))
+             candidate_id = (
+                 f"frame:{self.sdk.robot_id}:{sensor_id}:"

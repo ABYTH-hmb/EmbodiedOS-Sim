@@ -1,0 +1,457 @@
+{
+  "revision": "placement-worker",
+  "verified": true,
+  "raw_equivalent": true,
+  "format": "qcow2",
+  "group": "independent",
+  "kernel": "0f6ed6a15bf1d2c1b21df03054f422ceb9b6349ad70e78fab61196e7c2ca5c35",
+  "donor_trial": "D2-diag-reobserve-fixed-opt2-feedback-r2",
+  "donor_inode": 280536,
+  "donor_sha256": "b87f0928ff6937d02442ad28d161b4618cbba23abd6fed8b77846d16a9eea80e",
+  "image_inode": 1017355,
+  "top_sha256": "136a4c5326f9782bbb7dec927766103ed600a96fe490776bea580950e4c9c25f",
+  "image": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v2/independent/seed.img",
+  "modules": {
+    "managed_gate": {
+      "before": "5f0700f26a5031f644e27b27d3a0b5c9f16f5d318e8b6dc26aa9b30e2dc7e949",
+      "after": "3587c836de3af4a2c1fb26ebac6bf0d997ed230ea730f65d2095f2dcdceece3f"
+    },
+    "managed_grasp_reobserve": {
+      "before": "3c0227f2bd6c2ce52f171c1a7a33400b87bcac7e1120398b30b373418270f490",
+      "after": "fd68d8276d0ddf405207b1d6c6d28d93c73f9638d19ace8cef954640bc00da45"
+    },
+    "managed_sensor": {
+      "before": "1efb9fbd0c4d6c854bc1ad006b50e50256f59030f13910aa117612805859b867",
+      "after": "b159b61fe0044e2dad96a0c6737ba50992d41ebd3f72912d2e5b43b1ac5f9cf6"
+    },
+    "managed_depth_pair": {
+      "before": null,
+      "after": "603bc4edc0af84e64ccb4093337b1e1ac0bc00443f7aee25122aee3d0af0582f"
+    },
+    "managed_clearance_transport": {
+      "before": "f52d6776a4c9b44f56c3447755376c46fe4ed36bdcdafea4ba99318512076abb",
+      "after": "8bfd68704c558778f26ace1e942b379a7a6581394b7c324673e1fac1e538281d"
+    },
+    "mujoco": {
+      "before": "fa6e2434c1227780025191e16a7050f24c3aee9170dc0097a373c4df0460ad38",
+      "after": "07d1a59bc2dea941f2628226b14bf4dc37e469ac4216e9e65164bdc09cf92f32"
+    },
+    "managed_placement": {
+      "before": "35496f610d05e3e37e7cd62366305ffb4211b1e9df0df0f34835be317af2da7d",
+      "after": "8d90d1c11d03fe1beb458d0fc1e745ce7e9e0c7a21c6b59780e053bceef65d6c"
+    },
+    "startup": {
+      "before": "bad7b76fc908315b8804ddfab84d90ce6beed35bc7e2cf51a6362e0eea41d22b",
+      "after": "3d22113a568750955a4966fca823d0ca0c6cdad1cc2a8836d9e24053ca1033a9"
+    },
+    "worker_result_guidance": {
+      "after": "390590789cdff7c7ec0e6c57762468f247b73343ddc08b0e954b9176d6eed8a9"
+    },
+    "handlers/manipulator_motion.py": {
+      "before": "ff885dbf915e270c6ba214b39d1bf4444625e2b2c51223d42917e6b7d76a00e7",
+      "after": "fdeb27944f0e60da700d47036ae29316b0265b792d9faf153066d3201b7cd89d"
+    },
+    "semantic-server": {
+      "before": "4c7155e5b9e8586c63a4ba465fd4b0ffb9ce423e5bfe4f93a93443bb1a243d60",
+      "after": "a79c3aaf2063a010dc4cc3b7f46be29f415549a5c0252ea2900125ba36bd6853",
+      "patch_sha": "bd7a1ce24a8aef04f27ca320348dda7ebfd91677e474966c8c2e16c1cc836919",
+      "fresh_connections": true,
+      "retry_early_eof_once": true,
+      "retry_patch_sha": "636894bda9d696832bb91f53c996e8a0e63434d0a0f4a7772b0770bfa3b70659"
+    },
+    "tool_load": {
+      "before": "2f01167f3b1319dddc927fdc76a30a767d58fb14d973f500ae18e516013224f8",
+      "after": "bdcc42fca5299eceb08507a668ddcd012faa0a57ec868b7cb9b23ae07063960c"
+    },
+    "managed_tool_evidence": {
+      "before": null,
+      "after": "976a51604178b76407a3d93bec8e44f239147f0998a2dbeb56308a44a00475f8"
+    },
+    "semantic-pilot": {
+      "before": "a276c05acd39560afff14226bd2772eac866ceb42c3564cc69d3822252048a9e",
+      "after": "0145d09ac843e067eaf117ca11269a8554394ddd3e6de7e850f39e5675e8c55d"
+    }
+  },
+  "chain": [
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 56754176,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v2/independent/seed.img",
+            "format": "file",
+            "actual-size": 56692736,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v2/independent/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 56692736,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v1/independent/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v1/independent/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 589824,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v1/independent/seed.img",
+            "format": "file",
+            "actual-size": 528384,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/pilot-drop-v1/independent/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 528384,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/lift-stage-v1/independent/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/lift-stage-v1/independent/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1245184,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/lift-stage-v1/independent/seed.img",
+            "format": "file",
+            "actual-size": 1183744,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/lift-stage-v1/independent/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1183744,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/locate-depth-v1/independent/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/locate-depth-v1/independent/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 81723392,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/locate-depth-v1/independent/seed.img",
+            "format": "file",
+            "actual-size": 81666048,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/locate-depth-v1/independent/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 81666048,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/independent/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/independent/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1441792,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/independent/seed.img",
+            "format": "file",
+            "actual-size": 1380352,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/independent/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1380352,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/tmp/eos-diag-reobserve-fixed-opt2-feedback-r2/seed.img",
+      "backing-filename": "/tmp/eos-diag-reobserve-fixed-opt2-feedback-r2/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1376256,
+            "filename": "/tmp/eos-diag-reobserve-fixed-opt2-feedback-r2/seed.img",
+            "format": "file",
+            "actual-size": 1314816,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "raw",
+      "virtual-size": 8589934592,
+      "filename": "/tmp/eos-diag-reobserve-fixed-opt2-feedback-r2/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1314816,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/tmp/eos-opt2-feedback-r1/seed.img",
+      "backing-filename": "/tmp/eos-opt2-feedback-r1/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 8589934592,
+            "filename": "/tmp/eos-opt2-feedback-r1/seed.img",
+            "format": "file",
+            "actual-size": 3194408960,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "virtual-size": 8589934592,
+      "filename": "/tmp/eos-opt2-feedback-r1/seed.img",
+      "format": "raw",
+      "actual-size": 3194408960,
+      "dirty-flag": false
+    }
+  ],
+  "bytes_allocated": 56692736,
+  "original_solver_sha256": "f600492f6d295570820cf0a1fdba549c1b26e89830c5bf5a0fdbdac2352f3302",
+  "measurement_revision": "pilot-drop-v2",
+  "measurement_modules": {
+    "managed_clearance_transport": {
+      "before": "f52d6776a4c9b44f56c3447755376c46fe4ed36bdcdafea4ba99318512076abb",
+      "after": "8bfd68704c558778f26ace1e942b379a7a6581394b7c324673e1fac1e538281d"
+    },
+    "managed_gate": {
+      "before": "5f0700f26a5031f644e27b27d3a0b5c9f16f5d318e8b6dc26aa9b30e2dc7e949",
+      "after": "3587c836de3af4a2c1fb26ebac6bf0d997ed230ea730f65d2095f2dcdceece3f"
+    },
+    "managed_placement": {
+      "before": "35496f610d05e3e37e7cd62366305ffb4211b1e9df0df0f34835be317af2da7d",
+      "after": "8d90d1c11d03fe1beb458d0fc1e745ce7e9e0c7a21c6b59780e053bceef65d6c"
+    },
+    "semantic-server": {
+      "before": "4c7155e5b9e8586c63a4ba465fd4b0ffb9ce423e5bfe4f93a93443bb1a243d60",
+      "after": "a79c3aaf2063a010dc4cc3b7f46be29f415549a5c0252ea2900125ba36bd6853",
+      "patch_sha": "bd7a1ce24a8aef04f27ca320348dda7ebfd91677e474966c8c2e16c1cc836919",
+      "fresh_connections": true,
+      "retry_early_eof_once": true,
+      "retry_patch_sha": "636894bda9d696832bb91f53c996e8a0e63434d0a0f4a7772b0770bfa3b70659"
+    },
+    "tool_load": {
+      "before": "2f01167f3b1319dddc927fdc76a30a767d58fb14d973f500ae18e516013224f8",
+      "after": "bdcc42fca5299eceb08507a668ddcd012faa0a57ec868b7cb9b23ae07063960c"
+    },
+    "managed_tool_evidence": {
+      "before": null,
+      "after": "976a51604178b76407a3d93bec8e44f239147f0998a2dbeb56308a44a00475f8"
+    },
+    "handlers/manipulator_motion.py": {
+      "before": "ff885dbf915e270c6ba214b39d1bf4444625e2b2c51223d42917e6b7d76a00e7",
+      "after": "fdeb27944f0e60da700d47036ae29316b0265b792d9faf153066d3201b7cd89d"
+    },
+    "mujoco": {
+      "before": "fa6e2434c1227780025191e16a7050f24c3aee9170dc0097a373c4df0460ad38",
+      "after": "07d1a59bc2dea941f2628226b14bf4dc37e469ac4216e9e65164bdc09cf92f32"
+    },
+    "semantic-pilot": {
+      "before": "a276c05acd39560afff14226bd2772eac866ceb42c3564cc69d3822252048a9e",
+      "after": "0145d09ac843e067eaf117ca11269a8554394ddd3e6de7e850f39e5675e8c55d"
+    }
+  },
+  "navigation": false,
+  "posture": false,
+  "p2a": false,
+  "fresh_depth": false,
+  "vision_pilot": false,
+  "parent_sha256": "092938ac491a43df0ceae520d45fca7852784da54f6cf945cfa344d369567d81",
+  "reconcile": true,
+  "reobserve": {
+    "archive_before": "bf49f3464eb5e2aa1f02b4805f7dbadc495f0fca74cd7a392a659ac06bf76384",
+    "archive_after": "f93b5192e041eaf091b00b2bb9561be427a7a754707309cf1b64e2ec6df25187",
+    "script_before": "bc140e82532baf046929bc1e3c177bce245628d3edb2eb528db3a2ce519ae9d1",
+    "script_after": "e2db4776d2c5f2baa8b9b555c5e4cfa47344d3365cb5d21805bd88fdf3f9e27a",
+    "patch_sha": "57cecb1ba452a524e4046c5a5319fcdacb732e620ac8522c316be7379ac847bf",
+    "member": "scripts/skill.py"
+  },
+  "locate_depth": true,
+  "locate_depth_patch_sha": "9a4cf8cd3d20ba1da8b0a6e57a0e06e584ec366b3227bc805ae59c624c1a0bed",
+  "place_reobserve": {
+    "archive_before": "7540b67a9fdd4978ea285a7823070942d8183e1a2691ee323c4c1ad5923ed82b",
+    "archive_after": "d5cdcf07a9cc101df50bb07b06dea79bd03ce0c208ed6cded05ce5475883fcd4",
+    "script_before": "001360d42fb200fdfc16255725729ce130f87cea4f53673a53d22d7233607276",
+    "script_after": "2d3e0b7058329940c8687b26d523255b5a6936bd235b0a67907fb850a191dc29",
+    "patch_sha": "d8bb5722bcec2259914fb562a15c2af63a454552a03d8b0c7e44c479f2a99b98",
+    "member": "scripts/skill.py"
+  },
+  "placement_expiry_patch_sha": "391f5e47510e4712742b4648b635930dc9e84a9a95951a397e4c6a67e4fec3d4",
+  "release_depth": true,
+  "release_depth_patch_sha": "659eefa05aa51ef9b55b8138919af8a91b2970fc29a6233adaabbe1911287103",
+  "close_depth": true,
+  "close_depth_patch_sha": "ababd842035807456867a2e3d695a9b53fdbf213f3cded6f766b9fafe8caf4a4",
+  "runtime_patch_sha": "0ad7cca07b199591d1d940e0a2ae269b6928a72b1ed0697e851e05eaf6f685c5",
+  "control_kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "control_revision": "locate-depth-v1",
+  "load_probe_parent": "9598c26ad05a228040a8f7b026247c54413d11c8a1af5152e61d4381e008c456",
+  "load_probe": {
+    "tool_load": {
+      "before": "2f01167f3b1319dddc927fdc76a30a767d58fb14d973f500ae18e516013224f8",
+      "after": "bdcc42fca5299eceb08507a668ddcd012faa0a57ec868b7cb9b23ae07063960c"
+    },
+    "managed_tool_evidence": {
+      "before": null,
+      "after": "976a51604178b76407a3d93bec8e44f239147f0998a2dbeb56308a44a00475f8"
+    },
+    "handlers/manipulator_motion.py": {
+      "before": "ff885dbf915e270c6ba214b39d1bf4444625e2b2c51223d42917e6b7d76a00e7",
+      "after": "fdeb27944f0e60da700d47036ae29316b0265b792d9faf153066d3201b7cd89d"
+    },
+    "managed_clearance_transport": {
+      "before": "f52d6776a4c9b44f56c3447755376c46fe4ed36bdcdafea4ba99318512076abb",
+      "after": "8bfd68704c558778f26ace1e942b379a7a6581394b7c324673e1fac1e538281d"
+    },
+    "managed_placement": {
+      "before": "35496f610d05e3e37e7cd62366305ffb4211b1e9df0df0f34835be317af2da7d",
+      "after": "8d90d1c11d03fe1beb458d0fc1e745ce7e9e0c7a21c6b59780e053bceef65d6c"
+    },
+    "mujoco": {
+      "before": "fa6e2434c1227780025191e16a7050f24c3aee9170dc0097a373c4df0460ad38",
+      "after": "07d1a59bc2dea941f2628226b14bf4dc37e469ac4216e9e65164bdc09cf92f32"
+    },
+    "managed_gate": {
+      "before": "5f0700f26a5031f644e27b27d3a0b5c9f16f5d318e8b6dc26aa9b30e2dc7e949",
+      "after": "3587c836de3af4a2c1fb26ebac6bf0d997ed230ea730f65d2095f2dcdceece3f"
+    }
+  },
+  "pilot_drop": {
+    "before": "3d22113a568750955a4966fca823d0ca0c6cdad1cc2a8836d9e24053ca1033a9",
+    "after": "6071c0dbc808905b3dcd3a9e0b126d1ecc1d390a7aded3bdaa29dc6f8f11ab0f",
+    "relay": 19289,
+    "builder": "6cb46e5f14fb4a0e1b84eb6324225d48aab0a5f26a4582f7d256389bcdccda63",
+    "base": "lift-stage-v1",
+    "parent_sha256": "0791c1423a8a007336bdfa691ce9040f442a1d81a067cf9776d880cf24cd07ea"
+  },
+  "reports": {
+    "patch": "5ab3d45868c2340458586f31606258f2cf417a288debcbd73266a461fbda6f89",
+    "builder": "5ccef9c415282d1e7f5e2b608a7dc8ff7093d390b5a80feba62dbfbdf625ae9a",
+    "parent_sha256": "f0e7ac0b1a6e71919f238974d5d7663c0521a1dd045ca577db7a83b3ea8c6ed5"
+  }
+}

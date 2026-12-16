@@ -1,0 +1,66 @@
+--- a/r1pro_abilities/handlers/navigation.py
++++ b/r1pro_abilities/handlers/navigation.py
+@@ -30,10 +30,12 @@
+     parse_load_unstable_since,
+     read_tool_load,
+ )
++from ..managed_threads import CONTROL, scheduled
+ from .base import AbilityHandler
+ 
+ 
+ class NavigationHandler(AbilityHandler):
++    @scheduled(CONTROL, "FollowRoute")
+     def execute(
+         self,
+         task_name: str,
+--- a/r1pro_abilities/handlers/manipulator_motion.py
++++ b/r1pro_abilities/handlers/manipulator_motion.py
+@@ -40,6 +40,7 @@
+     read_tool_load,
+     wait_for_confirmed_tool_engagement,
+ )
++from ..managed_threads import CONTROL, scheduled
+ from .base import AbilityHandler
+ 
+ 
+@@ -767,6 +768,7 @@
+                 result.add(other)
+         return sorted(result)
+ 
++    @scheduled(CONTROL, "LiftHeldObject", "MoveToPosture", "MoveEndEffector", "FollowWaypoints")
+     def execute(
+         self, task_name: str, data: Mapping[str, Any], invocation_id: str, digest: str
+     ) -> ExecutionRecord:
+--- a/r1pro_abilities/handlers/object_perception.py
++++ b/r1pro_abilities/handlers/object_perception.py
+@@ -31,6 +31,7 @@
+     tools_are_unloaded,
+     wait_for_stable_tool_load,
+ )
++from ..managed_threads import SENSOR, scheduled
+ from .base import AbilityHandler
+ 
+ T = TypeVar("T", SceneObject, SceneRegion)
+@@ -50,6 +51,7 @@
+ 
+ 
+ class ObjectPerceptionHandler(AbilityHandler):
++    @scheduled(SENSOR, "LocateObject")
+     def execute(
+         self,
+         task_name: str,
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -25,10 +25,12 @@
+ 
+ from ..ability_utils import observation
+ from ..execution import ExecutionRecord
++from ..managed_threads import SENSOR, scheduled
+ from .base import AbilityHandler
+ 
+ 
+ class SensorCaptureHandler(AbilityHandler):
++    @scheduled(SENSOR, "CaptureRGBD")
+     def execute(
+         self,
+         task_name: str,

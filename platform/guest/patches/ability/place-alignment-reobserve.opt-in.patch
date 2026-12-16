@@ -1,0 +1,45 @@
+--- a/scripts/skill.py
++++ b/scripts/skill.py
+@@ -697,10 +697,10 @@
+             else "将箱体下降到目标支撑面"
+         ),
+     )
+-    result = await ctx.execute(
+-        f"place.approach.{plan.target_revision}.{state.approach_recoveries}.release",
+-        action,
+-    )
++    release_key = f"place.approach.{plan.target_revision}.{state.approach_recoveries}.release"
++    result = await ctx.execute(release_key, action)
++    if not supported_slide and result.status != "succeeded" and result.error_code == "VISION_REJECTED":
++        result = await _recover_alignment(ctx, state, held, release_key, action, result)
+     _extend_evidence(state, result.evidence_refs)
+     if result.status != "succeeded":
+         # 支撑面短推的关节目标可能被托盘和箱体的真实接触阻止，此时
+@@ -1587,6 +1587,27 @@
+     return True, False
+ 
+ 
++async def _recover_alignment(ctx, state, held, release_key, action, refused):
++    """Retry just the unsubmitted descent. Keep deterministic keys across restarts."""
++    _extend_evidence(state, refused.evidence_refs)
++    if (refused.status != "failed" or state.release_cursor or state.release_confirmed
++            or state.approach_recoveries >= PLACEMENT_POLICY.max_approach_recoveries
++            or refused.error_message != "Placement alignment expired before submission with confirmed hold"):
++        raise SkillFailure("VISION_REJECTED", "下降未获视觉许可，停止重复提交", state.evidence_refs)
++    retry_key = release_key + ".fresh-alignment"
++    load = await _verify_tool_load(ctx, state, held.tool_refs, retry_key)
++    if not _bilateral_load_stable(load, held):
++        raise SkillFailure("LOAD_UNSTABLE_DURING_APPROACH", "重新对齐前双侧承载不稳定", state.evidence_refs)
++    # The original failed action remains terminal. This key acquires a new depth
++    # and scene snapshot in the ability and passes the usual motion gate.
++    retry = await ctx.execute(retry_key, action)
++    if retry.status != "succeeded":
++        _extend_evidence(state, retry.evidence_refs)
++        raise SkillFailure(retry.error_code or "ALIGNMENT_RETRY_FAILED",
++                           "重新对齐后下降未成功，停止重复提交", state.evidence_refs)
++    return retry
++
++
+ async def _verify_tool_load(ctx, state, tool_refs, suffix):
+     result = await ctx.execute(
+         f"place.tool-load.{suffix}",

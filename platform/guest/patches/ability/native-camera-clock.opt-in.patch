@@ -1,0 +1,67 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -377,4 +377,10 @@
+ 
+     def latest_sensor_frame(self, robot_id: str, sensor_id: str) -> SensorFrame:
++        return self._read_sensor_frame(robot_id, sensor_id, timed=False)[0]
++
++    def latest_timed_sensor_frame(self, robot_id: str, sensor_id: str):
++        return self._read_sensor_frame(robot_id, sensor_id, timed=True)
++
++    def _read_sensor_frame(self, robot_id: str, sensor_id: str, *, timed: bool):
+         self._check_robot(robot_id)
+         path = self._robot_path(
+@@ -385,6 +391,9 @@
+             "content",
+         )
++        from time import monotonic_ns
++        sent = monotonic_ns() if timed else 0
+         response, payload = self._request("GET", path)
+-        return SensorFrame(
++        received = monotonic_ns() if timed else 0
++        frame = SensorFrame(
+             sensor_id=sensor_id,
+             sequence=int(response.headers.get("X-Semantic-Sequence", "0")),
+@@ -397,4 +406,16 @@
+             payload=payload,
+         )
++        if not timed:
++            return frame, None
++        headers = response.headers
++        capture = int(headers["X-Semantic-Captured-Mono-Ns"])
++        serve = int(headers["X-Semantic-Served-Mono-Ns"])
++        scene = headers["X-Semantic-Instance"]
++        age_at_serve = serve - capture
++        if not scene or capture <= 0 or age_at_serve < 0 or sent <= age_at_serve or received < sent:
++            raise ValueError("Unusable sensor capture clocks")
++        return frame, dict(scene=scene, host_capture_ns=capture, host_serve_ns=serve,
++                           guest_request_ns=sent, guest_receive_ns=received,
++                           capture_earliest_ns=sent-age_at_serve, capture_latest_ns=received-age_at_serve)
+ 
+     def subscribe_sensor(
+--- a/semantic_robot_sdk_r1pro/modules/sensors.py
++++ b/semantic_robot_sdk_r1pro/modules/sensors.py
+@@ -25,4 +25,7 @@
+         return self.backend.latest_sensor_frame(self.robot_id, sensor_id)
+ 
++    def latest_timed(self, sensor_id):
++        return self.backend.latest_timed_sensor_frame(self.robot_id, sensor_id)
++
+     def subscribe(self, sensor_id, *, poll_interval_seconds=0.05):
+         return self.backend.subscribe_sensor(
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -52,5 +52,6 @@
+         observations = []
+         for sensor_id in data["sensor_ids"]:
+-            frame = self.sdk.sensors.latest(str(sensor_id))
++            from ..managed_vision import record_frame
++            frame, source_clock = self.sdk.sensors.latest_timed(str(sensor_id))
+             candidate_id = (
+                 f"frame:{self.sdk.robot_id}:{sensor_id}:"
+@@ -84,4 +85,5 @@
+                 "publication_state": "ready_for_pilot",
+             }
++            record_frame(self.artifact_exchange_root, exchange_path, source_clock, candidate, invocation_id, self.sdk.robot_id)
+             candidates.append(candidate)
+             observations.append(

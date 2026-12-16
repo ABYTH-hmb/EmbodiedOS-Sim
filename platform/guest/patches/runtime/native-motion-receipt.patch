@@ -1,0 +1,23 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -281,5 +281,19 @@
+         request: Request,
+     ) -> RobotCommand:
+-        return _active(request).submit_command(robot_id, payload)
++        instance = _active(request)
++        arrival_ns = monotonic_ns()
++        result = instance.submit_command(robot_id, payload)
++        import json
++        import os
++        audit = os.environ.get("EMBODIED_MOTION_RECEIPTS")
++        if audit:
++            entry = dict(command=payload.command_id, robot=robot_id, scene=instance.record.instance_id,
++                         generation=payload.scene_generation, received_ns=arrival_ns)
++            try:
++                with open(audit, "a", encoding="utf-8") as stream:
++                    stream.write(json.dumps(entry) + "\n")
++            except OSError:
++                pass
++        return result
+ 
+     @robot.get(

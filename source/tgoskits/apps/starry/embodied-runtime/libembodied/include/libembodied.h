@@ -43,6 +43,7 @@ int emb_unregister(void);
 int emb_set_ablation(uint32_t flags);
 int emb_job_begin(void);
 int emb_job_end(void);
+int emb_get_job_budget(struct emb_job_budget *sample);
 int emb_get_mode(uint32_t *mode);
 
 /* 内核分配页的受管缓冲。句柄既标识对象也是 mmap 的偏移来源：
@@ -71,6 +72,9 @@ void emb_dump(const char *tag);
  * 提交受与缓冲相同的降级门控：HI 时低关键类（BE）返回 EDQUOT。 */
 int emb_acc_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t duration_ns,
                    uint64_t *job_id);
+int emb_acc_worker_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t *job_id);
+int emb_acc_worker_finish(uint64_t job_id, int succeeded);
+int emb_acc_reap(uint64_t job_id);
 int emb_acc_cancel(uint64_t job_id);
 int emb_acc_query(uint64_t job_id, struct emb_acc_status *status);
 #endif

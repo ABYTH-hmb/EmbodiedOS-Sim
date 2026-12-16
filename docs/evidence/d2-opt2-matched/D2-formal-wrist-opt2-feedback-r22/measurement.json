@@ -1,0 +1,301 @@
+{
+  "directory": "D2-formal-wrist-opt2-feedback-r22",
+  "group": "Opt2",
+  "index": 44,
+  "revision": "wrist-v1",
+  "seed_image": "be6d9afc42130ec614ff6da4bc7d79b643b8ff52c257bd06a730ff6297e98ee7",
+  "kind": "wrist",
+  "registered": "2026-12-15T02:48:04.601963+08:00",
+  "formal": true,
+  "design": "E",
+  "controls": {
+    "joint": "left_arm_joint7",
+    "offset_rad": -0.03,
+    "tolerance_rad": 0.002,
+    "sample_hz": 25,
+    "reset_each": true,
+    "post_s": 0.3,
+    "posture": "travel"
+  },
+  "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "solver_seconds": 3,
+  "vcpu": 1,
+  "mib": 4096,
+  "pair": 22,
+  "load": "S4",
+  "batch_size": 24,
+  "baseline": "D2-qual-hold-idle-opt2-feedback-r1-a12",
+  "retry_pending": true,
+  "clearance_repair": "placement-worker",
+  "strict_s4_requested": true,
+  "require_continuous_host": true,
+  "reference_workflow": "D2-qual-s4-fixed-opt2-feedback-r1-a16",
+  "protocol": "matched-wrist-v1",
+  "profile": "matched-cohort-v1",
+  "scenario": "S1",
+  "source_sha256": {
+    "scripts/bench/native_matched_motion.py": "658ae56b4fe6f65ac43185795d135c572e9ae75a003cdcb0c6320d67d157f3a8",
+    "scripts/bench/run_matched_motion.py": "8237e9ee33dcd75290506ddf06fba13256e17f2c37b39a173b86477cbbed4700",
+    "scripts/bench/native_navigation_measurement.py": "9b57ad37cda32104a4dae7bec0ea2cc85faad092fb2d6008723e05860aa45496",
+    "scripts/bench/native_measurement.py": "42e229d8e48f52cb35f838a614c1549732428a200671f3ca3a96847d12aa2079",
+    "scripts/bench/exp_a_latency.py": "9935a53c70a4ed87a747838d14faae1375eabf6811df5479418aaf1096732c59",
+    "scripts/bench/exp_e_control_smoothness.py": "324278bd93df73815936848367d630ff42bf7de5633332c3af0a248c1cbbccdc",
+    "scripts/bench/common.py": "b5d42269f0a3467a45ea066480d0d943a299d072b13f61282b3842c9cc9b8555",
+    "scripts/bench/audit_trajectory_clock.py": "65cfbcc9198149edd4bfd316539f0325e9c2f8ffa59f58b4b03ee2ba3fbb6b7b",
+    "scripts/bench/s4_studio_browser.py": "772c52c3cb85323654e87864188afbe660ac078318d874247622c8f08a4e1fa6",
+    "scripts/bench/s4_buffer_host.py": "dcf17560d934806adbb30a0349178326f0894f499be3d58e0ac0b408b9d0c241",
+    "scripts/bench/native_s4_matched_abilities.py": "d55b1af468bce846909b803be2e3a14f4ddb0077e2c5840cce120e92dd80c04b",
+    "scripts/bench/native_s4_design_chain.py": "1b7c3c1ce6f862d15e5b1f372c050599868d4d14541631f8393d8ebad7bb7962",
+    "scripts/bench/native_s4_route_block.py": "ce577caf6422c557dc279cd171a5fea7c13ec5811bb3c427f115660c77d7304a",
+    "scripts/bench/audit_full_s4.py": "20278a2bc872d22b855c6986f7b93884f0938cd52288209866005c22a503e030",
+    "scripts/bench/s4_batch_guest.py": "a513f1fb4bc4c3f9b5f25e9c978a24051c28a3f0db455ddcda302bd2b650399c",
+    "scripts/bench/s4_cpu_guest.py": "ff613153e02647f7c318ebba6e1bc697c195c6a820d5a8c1cd49bcf3fdb29576",
+    "scripts/bench/s4_buffer_guest.py": "005e83db9f1a7768fe8f09eb0b2a47a9567d2de192a497266d46a487a4565b86",
+    "scripts/bench/studio_host_power.py": "65c01028a704f86d186e27aaf8ddbf14ffbf404adbd57cb0686c6b1f504e7fa7",
+    "build/bench/D2-opt2-integration/run_camera_clock.py": "087db6f916ca002ddc9de5ee1eef3faf49d0053a6cff35e9c2f2e58c149e48f9",
+    "build/bench/D2-opt2-integration/prepare_formal_live.py": "89cd39f999929f0939b54578571ee2c05b88857db0a5abae385847af0a71280f",
+    "build/bench/D2-opt2-integration/motion_clock_v1.py": "3f5a36954e7c24a55f05a372388aeff98fa10f8f74a26734d8b4ece778b0f153",
+    "build/bench/D2-opt2-integration/motion_prepare_v1.py": "4272ef567b2bb7d4bc1fd295d0898ea51d42da0cc5c697915eff9dcb1ce7bbd5",
+    "build/bench/D2-opt2-integration/formal_motion_clock_v1.py": "44f48f9bd5381ee514beff1cb1db01ea26cc854fc7f6f69f99d381586e77fd91",
+    "build/bench/D2-opt2-integration/formal_motion_prepare_v1.py": "ec5dd39045d89ee1bc59aa9418c2a7b4572839432040c84cb4cfbc33740454fe",
+    "scripts/bench/run_formal_motion.py": "2dc0fe07a546e3f2eacabe8f5a7217abb58f4e36dc5cff98d883b683ba78b543",
+    "build/bench/D2-opt2-integration/wrist_clock_v1.py": "3b952dec0cc2ac1dec4475517bcf92c5847e66bdeff6ce498013de58f44e9d6b",
+    "build/bench/D2-opt2-integration/wrist_prepare_v1.py": "913c5383ed7655ceafb5ca48c75f53ffd440318a0e69ae3980c4d599c80dcf89",
+    "build/bench/D2-opt2-integration/wrist_measure_v1.py": "8a8be66ebf7725c496061f0d6537ed1e24b71e946206cfa6ef88ccca37aa258c",
+    "build/bench/D2-opt2-integration/wrist_clock_v2.py": "144a88e2c2deb0211c2f463394bc3d3b070306a662fee9dbde071e5e29daf393",
+    "build/bench/D2-opt2-integration/ce-validation/reviews/matched-wrist-v1/D2-qual-wrist-opt2-feedback-r4-launch.py": "989a4b2bd72935f23925800900adf63cdc6e9feb79fc78dd4dc28717936d64a5",
+    "build/bench/D2-opt2-integration/ce-validation/reviews/matched-wrist-v1/matched_wrist_audit.py": "c7fa9d2eb65fb5685ec30b6149c0bbfd0b649546d6667ffe349b84c88d740791",
+    "build/bench/D2-opt2-integration/ce-validation/reviews/matched-wrist-v1/matched_wrist_pressure.py": "1a4678de60d7caaba54ff8490af8747176bc0fb6e563c72cdcf1de6bd352e135",
+    "build/bench/D2-opt2-integration/ce-validation/reviews/matched-wrist-v1/matched_wrist_round.py": "5afe75f66c0e8a51670d7ecc1525a61cfc2717d07e8351dd82589c568ef2f6d9",
+    "build/bench/D2-opt2-integration/formal_wrist_clock_v1.py": "b79d66500e8375847af0a0841651060426052bbd5b7a7350a371f7038650521c",
+    "build/bench/D2-opt2-integration/formal_wrist_prepare_v1.py": "db4fbf7b8027e0cdcec3f87aa25d53e70dd739a9219ce4214ff7e7f64852183f",
+    "build/bench/D2-opt2-integration/formal_wrist_measure_v1.py": "7e7ca5c662619091061a0c3ac7d6bc777a09cf9f1cc9677803908e88b4d6f33d",
+    "scripts/bench/measure_posture_joint.py": "5e89e473c23969c47f59703f50a9bdcdf95db8078e4bf748fef782b9f92e0441",
+    "scripts/bench/native_posture_measurement.py": "c8d46c7eb5564e21d3f85caae1407d84e308d7c1c1c117a245c00dfcdd47153b"
+  },
+  "prior_qualification": "D2-qual-navigation-opt2-feedback-r2",
+  "calls": [
+    {
+      "index": 22,
+      "fixture": "bench-e-wrist-abe747b74d9a48168d80d7c402193afd",
+      "invocation": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8",
+      "terminal": {
+        "command_id": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8:command",
+        "scene_generation": 2,
+        "type": "joint_trajectory",
+        "status": "succeeded",
+        "started_at": "2026-12-14T22:44:41.947426Z",
+        "updated_at": "2026-12-14T22:44:42.799255Z",
+        "finished_at": null,
+        "robot_id": "r1_pro_tote_gripper-1"
+      },
+      "begin_ns": 64454579769634,
+      "end_ns": 64459018151374,
+      "api_verified": true,
+      "load": {
+        "invocation": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8",
+        "begin_ns": 64454579769634,
+        "end_ns": 64459018151374,
+        "samplers": {
+          "buffer": {
+            "inside": 4,
+            "bracketed": true,
+            "first_sample_ns": 64454748926760,
+            "last_sample_ns": 64458278105596,
+            "witness_ns": [
+              64453553711933,
+              64459503036269
+            ],
+            "owner_stable": true
+          },
+          "planning": {
+            "inside": 19,
+            "bracketed": true,
+            "first_sample_ns": 64454607948712,
+            "last_sample_ns": 64458853214125,
+            "witness_ns": [
+              64454433993726,
+              64459112808796
+            ],
+            "owner_stable": true
+          },
+          "cpu": {
+            "inside": 8,
+            "bracketed": true,
+            "first_sample_ns": 64454894030507,
+            "last_sample_ns": 64458587962197,
+            "witness_ns": [
+              64454378234111,
+              64459139927222
+            ],
+            "owner_stable": true
+          },
+          "browser": {
+            "inside": 11,
+            "bracketed": true,
+            "first_sample_ns": 64454685082872,
+            "last_sample_ns": 64458717844214,
+            "witness_ns": [
+              64454284808279,
+              64459118066634
+            ],
+            "owner_stable": true
+          }
+        },
+        "verified": true
+      },
+      "physical": {
+        "round": 22,
+        "fixture_id": "bench-e-wrist-abe747b74d9a48168d80d7c402193afd",
+        "submitted": true,
+        "generation": 2,
+        "instance_id": "9c5b73ba-ccd2-4a44-8bda-771ebd0e421a",
+        "joint": "left_arm_joint7",
+        "requested_offset_rad": -0.03,
+        "elapsed_s": 4.438396612997167,
+        "debug_id": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8",
+        "ability_status": "succeeded",
+        "endpoint_absolute_error_rad": 5.416571138670346e-05,
+        "starting_angle_rad": -0.02916647741022545,
+        "overshoot_rad": 0.0,
+        "other_joint_max_abs_rad": 0.00014776907166599786,
+        "measured_samples": 119,
+        "median_sample_interval_ms": 40.103756000000004,
+        "worst_sample_interval_ms": 46.979032,
+        "observed_movement_rad": 0.029112317110195927,
+        "physical_success": true,
+        "sample_hz": 24.86877155628086
+      },
+      "periods": {
+        "verified": true,
+        "run_id": "D2-formal-wrist-opt2-feedback-r22-22",
+        "schema_version": 1,
+        "tid": 636,
+        "pid": 253,
+        "invocation": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8",
+        "command": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8:command",
+        "period_ns": 20000000,
+        "io": {
+          "verified": true,
+          "tids": [
+            637
+          ],
+          "cpu_by_operation_p99_ms": {
+            "command": 2.917152,
+            "persist": 9.521099
+          },
+          "reads_per_cycle": 2,
+          "io_wall_p99_ms": 548.850915,
+          "io_cpu_p99_ms": 12.438251,
+          "combined_thread_cpu_p99_ms": 13.474388
+        },
+        "executed": 1,
+        "skipped": 0,
+        "late": 1,
+        "planned": 1,
+        "native_periods": 0,
+        "miss_ratio": 1.0
+      },
+      "verified": true
+    }
+  ],
+  "case": "MoveToPosture 连续定位",
+  "group_round": 22,
+  "side": "independent",
+  "order_in_pair": 2,
+  "qualification": "D2-qual-wrist-opt2-feedback-r4",
+  "qualification_digest": "9c9e2811527a2fb17b3f59bda389df3c9dd24512ce0ab656c7749b4ac5811b85",
+  "passed": true,
+  "clock": {
+    "samples": 119,
+    "monotonic_span_s": 4.738288926,
+    "scene_span_s": 4.738713,
+    "actual_hz": 24.903504586330495,
+    "rate_in_range": true,
+    "max_monotonic_gap_s": 0.046979032,
+    "clock_anomalies": [],
+    "requires_review": false
+  },
+  "original": {
+    "round": 22,
+    "fixture_id": "bench-e-wrist-abe747b74d9a48168d80d7c402193afd",
+    "submitted": true,
+    "generation": 2,
+    "instance_id": "9c5b73ba-ccd2-4a44-8bda-771ebd0e421a",
+    "joint": "left_arm_joint7",
+    "requested_offset_rad": -0.03,
+    "elapsed_s": 4.438396612997167,
+    "debug_id": "debug-416f2ed6-3fdf-47c7-8f8e-3072cdccb5e8",
+    "ability_status": "succeeded",
+    "endpoint_absolute_error_rad": 5.416571138670346e-05,
+    "starting_angle_rad": -0.02916647741022545,
+    "overshoot_rad": 0.0,
+    "other_joint_max_abs_rad": 0.00014776907166599786,
+    "measured_samples": 119,
+    "median_sample_interval_ms": 40.103756000000004,
+    "worst_sample_interval_ms": 46.979032,
+    "observed_movement_rad": 0.029112317110195927,
+    "physical_success": true
+  },
+  "checks": {
+    "calls": true,
+    "commands": true,
+    "stable": true,
+    "loads": true,
+    "workers": true,
+    "periodic": true,
+    "balanced": true,
+    "drained": true,
+    "clock": true,
+    "continuous": true,
+    "ready": true
+  },
+  "common": {
+    "execution": "D2-formal-wrist-opt2-feedback-r22",
+    "skill": "MoveToPosture",
+    "step_ns": [
+      64454579769634,
+      64459018151374
+    ],
+    "samples": {
+      "buffer": 4,
+      "planning": 19,
+      "cpu": 8,
+      "browser": 11
+    },
+    "verified": true,
+    "common_host_ns": [
+      64454894030507,
+      64458278105596
+    ],
+    "guest_cpu_s_by_worker": {
+      "0": 0.300835844,
+      "1": 0.303400398,
+      "2": 0.29490597,
+      "3": 0.297190701
+    },
+    "held_bytes": [
+      2097152
+    ],
+    "buffer_new_rejections": 48,
+    "background_planning_jobs": 18,
+    "planning_threads": [
+      619,
+      620
+    ],
+    "browser": {
+      "snapshot": 2,
+      "status": 6,
+      "glb": 0,
+      "streamBytes": 5228204
+    },
+    "common_window_s": 3.384075089
+  },
+  "background_jobs": 234,
+  "counts": {
+    "accel_worker_grants": 235,
+    "accel_worker_finishes": 235,
+    "accel_terminal": 235,
+    "jobs_completed": 0
+  }
+}

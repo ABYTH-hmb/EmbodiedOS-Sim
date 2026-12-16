@@ -1,0 +1,68 @@
+--- a/internal/agent/kernel/factory.go
++++ b/internal/agent/kernel/factory.go
+@@ -19,4 +19,8 @@
+ 	"context"
+ 	"fmt"
++	"net/http"
++	"net/http/httptrace"
++	"strings"
++	"sync/atomic"
+ 	"time"
+ 
+@@ -194,4 +198,10 @@
+ 	}
+ 
++	base := strings.TrimRight(entry.BaseURL, "/")
++	if base == "https://api.deepseek.com/v1" || base == "https://api.deepseek.com" {
++		transport := http.DefaultTransport.(*http.Transport).Clone()
++		transport.DisableKeepAlives = true
++		cfg.HTTPClient = &http.Client{Timeout: cfg.Timeout, Transport: deepseekRoundTripper{base: transport}}
++	}
+ 	cm, err := openai.NewChatModel(ctx, cfg)
+ 	if err != nil {
+@@ -285,2 +295,45 @@
+ 	}
+ }
++
++// deepseekRoundTripper records only numeric phase markers. The underlying
++// transport opens a fresh authenticated connection for each model request.
++// Never replay a POST whose response has not arrived.
++type deepseekRoundTripper struct {
++	base *http.Transport
++}
++
++var deepseekRequestID atomic.Uint64
++
++func (d deepseekRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
++	id := deepseekRequestID.Add(1)
++	start := time.Now()
++	mark := func(phase string, value int) {
++		fmt.Printf("D2_MODEL_PHASE id=%d phase=%s value=%d us=%d unix_ns=%d\n",
++			id, phase, value, time.Since(start).Microseconds(), time.Now().UnixNano())
++	}
++	mark("begin", 0)
++	trace := &httptrace.ClientTrace{
++		GotConn: func(info httptrace.GotConnInfo) {
++			reused := 0
++			if info.Reused {
++				reused = 1
++			}
++			mark("connection", reused)
++		},
++		WroteRequest: func(info httptrace.WroteRequestInfo) {
++			if info.Err == nil {
++				mark("written", 1)
++			} else {
++				mark("written", 0)
++			}
++		},
++		GotFirstResponseByte: func() { mark("first_byte", 0) },
++	}
++	res, err := d.base.RoundTrip(req.WithContext(httptrace.WithClientTrace(req.Context(), trace)))
++	if err != nil {
++		mark("transport_error", 0)
++	} else {
++		mark("headers", res.StatusCode)
++	}
++	return res, err
++}

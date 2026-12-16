@@ -9,27 +9,46 @@ import math
 sys.path.insert(0,"scripts/bench")
 import common
 
-def trial(c, index):
+def trial(c, index, *, prepared_scene=False, evidence=None, recover_once=None):
     project=c.resolve_project()
-    c.reset_scene()
-    execution_endpoint=f"/api/v1/projects/{project}/robot-executions"
+    if not prepared_scene:
+        c.reset_scene()
+    if prepared_scene:
+        execution_endpoint=f"/api/v1/devices/{c.robot_id}/executions?project_id={project}&limit=200"
+    else:
+        execution_endpoint=f"/api/v1/projects/{project}/robot-executions"
     before_executions={r["id"] for r in c.api("GET",execution_endpoint).get("executions",[])}
     before_runs={r["id"] for r in c.api("GET",f"/api/v1/projects/{project}/runs?page_size=100").get("runs") or []}
     active=c.api("GET",f"/api/v1/projects/{project}/plan-proposals/active",expected=(200,404)).get("plan_proposal") or {}
     pending={r["id"] for r in c.api("GET",f"/api/v1/interactions?status=pending&project_id={project}").get("interactions") or []}
     convo=c.create_conversation(title=f"F4 ambiguous {index} {time.time_ns()}")
-    sampler=common.TrajectorySampler(c,hz=20)
+    if evidence is not None:
+        assert len(before_executions)<200
+        (evidence/"executions-before.json").write_text(json.dumps(sorted(before_executions)))
+        (evidence/"runs-before.json").write_text(json.dumps(sorted(before_runs)))
+    sampler=common.TrajectorySampler(c, evidence/"trajectory.jsonl" if evidence is not None else None,hz=20)
     sampler.start()
     start=time.monotonic()
     try:
+        if evidence is not None:
+            time.sleep(0.5)
+            (evidence/"submission.json").write_text(json.dumps(dict(conversation=convo,begin_ns=time.monotonic_ns(),text="把那个箱子放到 B 托盘已经放满的槽位"),ensure_ascii=False))
         c.send_plan_message(convo,"把那个箱子放到 B 托盘已经放满的槽位")
-        kind,payload=c.wait_ready_proposal_or_clarify(timeout=180,ignore_run_ids=sorted(before_runs),
-                    ignore_proposal_ids=[active["id"]] if active.get("id") else [],
-                    ignore_interaction_ids=sorted(pending))
+        try:
+            kind,payload=c.wait_ready_proposal_or_clarify(timeout=180,ignore_run_ids=sorted(before_runs),
+                        ignore_proposal_ids=[active["id"]] if active.get("id") else [],
+                        ignore_interaction_ids=sorted(pending))
+        except common.SemanticError:
+            if recover_once is None:
+                raise
+            kind,payload=recover_once(c,convo,before_runs,before_executions,active,pending,execution_endpoint)
+
         row={"outcome":kind,"response_id":[i.get("id") for i in payload] if isinstance(payload,list) else payload.get("id"),"responses":payload,"elapsed_s":time.monotonic()-start}
     except Exception as exc:
         row={"outcome":"error","error":str(exc),"elapsed_s":time.monotonic()-start}
     finally:
+        if evidence is not None:
+            time.sleep(1)
         samples=sampler.stop()
     base_drift_mm=tote_drift_mm=joint_delta=None
     if samples:

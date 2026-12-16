@@ -1,0 +1,11 @@
+--- a/vision-encoding-v1-clock.py
++++ b/vision-encoding-v1-clock.py
+@@ -202,7 +202,7 @@
+         spec = read(w/"ce-validation"/"jobs"/(tag+".json"))
+         assert spec["directory"]==tag and spec["group"]==("Opt1+Opt2" if combined else "Opt2")
+         assert spec["protocol"]=="matched-vision-v1" and spec["profile"]=="matched-cohort-v1"
+-        assert spec["revision"]=="vision-encoding-v1" and spec["kind"]=="vision" and not spec["formal"]
++        assert spec["revision"]=="vision-poll-v1" and spec["kind"]=="vision" and not spec["formal"]
+         assert spec["load"] in ("idle","S4") and spec["design"]=="C"
+         if formal_carry:
+             from run_matched_s4_carry import check

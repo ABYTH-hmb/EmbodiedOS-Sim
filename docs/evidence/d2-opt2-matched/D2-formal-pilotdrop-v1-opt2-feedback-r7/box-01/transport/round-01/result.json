@@ -1,0 +1,121 @@
+{
+  "experiment": "Exp-A",
+  "target": "starry",
+  "stage_tag": "D2-formal-pilotdrop-v1-opt2-feedback-r7/box-01/transport",
+  "timestamp": "2026-12-16T08:51:40Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "failed",
+    "requested_trajectory_hz": 25.0,
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com/v1",
+    "prompt": "把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果",
+    "conversation_id": "cs-0475b3bc-4125-4669-afcc-3681fbabe528",
+    "proposal_id": "plan-934d7b8e-def1-4539-8e40-5f6a4e959cc8",
+    "ttfp_s": 12.895946218981408,
+    "e2e_wct_s": 25.184133347996976,
+    "ttfm_s": null,
+    "workflow_id": "wf-77a44e19-4193-4df4-8651-fbb5bb812d06",
+    "tasks": [
+      {
+        "id": "task-move-tote-a-to-b-r1c1",
+        "title": null,
+        "status": "failed",
+        "reason": "[NodeRunError] error, status code: 504, status: 504 Gateway Timeout, message: invalid character '<' looking for beginning of value, body: <html>\r\n<head><title>504 Gateway Time-out</title></head>\r\n<body>\r\n<center><h1>504 Gateway Time-out</h1></center>\r\n<hr><center>openresty</center>\r\n</body>\r\n</html>\r\n\n------------------------\nnode path: [node_1, ChatModel]",
+        "subtasks": []
+      }
+    ],
+    "observation_errors": {},
+    "prompt_submitted": true,
+    "paused_tasks": [],
+    "reconciliation_events": [],
+    "workflow_deadline_s": 1800.0,
+    "observed_workflow_status": "failed",
+    "pending_interactions": [],
+    "metering": {
+      "calls": 5,
+      "prompt_tokens": 26230,
+      "completion_tokens": 4183,
+      "total_tokens": 30413,
+      "per_run": [
+        {
+          "run_id": "run-87fe21a4-4782-4460-ab36-92fa6032d8cb",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 3353,
+          "completion_tokens": 590,
+          "total_tokens": 3943
+        },
+        {
+          "run_id": "run-9f593f9f-0c3b-4b83-9193-7892fdf64ee5",
+          "kind": "task_planning",
+          "endpoint": "deepseek-flash",
+          "status": "failed",
+          "calls": 1,
+          "prompt_tokens": 3658,
+          "completion_tokens": 98,
+          "total_tokens": 3756
+        },
+        {
+          "run_id": "run-602462d0-2836-43e8-ad65-308c2e907b6a",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 3,
+          "prompt_tokens": 19219,
+          "completion_tokens": 3495,
+          "total_tokens": 22714
+        }
+      ]
+    },
+    "physical": {
+      "sample_count": 628,
+      "duration_s": 25.188522705,
+      "ttfm_s": null,
+      "path_length_m": 0.0,
+      "ideal_path_m": null,
+      "spl_if_success": null,
+      "rms_jerk_mps3": 0.0,
+      "max_tote_lift_m": 3.635738366969399e-05,
+      "end_tote_pos_m": [
+        5.978652843727452e-09,
+        1.5000000012216845,
+        0.31962392648901233
+      ],
+      "end_place_err_xy_mm": 1208.3873494388765,
+      "end_base_pos_m": [
+        0.0,
+        0.0,
+        0.01
+      ],
+      "end_base_yaw_rad": 0.0,
+      "end_in_hold": true,
+      "end_grippers_released": true
+    },
+    "initial_user_message": {
+      "conversation": "cs-0475b3bc-4125-4669-afcc-3681fbabe528",
+      "expected_sha256": "bdfd459fa8887a1049d12815dc2bafba3f055c525ab27811984b9b667cf8f229",
+      "verified": true,
+      "user_messages": [
+        {
+          "id": "msg-1797411072102207743-53a55f2cf06cad8c",
+          "created_at": "2026-12-16T08:51:12.10215319Z",
+          "sha256": "bdfd459fa8887a1049d12815dc2bafba3f055c525ab27811984b9b667cf8f229"
+        }
+      ],
+      "server_message_count": 8,
+      "followup_user_messages": 0
+    }
+  },
+  "comparisons": {}
+}

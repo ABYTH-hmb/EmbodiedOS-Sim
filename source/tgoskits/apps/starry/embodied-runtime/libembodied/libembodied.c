@@ -190,6 +190,16 @@ int emb_job_end(void)
     return ioctl(g_fd, (unsigned long)EMB_IOC_JOB_END, 0UL);
 }
 
+int emb_get_job_budget(struct emb_job_budget *sample)
+{
+    if (emb_check() != 0) return -1;
+    if (sample == NULL) { errno = EINVAL; return -1; }
+    _Alignas(EMB_ABI_ALIGN) struct emb_job_budget value = {0};
+    if (ioctl(g_fd, (unsigned long)EMB_IOC_GET_JOB_BUDGET, &value) < 0) return -1;
+    *sample = value;
+    return 0;
+}
+
 int emb_get_mode(uint32_t *mode)
 {
     if (emb_check() != 0)
@@ -328,7 +338,7 @@ void emb_dump(const char *tag)
     }
 }
 
-int emb_acc_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t duration_ns,
+static int submit_acc(unsigned long command, uint32_t task_class, uint64_t deadline_ns, uint64_t duration_ns,
                    uint64_t *job_id)
 {
     if (emb_check() != 0)
@@ -341,11 +351,36 @@ int emb_acc_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t duration_
     spec.task_class = task_class;
     spec.deadline_ns = deadline_ns;
     spec.duration_ns = duration_ns;
-    if (ioctl(g_fd, (unsigned long)EMB_IOC_ACC_SUBMIT, &spec) < 0)
+    if (ioctl(g_fd, command, &spec) < 0)
         return -1;
     if (job_id != NULL)
         *job_id = spec.out_job_id;
     return 0;
+}
+
+int emb_acc_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t duration_ns,
+                   uint64_t *job_id)
+{
+    return submit_acc(EMB_IOC_ACC_SUBMIT, task_class, deadline_ns, duration_ns, job_id);
+}
+
+int emb_acc_worker_submit(uint32_t task_class, uint64_t deadline_ns, uint64_t *job_id)
+{
+    if (job_id == NULL) { errno = EINVAL; return -1; }
+    return submit_acc(EMB_IOC_ACC_WORKER_SUBMIT, task_class, deadline_ns, 0, job_id);
+}
+
+int emb_acc_worker_finish(uint64_t job_id, int succeeded)
+{
+    if (emb_check() != 0) return -1;
+    return ioctl(g_fd, (unsigned long)(succeeded ? EMB_IOC_ACC_WORKER_DONE : EMB_IOC_ACC_WORKER_FAIL),
+                 (unsigned long)job_id);
+}
+
+int emb_acc_reap(uint64_t job_id)
+{
+    if (emb_check() != 0) return -1;
+    return ioctl(g_fd, (unsigned long)EMB_IOC_ACC_REAP, (unsigned long)job_id);
 }
 
 int emb_acc_cancel(uint64_t job_id)

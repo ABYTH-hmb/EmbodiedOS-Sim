@@ -1,0 +1,19 @@
+--- a/r1pro_abilities/handlers/sensor_capture.py
++++ b/r1pro_abilities/handlers/sensor_capture.py
+@@ -143,14 +143,13 @@
+     directory.mkdir(parents=True, exist_ok=True)
+     filename = f"{sensor_key}-{generation_key}-{sequence}.{_extension(encoding)}"
+     target = directory / filename
+-    temporary = target.with_suffix(target.suffix + ".partial")
+     content = (
+         payload
+         if isinstance(payload, bytes)
+         else json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+     )
+-    temporary.write_bytes(content)
+-    os.replace(temporary, target)
++    from ..managed_sensor import publish_frame
++    publish_frame(target, content)
+     return target.relative_to(root).as_posix()
+ 
+ 

@@ -1,0 +1,56 @@
+--- a/r1pro_abilities/managed_clearance_transport.py
++++ b/r1pro_abilities/managed_clearance_transport.py
+@@ -2,6 +2,8 @@
+ from contextlib import contextmanager
+ from contextvars import ContextVar
+ from http.client import HTTPConnection, HTTPSConnection, HTTPException
++from hashlib import sha256
++from .managed_gate import FrameRejected
+ import json
+ from time import monotonic_ns
+ from urllib.parse import urlencode, urlsplit
+@@ -40,6 +42,10 @@
+                 detail = json.loads(raw)["error"]
+             except (ValueError, KeyError, TypeError):
+                 detail = {}
++            if (response.status==409 and detail.get("code")=="expired_before_submit"
++                    and method=="POST" and path.partition("?")[0]==self.backend._robot_path("clearance-commit")
++                    and self.prepared):
++                return response,raw
+             message = detail.get("message","Native clearance request refused")
+             if response.status == 409 and (detail.get("code")=="generation_mismatch" or "generation" in message.lower()):
+                 raise GenerationMismatch(message)
+@@ -83,6 +89,33 @@
+         decision.update(commit_begin_ns=monotonic_ns(),staged_body_bytes=len(self.body))
+         response, raw = self.post(path,b"",{"X-Clearance-Receipt":self.receipt})
+         decision.update(commit_replied_ns=monotonic_ns())
++        if response.status==409:
++            # A timeout, a different 409 or an unmatched proof remains unconfirmed.
++            proof=json.loads(raw)["error"].get("proof",{})
++            stamps=proof.get("capture_ns",[])
++            checked=proof.get("checked_ns")
++            valid=(isinstance(checked,int) and proof.get("reason")=="expired_before_submit"
++                   and proof.get("submitted") is False and proof.get("accepted") is False
++                   and proof.get("robot")==decision["robot"]==self.backend.robot_id
++                   and proof.get("scene")==decision["scene"]==self.backend._scene_instance_id
++                   and proof.get("generation")==decision["generation"]==self.generation
++                   and proof.get("command")==self.command==decision["reference"]
++                   and proof.get("receipt_sha256")==sha256(self.receipt.encode()).hexdigest()
++                   and decision["host_capture_ns"] in stamps and len(stamps) in (1,2)
++                   and all(type(t) is int and 0<t<=checked for t in stamps)
++                   and any(checked-t>1_500_000_000 for t in stamps))
++            if not valid:
++                raise BackendUnavailable("No matching host pre-dispatch proof")
++            decision.update(guest_allowed=decision["allowed"],allowed=False,runtime_ack=False,
++                            runtime_rejected=True,submitted=False,host_checked_ns=checked,
++                            rejection="expired_before_submit",hold_begin_ns=monotonic_ns())
++            self.backend.hold(self.backend.robot_id)
++            status=self.backend.state(self.backend.robot_id)
++            confirmed=bool(status.in_hold and status.generation==self.generation and status.robot_id==self.backend.robot_id)
++            decision.update(hold_confirmed=confirmed,hold_end_ns=monotonic_ns())
++            if not confirmed:
++                raise BackendUnavailable("Hold not confirmed after host refusal")
++            raise FrameRejected("Host rejected expired observation before physical submission")
+         return json.loads(raw)
+ 
+ 

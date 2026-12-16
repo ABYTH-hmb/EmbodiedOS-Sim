@@ -1,0 +1,18 @@
+--- a/r1pro_abilities/managed_gate.py
++++ b/r1pro_abilities/managed_gate.py
+@@ -109,6 +109,15 @@
+                 raise FrameRejected("Gripper motion requires a post-request depth frame")
+         elif observed_depth is None and task == "MoveEndEffector" and where in ("motion","placement-alignment") and hasattr(backend, "next_motion_depth"):
+             frame, clock = backend.next_motion_depth(generation, reference)
++        elif observed_depth is None and task == "LocateObject" and where == "locate":
++            # This S3 image has no capture_ref. Ask for a new publication in
++            # the same scene. Never replace the timestamps of a cached frame.
++            request_id = invocation + ":locate"
++            frame, clock = backend.next_motion_depth(generation, request_id)
++            if not (clock.get("post_request_motion") and
++                    0 < clock["host_request_ns"] <= clock["host_capture_ns"] <= clock["host_serve_ns"]):
++                raise FrameRejected("Location requires a post-request depth frame")
++            e.update(locate_depth_request=request_id, post_request_locate=True)
+         elif observed_depth is None:
+             frame, clock = backend.latest_timed_sensor_frame(backend.robot_id, "camera.depth")
+         elif where == "clearance-reobservation" and task == "MoveEndEffector":

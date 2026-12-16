@@ -1,0 +1,9 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -152,5 +152,5 @@
+                 PARAMETERS.reset(parameter_token)
+                 SCOPE.reset(token)
+-            if task_name == "FollowRoute" and record.command_id and not data.get("reason"):
++            if task_name in ("FollowRoute", "MoveToPosture") and record.command_id and not data.get("reason"):
+                 from .managed_navigation import ACTIVE, RouteFeedback
+                 if record.status in ACTIVE:

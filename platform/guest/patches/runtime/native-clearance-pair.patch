@@ -1,0 +1,30 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -59,6 +59,8 @@
+ ) -> FastAPI:
+     settings = settings or Settings.from_env()
+     manager = manager or RuntimeManager(settings)
++    from plugin_mujoco.runtime_clearance_pair import ClearancePairs
++    clearance = ClearancePairs()
+ 
+     @asynccontextmanager
+     async def lifespan(_: FastAPI):
+@@ -282,6 +284,7 @@
+     ) -> RobotCommand:
+         instance = _active(request)
+         arrival_ns = monotonic_ns()
++        clearance.check_dispatch(instance, robot_id, payload)
+         result = instance.submit_command(robot_id, payload)
+         import json
+         import os
+@@ -353,6 +356,10 @@
+         frame = instance.components.sensors.sensor_frame(robot_id, sensor_id)
+         return frame.model_copy(update={"generation": instance.record.generation})
+ 
++    @robot.get("/robots/{robot_id}/clearance-depth-pair")
++    def clearance_depth_pair(robot_id: str, generation: int, command: str, request: Request) -> Response:
++        return clearance.capture(_active(request), robot_id, generation, command)
++
+     @robot.get("/robots/{robot_id}/sensors/{sensor_id}/frames/latest/content")
+     def latest_sensor_content(
+         robot_id: str,

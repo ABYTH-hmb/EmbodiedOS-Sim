@@ -20,6 +20,7 @@ import argparse
 parser = argparse.ArgumentParser()
 parser.add_argument("group", choices=("fair", "opt1"))
 parser.add_argument("--run-id",type=int,default=1,help="Use a fresh directory for an independent repeat")
+parser.add_argument("--rounds", type=int, choices=range(1, 11), default=10, help="Number of attempts in this independent batch")
 options=parser.parse_args()
 if options.run_id<1:parser.error("--run-id must be positive")
 GROUP=options.group
@@ -87,7 +88,7 @@ if __name__ == "__main__":
                                      ready_timeout=600, exec_timeout=600)
             c.ensure_ready()
             project = c.resolve_project()
-            collect(c, project, relay, TEST_GUEST, OUT)
+            collect(c, project, relay, TEST_GUEST, OUT, rounds=options.rounds)
         finally:
             try:
                 subprocess.run([sys.executable, "-Bu", str(WORK / "release.py"), str(TEST_GUEST), "--fault-only"], check=True)

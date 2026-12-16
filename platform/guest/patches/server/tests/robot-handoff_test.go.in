@@ -1,0 +1,67 @@
+package workflow
+
+import (
+	"context"
+	"errors"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"insightos.cn/semantic-framework/internal/store"
+)
+
+type guestHandoffProbe struct{ ready atomic.Bool }
+
+func (p *guestHandoffProbe) RobotReadyForContinuation(id string) bool {
+	return id == "r1pro-test" && p.ready.Load()
+}
+func (*guestHandoffProbe) Stop(context.Context, string, string, string) (store.RobotExecution, error) {
+	return store.RobotExecution{}, errors.New("unexpected physical stop")
+}
+func (*guestHandoffProbe) ConfirmOperatorStop(context.Context, store.RobotExecution, string, string) (store.RobotExecution, error) {
+	return store.RobotExecution{}, errors.New("unexpected operator confirmation")
+}
+
+func TestGuestHandoffWaitsForTheAssignedPilot(t *testing.T) {
+	st, project, conversation, service, _, executor := newWorkflowFixture(t)
+	probe := &guestHandoffProbe{}
+	service.robotStop = probe
+	view, task, parts := prepareRunningRobotTask(t, st, project, conversation, []store.SubTaskDraft{
+		{ID: "test-carry", Kind: "robot_skill", Goal: "carry"},
+		{ID: "test-place", Kind: "robot_skill", Goal: "place", DependsOn: []string{"test-carry"}},
+	})
+	ex := store.RobotExecution{ID: "test-carry-identity", ProjectID: project.ID, WorkflowID: view.Workflow.ID,
+		TaskID: task.ID, SubtaskID: parts[0].ID, RobotID: task.AssignedRobotID, Status: "completed",
+		SkillName: "semantic-navigation", SkillVersion: "0.4.7"}
+	if err := service.OnRobotExecutionChanged(context.Background(), ex, "execution.terminal", nil); err != nil {
+		t.Fatal(err)
+	}
+	assertWaiting := func() {
+		t.Helper()
+		select {
+		case <-executor.started:
+			t.Fatal("the new agent ran before the assigned Pilot was available")
+		case <-time.After(25 * time.Millisecond):
+		}
+	}
+	assertWaiting()
+	probe.ready.Store(true)
+	service.OnRobotAvailabilityChanged(context.Background(), "another-robot")
+	assertWaiting()
+	service.OnRobotAvailabilityChanged(context.Background(), task.AssignedRobotID)
+	service.OnRobotAvailabilityChanged(context.Background(), task.AssignedRobotID)
+	next := receiveExecution(t, executor)
+	if len(next.SubTasks) != 1 || next.SubTasks[0].ID != parts[1].ID {
+		t.Fatalf("unexpected physical successor: %+v", next.SubTasks)
+	}
+	select {
+	case <-executor.started:
+		t.Fatal("duplicate successor agent")
+	default:
+	}
+	original, err := st.GetSubTask(parts[0].ID)
+	if err != nil || original.ExecutionRef != ex.ID || original.Status != store.TaskStatusCompleted {
+		t.Fatalf("original terminal execution changed: %+v, %v", original, err)
+	}
+	executor.release <- struct{}{}
+}

@@ -324,24 +324,6 @@ impl NextSignalCheckBlock {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(crate) struct ProcUserRegisters {
-    pub(crate) syscall: Option<(isize, [usize; 6])>,
-    pub(crate) sp: usize,
-    pub(crate) ip: usize,
-}
-
-pub(crate) struct ProcWaitGuard<'a> {
-    active: &'a AtomicBool,
-    previous: bool,
-}
-
-impl Drop for ProcWaitGuard<'_> {
-    fn drop(&mut self) {
-        self.active.store(self.previous, Ordering::Release);
-    }
-}
-
 /// The Starry state attached to one generation-bearing scheduler thread.
 pub struct Thread {
     identity: ThreadIdentity,
@@ -358,8 +340,6 @@ pub struct Thread {
     signals: ThreadSignals,
     security: ThreadSecurity,
     trace: ThreadTrace,
-    proc_user_registers: RawSpinLock<Option<ProcUserRegisters>>,
-    proc_future_wait: AtomicBool,
     /// Per-task software perf bindings. Inherited tasks own slice-local state.
     pub(crate) perf_sw_counters: Arc<crate::perf::sw::SwTaskContext>,
     /// Last CPU observed by the software perf scheduler hook.
@@ -465,8 +445,6 @@ impl Thread {
             wait: ThreadWaitState::new(),
             security: ThreadSecurity::new(parent_cred)?,
             trace: ThreadTrace::new(),
-            proc_user_registers: RawSpinLock::new(None),
-            proc_future_wait: AtomicBool::new(false),
             perf_sw_counters: super::allocation::try_arc(Default::default())?,
             perf_sw_last_cpu: AtomicU32::new(crate::perf::sw::CPU_UNSET),
             // Register with the process only after every private allocation succeeds.
@@ -474,50 +452,6 @@ impl Thread {
         };
         identity.bind_thread_pidfd(&process_identity, thread.exit_flag());
         Ok(thread)
-    }
-
-    pub(super) fn record_proc_user_registers(&self, uctx: &UserContext, in_syscall: bool) {
-        let syscall = in_syscall.then(|| {
-            (
-                uctx.sysno() as isize,
-                [
-                    uctx.arg0(),
-                    uctx.arg1(),
-                    uctx.arg2(),
-                    uctx.arg3(),
-                    uctx.arg4(),
-                    uctx.arg5(),
-                ],
-            )
-        });
-        *self.proc_user_registers.lock_irqsave() = Some(ProcUserRegisters {
-            syscall,
-            sp: uctx.sp(),
-            ip: uctx.ip(),
-        });
-    }
-
-    pub(crate) fn proc_user_registers(&self) -> Option<ProcUserRegisters> {
-        *self.proc_user_registers.lock_irqsave()
-    }
-
-    pub(super) fn record_proc_future_wait(&self) -> ProcWaitGuard<'_> {
-        // Only the owning task publishes this marker, before entering the scheduler wait.
-        let previous = self.proc_future_wait.swap(true, Ordering::AcqRel);
-        ProcWaitGuard {
-            active: &self.proc_future_wait,
-            previous,
-        }
-    }
-
-    pub(crate) fn proc_wait_channel(&self) -> Option<&'static str> {
-        if self.wait.is_queued() {
-            Some("futex_wait_queue")
-        } else if self.proc_future_wait.load(Ordering::Acquire) {
-            Some("block_on_with_abort")
-        } else {
-            None
-        }
     }
 
     pub(super) const fn wait_state(&self) -> &ThreadWaitState {

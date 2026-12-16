@@ -1,0 +1,106 @@
+{
+  "experiment": "Exp-A",
+  "target": "starry",
+  "stage_tag": "D2-fair-fault-only-F2/workflow-04",
+  "timestamp": "2026-12-10T15:08:39Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "failed",
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com/v1",
+    "prompt": "请使用当前在线 Robot r1_pro_tote_gripper-1，将周转箱 tote-large-smoke 搬运并放到目标托盘槽位 pallet-b-slot-r1-c1，双侧工具为 component://tool/left 和 component://tool/right。先用 map.query 确认地图中的对象与目标槽位信息，然后直接调用 plan.suggest 生成可审阅的 Plan Proposal；目标已完整明确，不要询问是否开始规划，批准前不要执行 Robot 动作。",
+    "conversation_id": "cs-08ee6edd-eef2-405d-ba31-c32beb2f6130",
+    "proposal_id": "plan-b4356bc7-5191-41f6-9a19-96ca7b76b3a5",
+    "ttfp_s": 8.552755793003598,
+    "e2e_wct_s": 23.146870801021578,
+    "ttfm_s": null,
+    "workflow_id": "wf-5d7c8520-089a-4fa0-a5c6-d08e9387861a",
+    "tasks": [
+      {
+        "id": "task-1",
+        "title": null,
+        "status": "failed",
+        "reason": "Agent 契约纠正预算耗尽（已安排 2 次纠正）: Task Planning Run 返回非法 JSON: invalid character '{' looking for beginning of object key string；JSON byte_offset=1605, line=1, column=1181；附近文本（仅作定位）=\"\\\"evidence\\\":\\\"抓取阶段真实执行证据\\\"},\\\"depends_on\\\":[\\\"st-1\\\"]},⟦错误位置⟧{\\\"id\\\":\\\"st-3\\\",\\\"kind\\\":\\\"robot_skill\\\",\\\"goal\\\":\\\"导航至目标堆\"",
+        "subtasks": []
+      }
+    ],
+    "observation_errors": {},
+    "prompt_submitted": true,
+    "paused_tasks": [],
+    "reconciliation_events": [],
+    "workflow_deadline_s": 1800.0,
+    "observed_workflow_status": "failed",
+    "pending_interactions": [],
+    "metering": {
+      "calls": 7,
+      "prompt_tokens": 33069,
+      "completion_tokens": 6124,
+      "total_tokens": 39193,
+      "per_run": [
+        {
+          "run_id": "run-797a6254-6373-4233-b64c-e2b222f67bb9",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 3322,
+          "completion_tokens": 775,
+          "total_tokens": 4097
+        },
+        {
+          "run_id": "run-55cf78de-117f-4603-9f29-ea0d5846596e",
+          "kind": "task_planning",
+          "endpoint": "deepseek-flash",
+          "status": "failed",
+          "calls": 4,
+          "prompt_tokens": 18132,
+          "completion_tokens": 3317,
+          "total_tokens": 21449
+        },
+        {
+          "run_id": "run-bb52d437-a8e9-4ea8-b119-fab955af991e",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 11615,
+          "completion_tokens": 2032,
+          "total_tokens": 13647
+        }
+      ]
+    },
+    "physical": {
+      "sample_count": 463,
+      "duration_s": 23.153894471,
+      "ttfm_s": null,
+      "path_length_m": 0.0,
+      "ideal_path_m": null,
+      "spl_if_success": null,
+      "rms_jerk_mps3": 0.0,
+      "max_tote_lift_m": 2.216832198748131e-05,
+      "end_tote_pos_m": [
+        5.97865284355466e-09,
+        1.5000000012216845,
+        0.31962392648901233
+      ],
+      "end_place_err_xy_mm": 1208.3873494388765,
+      "end_base_pos_m": [
+        0.0,
+        0.0,
+        0.01
+      ],
+      "end_base_yaw_rad": 0.0,
+      "end_in_hold": true,
+      "end_grippers_released": true
+    }
+  },
+  "comparisons": {}
+}

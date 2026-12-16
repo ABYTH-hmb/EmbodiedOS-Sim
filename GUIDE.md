@@ -117,11 +117,3 @@ git -C build/semantic-deployment apply "$patch_file"
 在 VM101 使用原版 Server 调用 DeepSeek 时，若 Trace 出现 `net/http: TLS handshake timeout`，可在 `prepare` 时加入 `--deepseek-nginx-dir DIR`。该目录放发行版的 x86_64 glibc `nginx` 可执行文件和它额外需要的 `lib/*.so*`。VM101 已验证的输入为 `build/module-check/provider-interface-1eu44jnf/payload`，包含 Ubuntu 的 `nginx-core`、`libcrypt.so.1` 和 `libpcre.so.3`。构建会检查依赖是否收齐。启动后在 Studio 的 DeepSeek Provider 中填入 `http://127.0.0.1:18844/v1`，从 Studio 托管密钥，并将端点绑定到会话。Guest 内的 Nginx 用 QEMU DNS 解析 `api.deepseek.com`，校验提供方证书，转发模型列表和聊天请求。
 
 正式链路启动前，按 [模块接入与验收](docs/模块接入与验收.md) 完成九项检查。先独立复测 Guest、Runtime、Server 与 Studio，再接 SDK、AbilityFramework、Pilot、Skill 和 DeepSeek。基线冻结后，按 [PLAN.md](PLAN.md) 接入内核能力并做对照测试。
-
-## 独立原生实例与 RISC-V Bridge
-
-如需保留已有 Guest 的状态，可使用 `bash scripts/native-democtl.sh` 单独准备、启动和停止第二套原生实例。它默认使用 `build/native-guest`，并将 Studio 转发到宿主环回端口 `13101`。准备参数沿用上文，加入 `--vision-gate` 后，原生 Worker 会在机械臂或夹爪动作前调用 `IOC_VISION_CHECK`，过期帧会阻止动作下发。用 `python3 scripts/verify_native_platform.py --stage 3` 检查该实例。
-
-Guest 直连 DeepSeek 出现 TLS 握手超时时，可在 VM101 运行 `bash scripts/native-democtl.sh deepseek-proxy`。使用独立 Nginx 包时，将包含 `nginx` 和 `lib/` 的目录作为参数。Studio 的 DeepSeek Provider 填写 `http://10.0.2.2:18844/v1`，访问凭据继续由 Studio 托管。
-
-RISC-V Edge Agent 使用 `scripts/bridge-democtl.sh` 单独运行。其依赖和验证方式见 [Bridge 指南](tools/bridge/README.md)。

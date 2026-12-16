@@ -14,23 +14,20 @@ Usage: bash scripts/democtl.sh COMMAND
   prepare --archive FILE --python-root DIR --config FILE [--glibc-root DIR]
           [--base-rootfs FILE] [--smp CPUS] [--disk-size SIZE]
           [--ability-framework-bin FILE] [--robot-instance-bin FILE] [--compat COMPONENT]...
-          [--deepseek-nginx-dir DIR] [--vision-gate]
+          [--deepseek-nginx-dir DIR]
       Stage the original Semantic platform and build the x86_64 StarryOS kernel.
-      Optional compatibility components are server, studio and ability-worker.
-      --vision-gate checks camera freshness before native manipulation.
+      Optional components are server, studio, pilot, ability-worker and waypoint-ik.
   start       Boot the prepared guest with its persistent data disk.
   start-test  Boot a clean, disposable snapshot of the prepared guest.
   status      Show the active guest and check the Studio health endpoint.
   logs [--follow]
       Read the guest serial log.
-  deepseek-proxy [NGINX_DIR]
-      Terminate DeepSeek TLS on the host in the foreground (port 18844).
   stop [--force]
       Power off this guest. Use --force to exit QEMU after a shutdown timeout.
 
 EMBODIED_GUEST_DIR can select an absolute build directory.
 EMBODIED_STUDIO_PORT selects the host loopback port (default 3000).
-EMBODIED_GUEST_MEMORY sets QEMU memory (default 4G).
+EMBODIED_QEMU_ACCEL selects tcg (default) or kvm for both start modes.
 EMBODIED_OVMF_CODE and EMBODIED_OVMF_VARS can select a matching firmware pair.
 During prepare, FEATURES can enable optional StarryOS kernel features.
 EOF
@@ -71,12 +68,30 @@ try:
         conn.settimeout(1)
         if action == "console-stop":
             conn.connect(str(run / "console.sock"))
-            # Clear any unfinished console input and submit one shell line.
-            # A leading newline can leave only an empty command in the Guest.
-            conn.sendall(b"\x15sync; poweroff\n")
-            # Keep QEMU's chardev connected until the Guest consumes the line.
-            # Closing it immediately can drop bytes that have not been read.
-            deadline = time.monotonic() + 20
+            # Cancel the whole shell input, including a continued quoted line.
+            # Ctrl-U alone clears only the editable line. Verify execution of a
+            # split marker so local terminal echo cannot acknowledge shutdown.
+            conn.sendall(b"\x03")
+            time.sleep(0.25)
+            conn.sendall(b"\x15printf '%s%s\\n' D2_SHELL_ READY\n")
+            deadline = time.monotonic() + 8
+            recent = b""
+            while time.monotonic() < deadline:
+                try:
+                    chunk = conn.recv(2048)
+                except socket.timeout:
+                    continue
+                if not chunk:
+                    sys.exit(1)
+                recent = (recent + chunk)[-4096:]
+                if b"D2_SHELL_READY" in recent:
+                    break
+            else:
+                sys.exit(1)
+            conn.sendall(b"printf '%s%s\\n' D2_ SHUTTING_DOWN; sync; poweroff\n")
+            # The serial backend can echo one byte at a time; keep it attached
+            # until the guest receives the entire poweroff command.
+            deadline = time.monotonic() + 15
             recent = b""
             while time.monotonic() < deadline:
                 try:
@@ -86,7 +101,7 @@ try:
                 if not chunk:
                     sys.exit(0)
                 recent = (recent + chunk)[-4096:]
-                if b"poweroff" in recent:
+                if b"D2_SHUTTING_DOWN" in recent:
                     sys.exit(0)
             sys.exit(1)
         conn.connect(str(run / "qmp.sock"))
@@ -128,15 +143,10 @@ remembered_instance_alive() {
 
 prepare_guest() (
     local config_file='' archive='' python_root='' glibc_root='' base_rootfs='' deepseek_nginx_dir=''
-    local cpus=2 disk_size=8G ability_framework= robot_instance= stage mount_backend=loop kernel_path rootfs_log fsck_exit
-    local overlay_metadata_exclusions=ownership vision_gate=false
+    local cpus=1 disk_size=8G ability_framework= robot_instance= stage mount_backend=loop kernel_path rootfs_log fsck_exit
+    local overlay_metadata_exclusions=ownership
     local -a as_root=() prepare_args compat_args=()
     while (($#)); do
-        if [[ $1 == --vision-gate ]]; then
-            vision_gate=true
-            shift
-            continue
-        fi
         [[ $# -ge 2 ]] || die "Missing value for $1"
         case "$1" in
             --archive) archive=$2 ;;
@@ -154,7 +164,7 @@ prepare_guest() (
                     server) need go x86_64-linux-musl-gcc patch ;;
                     pilot) need go patch ;;
                     studio) need git node npm ;;
-                    ability-worker) need patch ;;
+                    ability-worker|waypoint-ik) need patch ;;
                     *) die "Unknown compatibility component: $2" ;;
                 esac
                 compat_args+=(--compat "$2") ;;
@@ -178,6 +188,8 @@ prepare_guest() (
         # Existing directories belong to the base rootfs. Copy the overlay
         # without asking FUSE to change their metadata.
         overlay_metadata_exclusions=ownership,mode,timestamps,xattr
+    elif ((EUID != 0)) && ! sudo -n true 2>/dev/null && command -v debugfs >/dev/null; then
+        mount_backend=debugfs
     else
         need mount umount
         if ((EUID != 0)); then
@@ -189,6 +201,9 @@ prepare_guest() (
 
     stage=$(mktemp -d "$work/.prepare.XXXXXXXX")
     unmount_staging() {
+        if [[ $mount_backend == debugfs ]]; then
+            return
+        fi
         if [[ $mount_backend == loop ]]; then
             "${as_root[@]}" umount "$stage/mount"
             return
@@ -227,10 +242,6 @@ prepare_guest() (
     if [[ -n "$robot_instance" ]]; then
         prepare_args+=(--robot-instance-bin "$robot_instance")
     fi
-    if [[ $vision_gate == true ]]; then
-        prepare_args+=(--vision-gate)
-        export FEATURES="${FEATURES:+$FEATURES,}embodied"
-    fi
     bash "$guest/prepare.sh" "${prepare_args[@]}"
     [[ ! -L "$work/admin-password" ]] || die 'The host admin-password file must not be a symlink.'
     if [[ ! -s "$work/admin-password" ]]; then
@@ -267,6 +278,13 @@ EOF
         e2fsck -fp "$output_image" || fsck_exit=$?
         ((fsck_exit <= 2)) || die "File system check failed for $output_image"
         resize2fs "$output_image"
+        if [[ $mount_backend == debugfs ]]; then
+            python3 "$guest/inject_ext4.py" --image "$output_image" --overlay "$stage/rootfs"
+            fsck_exit=0
+            e2fsck -fp "$output_image" || fsck_exit=$?
+            ((fsck_exit <= 2)) || die "Post-injection file system check failed for $output_image"
+            return
+        fi
         if [[ $mount_backend == fuse ]]; then
             fuse2fs "$output_image" "$stage/mount" -o fakeroot
         else
@@ -314,13 +332,17 @@ prepare_efi() {
 start_guest() {
     local mode=$1 port=${EMBODIED_STUDIO_PORT:-3000} cpus runner attempt
     local run="$work/run" disk="$work/seed.img" snapshot=',snapshot=on'
-    local memory=${EMBODIED_GUEST_MEMORY:-4G}
     local firmware_code=${EMBODIED_OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}
     local firmware_vars=${EMBODIED_OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}
     local LC_ALL=C
+    local accel=${EMBODIED_QEMU_ACCEL:-tcg} cpu_model
+    case "$accel" in
+        tcg) cpu_model=max ;;
+        kvm) cpu_model=host ;;
+        *) die 'EMBODIED_QEMU_ACCEL must be tcg or kvm.' ;;
+    esac
     [[ $port =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) ||
         die 'EMBODIED_STUDIO_PORT must be a valid TCP port.'
-    [[ $memory =~ ^[1-9][0-9]*[MG]$ ]] || die 'EMBODIED_GUEST_MEMORY must use M or G units.'
     [[ -f "$work/starryos.elf" && -f "$work/seed.img" && -f "$work/smp" ]] ||
         die 'Guest artifacts are missing. Run democtl.sh prepare.'
     ((${#run} + 13 < 108)) || die 'Guest directory is too long for QEMU Unix sockets; set EMBODIED_GUEST_DIR.'
@@ -349,7 +371,7 @@ start_guest() {
     # Use firmware packaged for the host QEMU version and a private EFI variable store.
     local qemu_run=${run//,/,,}
     nohup qemu-system-x86_64 \
-        -machine q35 -cpu max -m "$memory" -smp "$cpus" -display none -monitor none -no-reboot \
+        -machine q35 -accel "$accel" -cpu "$cpu_model" -m 4G -smp "$cpus" -display none -monitor none -no-reboot \
         -drive "if=pflash,format=raw,unit=0,readonly=on,file=${firmware_code//,/,,}" \
         -drive "if=pflash,format=raw,unit=1,file=$qemu_run/ovmf-vars.fd" \
         -drive "format=raw,file=fat:rw:$qemu_run/esp" \
@@ -444,31 +466,6 @@ stop_guest() {
     die 'QEMU has not exited yet. Check status.'
 }
 
-deepseek_proxy() {
-    (($# <= 1)) || die 'Usage: democtl.sh deepseek-proxy [NGINX_DIR]'
-    need awk sed flock
-    local binary resolver run="$work/host-deepseek"
-    local -a command
-    if (($#)); then
-        binary=$(realpath -- "$1/nginx")
-        [[ -x $binary ]] || die 'NGINX_DIR must contain an executable nginx.'
-        command=(env "LD_LIBRARY_PATH=$(dirname -- "$binary")/lib" "$binary")
-    else
-        need nginx
-        command=(nginx)
-    fi
-    [[ -r /etc/ssl/certs/ca-certificates.crt ]] || die 'Host TLS certificate bundle is missing.'
-    resolver=$(awk '$1 == "nameserver" && $2 ~ /^[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+$/ {print $2; exit}' /etc/resolv.conf)
-    [[ -n $resolver ]] || die 'The host resolver configuration has no IPv4 nameserver.'
-    mkdir -p -- "$run"
-    exec 9>"$run/lock"
-    flock -n 9 || die 'The host DeepSeek proxy is already running.'
-    sed -e "s/10[.]0[.]2[.]3 ipv6=off/$resolver ipv6=off/" \
-        -e 's@/opt/embodied-platform/ca-certificates.crt@/etc/ssl/certs/ca-certificates.crt@' \
-        "$guest/deepseek-nginx.conf" >"$run/nginx.conf"
-    exec "${command[@]}" -p "$run/" -c "$run/nginx.conf"
-}
-
 case "${1:-help}" in
     help|-h|--help) usage; exit ;;
 esac
@@ -490,6 +487,5 @@ case "$1" in
         fi
         ;;
     stop) shift; stop_guest "$@" ;;
-    deepseek-proxy) shift; deepseek_proxy "$@" ;;
     *) usage >&2; exit 2 ;;
 esac

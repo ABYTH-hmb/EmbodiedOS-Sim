@@ -1,0 +1,143 @@
+--- a/internal/server/http/router.go
++++ b/internal/server/http/router.go
+@@ -16,7 +16,14 @@
+ package http
+ 
+ import (
++	"encoding/json"
++	"io"
+ 	"net/http"
++	"os"
++	"strconv"
++	"strings"
++	"syscall"
++	"unsafe"
+ 
+ 	"github.com/go-chi/chi/v5"
+ 	chimiddleware "github.com/go-chi/chi/v5/middleware"
+@@ -66,6 +73,8 @@
+ 		r.Post("/auth/refresh", authHandlers.HandleRefresh)
+ 		r.Post("/auth/logout", authHandlers.HandleLogout)
+ 		r.Get("/system/ping", pingHandler())
++		r.Get("/system/embodied/status", embodiedStatusHandler())
++		r.Post("/system/embodied/vision-check", embodiedVisionCheckHandler())
+ 		r.Post("/pilot-enrollments", robotsH.HandleCreatePilotEnrollment)
+ 		r.Delete("/pilot-enrollments/{id}", robotsH.HandleRevokePilotEnrollment)
+ 
+@@ -319,3 +328,116 @@
+ 		})
+ 	}
+ }
++
++const (
++	embodiedDevicePath    = "/dev/embodied"
++	embodiedIocGetVersion = 1
++	embodiedIocGetInfo    = 2
++	embodiedIocGetMode    = 8
++	embodiedIocVisionChk  = 48
++	embodiedVisionMaxAge  = 1500000000
++)
++
++type embodiedInfo struct {
++	ABIVersion      uint64 `json:"abi_version"`
++	Submissions     uint64 `json:"submissions"`
++	SubmissionBytes uint64 `json:"submission_bytes"`
++	Completions     uint64 `json:"completions"`
++}
++
++type embVisionCheck struct {
++	CapturedNs uint64 `json:"captured_ns"`
++	CheckedNs  uint64 `json:"checked_ns"`
++	Allowed    uint64 `json:"allowed"`
++}
++
++func embodiedStatusHandler() http.HandlerFunc {
++	return func(w http.ResponseWriter, _ *http.Request) {
++		rawBytes, readErr := os.ReadFile(embodiedDevicePath)
++		if readErr != nil {
++			WriteJSON(w, http.StatusOK, map[string]any{
++				"available": false,
++				"error":     readErr.Error(),
++			})
++			return
++		}
++		rawText := string(rawBytes)
++		counters := make(map[string]uint64)
++		for _, line := range strings.Split(rawText, "\n") {
++			fields := strings.Fields(line)
++			if len(fields) >= 2 {
++				if v, err := strconv.ParseUint(fields[1], 10, 64); err == nil {
++					counters[fields[0]] = v
++				}
++			}
++		}
++		f, err := os.OpenFile(embodiedDevicePath, os.O_RDWR, 0)
++		if err != nil {
++			f, err = os.Open(embodiedDevicePath)
++		}
++		var abiVer uint64
++		var mode uint32
++		var info embodiedInfo
++		if err == nil {
++			defer f.Close()
++			_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(embodiedIocGetVersion), uintptr(unsafe.Pointer(&abiVer)))
++			_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(embodiedIocGetMode), uintptr(unsafe.Pointer(&mode)))
++			_, _, _ = syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(embodiedIocGetInfo), uintptr(unsafe.Pointer(&info)))
++		}
++		WriteJSON(w, http.StatusOK, map[string]any{
++			"available":   true,
++			"abi_version": abiVer,
++			"mode":        mode,
++			"info":        info,
++			"counters":    counters,
++			"raw":         rawText,
++		})
++	}
++}
++
++func embodiedVisionCheckHandler() http.HandlerFunc {
++	return func(w http.ResponseWriter, r *http.Request) {
++		var body struct {
++			CapturedNs uint64 `json:"captured_ns"`
++		}
++		if r.Body != nil {
++			raw, err := io.ReadAll(io.LimitReader(r.Body, 4096))
++			if err == nil && len(strings.TrimSpace(string(raw))) > 0 {
++				if err := json.Unmarshal(raw, &body); err != nil {
++					WriteJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
++					return
++				}
++			}
++		}
++		f, err := os.OpenFile(embodiedDevicePath, os.O_RDWR, 0)
++		if err != nil {
++			WriteJSON(w, http.StatusOK, map[string]any{
++				"available": false,
++				"error":     err.Error(),
++			})
++			return
++		}
++		defer f.Close()
++		req := embVisionCheck{CapturedNs: body.CapturedNs}
++		_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, f.Fd(), uintptr(embodiedIocVisionChk), uintptr(unsafe.Pointer(&req)))
++		if errno != 0 {
++			WriteJSON(w, http.StatusInternalServerError, map[string]any{
++				"available": true,
++				"error":     errno.Error(),
++			})
++			return
++		}
++		var ageNs uint64
++		if req.CapturedNs > 0 && req.CheckedNs >= req.CapturedNs {
++			ageNs = req.CheckedNs - req.CapturedNs
++		}
++		WriteJSON(w, http.StatusOK, map[string]any{
++			"available":   true,
++			"captured_ns": req.CapturedNs,
++			"checked_ns":  req.CheckedNs,
++			"age_ns":      ageNs,
++			"max_age_ns":  uint64(embodiedVisionMaxAge),
++			"allowed":     req.Allowed == 1,
++		})
++	}
++}

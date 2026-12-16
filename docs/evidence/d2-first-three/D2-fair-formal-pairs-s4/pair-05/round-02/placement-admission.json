@@ -1,0 +1,101 @@
+{
+  "wf": "wf-dd27f94c-69ca-4fca-b69d-a686801a55e8",
+  "placement_execution_id": null,
+  "carry_id": "rex-2964856f-f78a-4b58-979e-d0bc8ae9ea9d",
+  "carry_state": "completed",
+  "carry_last_server_update": "2026-12-09T23:55:38.192697632Z",
+  "carry_terminal_events": [
+    {
+      "seq": 88,
+      "time": "2026-12-09T23:42:52.050186072Z",
+      "state": "completed"
+    }
+  ],
+  "failed_agent_run": "run-7e6b8393-2993-4fef-a897-0f9c579b6f3d",
+  "tools": [
+    {
+      "type": "run.started",
+      "time": "2026-12-09T23:47:21.60828863Z",
+      "seq": 82044,
+      "tool": null,
+      "call_id": null,
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.call",
+      "time": "2026-12-09T23:49:21.099945543Z",
+      "seq": 82178,
+      "tool": "robot_run",
+      "call_id": "call_00_OhYRDG5I9dRb8tQExYjD2216",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.result",
+      "time": "2026-12-09T23:49:57.251605391Z",
+      "seq": 82180,
+      "tool": "robot_run",
+      "call_id": "call_00_OhYRDG5I9dRb8tQExYjD2216",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.call",
+      "time": "2026-12-09T23:49:59.964013491Z",
+      "seq": 82200,
+      "tool": "robot_get",
+      "call_id": "call_00_3dlb0PW8ib4xCrN8oUpP9083",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.result",
+      "time": "2026-12-09T23:50:40.329553079Z",
+      "seq": 82202,
+      "tool": "robot_get",
+      "call_id": "call_00_3dlb0PW8ib4xCrN8oUpP9083",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.call",
+      "time": "2026-12-09T23:50:52.630913767Z",
+      "seq": 82229,
+      "tool": "robot_get",
+      "call_id": "call_00_f5Y3oFFxvd5atsIaNpBs4432",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.result",
+      "time": "2026-12-09T23:51:25.962413948Z",
+      "seq": 82230,
+      "tool": "robot_get",
+      "call_id": "call_00_f5Y3oFFxvd5atsIaNpBs4432",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.call",
+      "time": "2026-12-09T23:51:55.331382548Z",
+      "seq": 82254,
+      "tool": "robot_run",
+      "call_id": "call_00_334RkSFGM0dSmW363Iek5064",
+      "robot_busy": false,
+      "referenced_executions": []
+    },
+    {
+      "type": "tool.result",
+      "time": "2026-12-09T23:52:31.220246781Z",
+      "seq": 82256,
+      "tool": "robot_run",
+      "call_id": "call_00_334RkSFGM0dSmW363Iek5064",
+      "robot_busy": true,
+      "referenced_executions": [
+        "rex-2964856f-f78a-4b58-979e-d0bc8ae9ea9d"
+      ]
+    }
+  ],
+  "reason": "Agent 契约纠正预算耗尽（已安排 2 次纠正）: Robot Agent未成功建立Robot Execution；最后工具错误 robot_run/ROBOT_BUSY: Robot 正由执行 rex-2964856f-f78a-4b58-979e-d0bc8ae9ea9d 占用，本次请求未启动。请查看原执行；需要更换任务时，先停止该执行并等待停止确认，不要自动重试 robot.run。"
+}

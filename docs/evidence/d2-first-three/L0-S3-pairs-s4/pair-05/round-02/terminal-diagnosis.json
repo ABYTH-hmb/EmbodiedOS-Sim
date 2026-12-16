@@ -1,0 +1,107 @@
+{
+  "conversation_id": "cs-84421824-45d7-4545-bc8d-58d8d3f884d6",
+  "workflow_id": "wf-56daad0d-3b22-4d34-9338-b4e0d7720520",
+  "benchmark_status": "paused_stuck",
+  "later_workflow_status": "paused",
+  "later_workflow_reason": "execution_state_unknown",
+  "later_update_time": "2026-12-10 03:25:34.811174859 +0000 UTC",
+  "executed_stage": "grasp-object",
+  "execution_id": "rex-eed2c0db-4104-499f-a0f8-31c3e9074ff8",
+  "lift_mm": 2.95167839993693,
+  "landing_error_mm": null,
+  "events": [
+    {
+      "sequence": 127,
+      "type": "action.terminal",
+      "timestamp": "2026-12-10T03:24:53.320163748Z",
+      "stage": "lift_and_verify",
+      "error": "LOAD_UNSTABLE_DURING_LIFT",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 128,
+      "type": "decision.required",
+      "timestamp": "2026-12-10T03:24:53.340017785Z",
+      "stage": "lift_and_verify",
+      "error": null,
+      "summary": "抬升没有形成可自动继续的确定双侧承载状态",
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 131,
+      "type": "agent.resolved",
+      "timestamp": "2026-12-10T03:24:55.68082913Z",
+      "stage": "lift_and_verify",
+      "error": null,
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 159,
+      "type": "action.terminal",
+      "timestamp": "2026-12-10T03:24:59.164973383Z",
+      "stage": "approach",
+      "error": "PLANNING_FAILED",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 173,
+      "type": "action.terminal",
+      "timestamp": "2026-12-10T03:24:59.938436184Z",
+      "stage": "approach",
+      "error": "PLANNING_FAILED",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 187,
+      "type": "action.terminal",
+      "timestamp": "2026-12-10T03:25:00.874113647Z",
+      "stage": "approach",
+      "error": "PLANNING_FAILED",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 188,
+      "type": "decision.required",
+      "timestamp": "2026-12-10T03:25:00.895134324Z",
+      "stage": "approach",
+      "error": null,
+      "summary": "Approach Action motion.move_end_effector 执行失败",
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 191,
+      "type": "agent.resolved",
+      "timestamp": "2026-12-10T03:25:03.37968401Z",
+      "stage": "approach",
+      "error": null,
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 192,
+      "type": "execution.terminal",
+      "timestamp": "2026-12-10T03:25:03.390673391Z",
+      "stage": null,
+      "error": "AGENT_ABORTED_GRASP",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    }
+  ],
+  "execution_status": "failed",
+  "execution_error_code": "AGENT_ABORTED_GRASP",
+  "execution_reason": "Approach 阶段 motion.move_end_effector 规划失败（PLANNING_FAILED：0.000s 时 left_tote_hook_1 与 tote-large-smoke 碰撞，physical_effect=none）。三种预接触策略 direct_bilateral、left_extract_first、right_extract_first 均已在规划阶段失败，当前无可用策略且 allowed_actions 仅允许 abort_subtask，故终止该抓取子任务，保留未持物状态待上层重新规划。"
+}

@@ -86,7 +86,6 @@ fn block_on_user_until_deadline<F: IntoFuture>(
 ) -> UserWaitOutcome<F::Output> {
     let executor = user_executor(task);
     block_on_with_abort(
-        task,
         user_wait_future(task, deadline, future),
         executor,
         deadline,
@@ -126,7 +125,6 @@ async fn user_wait_future<F: IntoFuture>(
 }
 
 fn block_on_with_abort<F, A>(
-    task: &UserTaskRef,
     future: F,
     executor: LocalExecutor,
     deadline: Option<MonotonicDeadline>,
@@ -138,7 +136,6 @@ where
 {
     let wait = WaitQueue::new();
     let output = executor.run(future.into_future(), |condition| {
-        let _proc_wait = task.as_thread().record_proc_future_wait();
         let ready = || condition.should_abort() || should_abort();
         if let Some(deadline) = deadline {
             let _timed_out = wait.wait_until_deadline(deadline, ready);

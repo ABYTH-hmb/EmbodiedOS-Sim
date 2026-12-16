@@ -27,6 +27,14 @@ use crate::{
     sync::{LockdepMutexExt, Mutex, RawSpinLock, try_reserve_irq_vec},
 };
 
+/// A prepared owner may acquire a cache lease while the address-space lock is
+/// released for fault preparation. Never start a mapping mutation on a page
+/// we already know cannot publish a mapping slot. Reserved/retired are not
+/// transient leases and must keep their normal invariant checks.
+fn fault_owner_has_active_lease(state: PageState) -> bool {
+    matches!(state, PageState::Writeback | PageState::Evicting)
+}
+
 fn complete_page_fault_with(
     handled: bool,
     vaddr: VirtAddr,
@@ -6621,6 +6629,12 @@ impl AddrSpace {
                 .materialization
                 .owner()
                 .expect("checked fault owner must remain present");
+            if fault_owner_has_active_lease(owner.page.state()) {
+                // No PTE, slot or rmap has changed in this attempt. Release
+                // the prepared provider and replan outside the MM lock. The
+                // later publication checks remain necessary and unchanged.
+                return PageFaultApplyOutcome::Cancel(FaultResult::Retry);
+            }
             let Some(desired_flags) = prepared.materialization.pte_flags() else {
                 return PageFaultApplyOutcome::Cancel(FaultResult::Retry);
             };
@@ -6786,11 +6800,34 @@ impl AddrSpace {
         ) {
             Ok(publication) => publication,
             Err(error) => {
-                warn!("could not publish prepared page owner for {vaddr:?}: {error}");
-                if self
-                    .restore_mapping_preimage(range, mapping_preimage)
-                    .is_err()
-                {
+                // Failure-only context: inspect identities, not page contents
+                // or physical addresses. A later SIGBUS alone cannot identify
+                // which precondition failed, or whether rollback succeeded.
+                let owner_page = &attempt
+                    .prepared()
+                    .materialization
+                    .owner()
+                    .expect("failed publication retains the prepared page")
+                    .page;
+                let slot = self.mapping_slots.get(&MappingSlotKey {
+                    space_id: self.id,
+                    va: owner_va,
+                });
+                warn!(
+                    "could not publish prepared page owner for {vaddr:?}: {error}; \
+                     transition={owner_transition:?} page_state={:?} slot_state={:?} \
+                     same_object={} same_paddr={} same_mapping={} repair_latched={}",
+                    owner_page.state(),
+                    slot.map(|s| s.state()),
+                    slot.is_some_and(|s| Arc::ptr_eq(&s.page, owner_page)),
+                    slot.is_some_and(|s| s.mapped_paddr() == Some(owner_paddr)),
+                    slot.is_some_and(
+                        |s| s.mapping == attempt.prepared().plan.operation.mapping_id()
+                    ),
+                    self.mutation_gate.needs_repair(),
+                );
+                if let Err(restore_error) = self.restore_mapping_preimage(range, mapping_preimage) {
+                    warn!("page-owner rollback failed for {vaddr:?}: {restore_error}");
                     self.mutation_gate.mark_needs_repair();
                     return PageFaultApplyOutcome::NeedsRepair(FaultResult::Retry);
                 }
@@ -7342,6 +7379,23 @@ mod tests {
     #[test]
     fn page_fault_completion_updates_only_success() {
         assert!(super::page_fault_completion_updates_only_success_for_test());
+    }
+
+    #[cfg_attr(axtest, axtest::axtest)]
+    #[cfg_attr(not(axtest), test)]
+    fn fault_preflight_only_defers_transient_cache_leases() {
+        use super::{PageState, fault_owner_has_active_lease};
+        for state in [PageState::Writeback, PageState::Evicting] {
+            assert!(fault_owner_has_active_lease(state));
+        }
+        for state in [
+            PageState::Reserved,
+            PageState::Present,
+            PageState::LazyFree,
+            PageState::Retired,
+        ] {
+            assert!(!fault_owner_has_active_lease(state));
+        }
     }
 
     #[cfg_attr(axtest, axtest::axtest)]

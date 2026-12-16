@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "execution_id": "rex-b7b82fd0-d968-4773-ba8c-50bef2002d6e",
+  "stage": "grasp",
+  "observer_status": "waiting_agent",
+  "final_recorded_status": "stopped",
+  "max_lift_mm": 2.662235091387133,
+  "landing_error_mm": null,
+  "events": [
+    {
+      "sequence": 115,
+      "time": "2026-12-10T02:17:25.428726595Z",
+      "type": "stage.completed",
+      "details": {
+        "stage": "grasp",
+        "summary": "候选 direct_bilateral-1 已形成无滑移的双侧稳定承载"
+      }
+    },
+    {
+      "sequence": 123,
+      "time": "2026-12-10T02:17:27.308490157Z",
+      "type": "action.terminal",
+      "details": {
+        "stage": "lift_and_verify",
+        "status": "failed",
+        "error": {
+          "code": "LOAD_NOT_STABLE",
+          "message": "双侧夹具接触、受力或传感状态不完整，禁止开始抬升: component://tool/left:hook_contact_missing, component://tool/left:hook_force_low"
+        },
+        "ability_task": "LiftHeldObject"
+      }
+    },
+    {
+      "sequence": 124,
+      "time": "2026-12-10T02:17:27.336596536Z",
+      "type": "decision.required",
+      "details": {
+        "stage": "lift_and_verify",
+        "summary": "抬升没有形成可自动继续的确定双侧承载状态"
+      }
+    },
+    {
+      "sequence": 125,
+      "time": null,
+      "type": "agent.requested",
+      "details": {
+        "stage": "lift_and_verify",
+        "status": "waiting_agent",
+        "reason": "抬升没有形成可自动继续的确定双侧承载状态"
+      }
+    },
+    {
+      "sequence": 129,
+      "time": "2026-12-10T02:17:27.5836459Z",
+      "type": "stop.outcome",
+      "details": {
+        "summary": "已确认夹爪保持物体，等待人工或后续恢复",
+        "safe": true,
+        "physical_state": "holding_object",
+        "requires_intervention": true
+      }
+    },
+    {
+      "sequence": 130,
+      "time": "2026-12-10T02:17:27.602119345Z",
+      "type": "skill.stop.finalized",
+      "details": {
+        "status": "stopped"
+      }
+    }
+  ]
+}

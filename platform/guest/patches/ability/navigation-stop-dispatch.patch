@@ -1,0 +1,11 @@
+--- a/r1pro_abilities/handlers/navigation.py
++++ b/r1pro_abilities/handlers/navigation.py
+@@ -44,7 +44,7 @@
+         if task_name == "PlanRoute":
+             return self._plan_route(data, invocation_id, digest)
+         if task_name == "FollowRoute":
+-            if data.get("reason"):
++            if data.get("reason") is not None and data.get("mode") is not None:
+                 return self._hold(data, invocation_id, digest)
+             return self._follow_route(data, invocation_id, digest)
+         if task_name == "VerifyArrival":

@@ -139,7 +139,6 @@ pub fn new_user_task(
             let saved_sysno = uctx.sysno();
             let continuation_ip = uctx.ip();
             let is_syscall = matches!(reason, ReturnReason::Syscall);
-            thr.record_proc_user_registers(&uctx, is_syscall);
             let mut syscall_restart = SyscallRestart::Allowed;
 
             if stop_for_pending_ptrace_event(thr, &mut uctx) {
@@ -153,7 +152,6 @@ pub fn new_user_task(
                         && let Some(resume_signo) =
                             ptrace_syscall_stop_current(thr, Signo::SIGTRAP, &mut uctx, saved_sysno)
                     {
-                        thr.record_proc_user_registers(&uctx, true);
                         enqueue_ptrace_syscall_resume_signal(thr, resume_signo);
                     }
 

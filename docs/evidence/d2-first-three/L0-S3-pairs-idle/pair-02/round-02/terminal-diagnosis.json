@@ -1,0 +1,57 @@
+{
+  "conversation_id": "cs-369410fc-34d6-4deb-93f9-21bc6eb99c4c",
+  "workflow_id": "wf-16099f57-b41c-49c4-b0ae-5fade26ab087",
+  "benchmark_status": "stopped",
+  "later_workflow_status": "stopped",
+  "later_workflow_reason": "robot_execution_failed_but_held",
+  "later_update_time": "2026-12-10 02:40:53.70523885 +0000 UTC",
+  "executed_stage": "grasp-object",
+  "execution_id": "rex-bb7696d1-98c8-4f45-8c7e-c88ac415f9a9",
+  "lift_mm": 3.071817818934841,
+  "landing_error_mm": null,
+  "events": [
+    {
+      "sequence": 120,
+      "type": "action.terminal",
+      "timestamp": "2026-12-10T02:40:47.09214068Z",
+      "stage": "lift_and_verify",
+      "error": "LOAD_NOT_STABLE",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 121,
+      "type": "decision.required",
+      "timestamp": "2026-12-10T02:40:47.110988377Z",
+      "stage": "lift_and_verify",
+      "error": null,
+      "summary": "抬升没有形成可自动继续的确定双侧承载状态",
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 124,
+      "type": "agent.resolved",
+      "timestamp": "2026-12-10T02:40:53.511439636Z",
+      "stage": "lift_and_verify",
+      "error": null,
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    },
+    {
+      "sequence": 128,
+      "type": "execution.terminal",
+      "timestamp": "2026-12-10T02:40:53.668995645Z",
+      "stage": null,
+      "error": "AGENT_ABORTED_GRASP",
+      "summary": null,
+      "physical_state": null,
+      "safe": null
+    }
+  ],
+  "execution_status": "failed",
+  "execution_error_code": "AGENT_ABORTED_GRASP",
+  "execution_reason": "双层检查显示右侧钩爪接触缺失且受力不足（LOAD_NOT_STABLE），主侧未夹紧，抬升未建立可继续的双侧承载状态，物理效果为 none；允许动作中仅有 retry_verification/abort_subtask，重复验证不改变右侧接触与受力状态，因此终止本抓取子任务，由上层按可用策略重新规划抓取。"
+}

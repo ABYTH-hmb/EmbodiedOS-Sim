@@ -1,0 +1,123 @@
+--- a/r1pro_abilities/entrypoint.py
++++ b/r1pro_abilities/entrypoint.py
+@@ -170,6 +170,11 @@
+             from .service import prepare_role
+ 
+             prepare_role(role)
++            if ability_name == "R1ProGraspPlanning.V2" and os.environ.get("EMBODIED_FAIR_PLANNER_TIMING") == "1":
++                from . import fair_timing
++                from .handlers import grasp_planning
++
++                fair_timing.install(app, grasp_planning)
+ 
+         def on_connect(self) -> None:
+             from semantic_robot_sdk_core import load_robot_deployment
+--- /dev/null
++++ b/r1pro_abilities/fair_timing.py
+@@ -0,0 +1,106 @@
++"""Opt-in, read-only timings for one simulated grasp planner; never serialize inputs/results."""
++import os
++import stat
++import threading
++import time
++from functools import wraps
++
++ENABLED = "EMBODIED_FAIR_PLANNER_TIMING"
++DEST = "/tmp/embodied-fair-planner-timing.log"
++
++
++def install(app, planner, *, emit=None, clock=time.monotonic_ns):
++    if os.environ.get(ENABLED) != "1":
++        return False
++    if getattr(app, "_embodied_fair_planner_probe", False):
++        return False
++    if emit is None:
++        # A failing diagnostic must never make a skill fail or redirect its output.
++        try:
++            fd = os.open(DEST, os.O_APPEND | os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
++            if not stat.S_ISREG(os.fstat(fd).st_mode):
++                os.close(fd)
++                return False
++        except (AttributeError, OSError):
++            return False
++        def emit(message):
++            try:
++                os.write(fd, (message + "\n").encode("ascii"))
++            except OSError:
++                pass
++    local = threading.local()
++    def log(event, start=0, **fields):
++        stamp = clock()
++        values = {"mono_ns": stamp, "pid": os.getpid(), "event": event, **fields}
++        if start:
++            values["elapsed_ms"] = (stamp - start) // 1_000_000
++        try:
++            emit(" ".join(f"{k}={v}" for k, v in values.items()))
++        except Exception:
++            pass
++        return stamp
++
++    def thread_cpu():
++        try:
++            return time.thread_time_ns()
++        except (AttributeError, OSError, RuntimeError):
++            return None
++    def cpu_elapsed(start):
++        end = thread_cpu()
++        return {} if start is None or end is None or end < start else {"thread_cpu_ms": (end - start) // 1_000_000}
++
++    core = planner.GraspPlanningHandler.execute
++    @wraps(core)
++    def timed_plan(self, task_name, *args, **kwargs):
++        if task_name != "GenerateCandidates":
++            return core(self, task_name, *args, **kwargs)
++        prev = getattr(local, "candidate", None)
++        local.candidate = 0
++        cpu = thread_cpu()
++        start = log("plan.begin")
++        try:
++            return core(self, task_name, *args, **kwargs)
++        finally:
++            log("plan.end", start, candidates=local.candidate, **cpu_elapsed(cpu))
++            local.candidate = prev
++
++    check = planner._candidate_reachability
++    @wraps(check)
++    def timed_check(*args, **kwargs):
++        if getattr(local, "candidate", None) is None:
++            return check(*args, **kwargs)
++        local.candidate += 1
++        index = local.candidate
++        cpu = thread_cpu()
++        start = log("candidate.begin", index=index)
++        try:
++            return check(*args, **kwargs)
++        finally:
++            log("candidate.end", start, index=index, **cpu_elapsed(cpu))
++
++    status = app.view_functions["get_task_status"]
++    n = 0
++    last_emit = 0
++    @wraps(status)
++    def timed_status(*args, **kwargs):
++        # The installed Werkzeug server handles requests serially. Never log bodies or task IDs.
++        nonlocal n, last_emit
++        n += 1
++        seq = n
++        begin = clock()
++        report = seq == 1 or begin - last_emit >= 3_000_000_000
++        if report:
++            last_emit = begin
++            log("status.enter", seq=seq)
++        try:
++            return status(*args, **kwargs)
++        finally:
++            if report or clock() - begin > 500_000_000:
++                log("status.return", begin, seq=seq)
++
++    planner.GraspPlanningHandler.execute = timed_plan
++    planner._candidate_reachability = timed_check
++    app.view_functions["get_task_status"] = timed_status
++    app._embodied_fair_planner_probe = True
++    log("installed")
++    return True

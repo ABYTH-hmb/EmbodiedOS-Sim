@@ -1,0 +1,151 @@
+{
+  "experiment": "Exp-A",
+  "target": "linux",
+  "stage_tag": "L0-S3-pairs-idle/pair-02",
+  "timestamp": "2026-12-10T02:40:53Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "stopped",
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com/v1",
+    "prompt": "把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果",
+    "conversation_id": "cs-369410fc-34d6-4deb-93f9-21bc6eb99c4c",
+    "proposal_id": "plan-61f84626-f506-4a29-b998-2ca1dbc58e3f",
+    "ttfp_s": 16.83749850600725,
+    "e2e_wct_s": 68.0632990890008,
+    "ttfm_s": 29.263610464,
+    "workflow_id": "wf-16099f57-b41c-49c4-b0ae-5fade26ab087",
+    "tasks": [
+      {
+        "id": "move-tote-a-to-b",
+        "title": null,
+        "status": "stopped",
+        "reason": "user_stopped",
+        "subtasks": [
+          {
+            "id": "st-1-nav-to-source",
+            "skill_name": "semantic-navigation",
+            "status": "completed",
+            "execution_id": "rex-b1c8c54a-bdb8-413c-adba-a32f168c16c7"
+          },
+          {
+            "id": "st-2-grasp-tote",
+            "skill_name": "grasp-object",
+            "status": "stopped",
+            "execution_id": "rex-bb7696d1-98c8-4f45-8c7e-c88ac415f9a9"
+          },
+          {
+            "id": "st-3-nav-to-target",
+            "skill_name": "semantic-navigation",
+            "status": "stopped",
+            "execution_id": null
+          },
+          {
+            "id": "st-4-place-tote",
+            "skill_name": "place-object",
+            "status": "stopped",
+            "execution_id": null
+          }
+        ]
+      }
+    ],
+    "observation_errors": {},
+    "prompt_submitted": true,
+    "paused_tasks": [],
+    "reconciliation_events": [],
+    "workflow_deadline_s": 600.0,
+    "observed_workflow_status": "stopped",
+    "pending_interactions": [],
+    "metering": {
+      "calls": 8,
+      "prompt_tokens": 45695,
+      "completion_tokens": 6720,
+      "total_tokens": 52415,
+      "per_run": [
+        {
+          "run_id": "run-794e7b19-876f-4704-965d-3fc06d3e7f0c",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 3421,
+          "completion_tokens": 1098,
+          "total_tokens": 4519
+        },
+        {
+          "run_id": "run-b3624441-bf03-4ebd-a7f8-1eede813ee1b",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 7261,
+          "completion_tokens": 519,
+          "total_tokens": 7780
+        },
+        {
+          "run_id": "run-16a7310e-14ef-4aad-acdb-fa78ae6c2030",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 7045,
+          "completion_tokens": 533,
+          "total_tokens": 7578
+        },
+        {
+          "run_id": "run-dce29f5a-566e-48e6-9b1c-a9bf2e256927",
+          "kind": "task_planning",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 8138,
+          "completion_tokens": 1184,
+          "total_tokens": 9322
+        },
+        {
+          "run_id": "run-35302c0f-e259-43b6-8ab4-5ee0c9d7bcd3",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 3,
+          "prompt_tokens": 19830,
+          "completion_tokens": 3386,
+          "total_tokens": 23216
+        }
+      ]
+    },
+    "physical": {
+      "sample_count": 1358,
+      "duration_s": 68.069937362,
+      "ttfm_s": 29.263610464,
+      "path_length_m": 0.5663142066272422,
+      "ideal_path_m": null,
+      "spl_if_success": null,
+      "rms_jerk_mps3": 5.633445508694537,
+      "max_tote_lift_m": 0.003071817818934841,
+      "end_tote_pos_m": [
+        -0.0012607257757166306,
+        1.4887713863311258,
+        0.31954763695027033
+      ],
+      "end_place_err_xy_mm": 1207.7301771503785,
+      "end_base_pos_m": [
+        7.650585886608556e-05,
+        0.5101102869452894,
+        0.01
+      ],
+      "end_base_yaw_rad": 1.5688549851208353,
+      "end_in_hold": true,
+      "end_grippers_released": false
+    }
+  },
+  "comparisons": {}
+}

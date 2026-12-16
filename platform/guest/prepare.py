@@ -38,10 +38,17 @@ def parse_args():
     parser.add_argument('--config', default=HERE / 'config.env.example', type=Path, metavar='FILE')
     parser.add_argument('--ability-framework-bin', type=Path, metavar='FILE')
     parser.add_argument('--robot-instance-bin', type=Path, metavar='FILE')
-    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker'), default=[])
+    parser.add_argument('--compat', action='append', choices=('server', 'studio', 'pilot', 'ability-worker', 'waypoint-ik'), default=[])
     parser.add_argument('--deepseek-nginx-dir', type=Path, metavar='DIR')
-    parser.add_argument('--vision-gate', action='store_true', help='Enable the StarryOS camera gate')
     return parser.parse_args()
+
+
+def _is_relative_to(path, other):
+    try:
+        path.relative_to(other)
+        return True
+    except ValueError:
+        return False
 
 
 def sha256(path):
@@ -85,7 +92,10 @@ def stage_glibc(root, product, glibc_root):
         shutil.copy2(source, target)
 
     # The loader and libc must be a compatible pair from the same source prefix.
-    result = subprocess.check_output([root / 'lib64' / loader, '--version'], text=True)
+    try:
+        result = subprocess.check_output([root / 'lib64' / loader, '--version'], text=True, stderr=subprocess.DEVNULL)
+    except subprocess.CalledProcessError:
+        result = subprocess.check_output([root / 'lib64' / loader, str(product_lib / 'libc.so.6')], text=True)
     min_glibc = LOCK['SEMANTIC_MIN_GLIBC']
     installed = re.findall(r'\b\d+\.\d+\b', result.splitlines()[0])[-1]
     if tuple(map(int, installed.split('.'))) < tuple(map(int, min_glibc.split('.'))):
@@ -114,7 +124,7 @@ def stage_deepseek_proxy(root, product, source):
                                       os.pathsep.join(map(str, libraries)), '--list', proxy / 'nginx'], text=True)
     for path in re.findall(r'=> (/[^\n]+?) \(0x', linked):
         dependency = Path(path).resolve()
-        if dependency != loader.resolve() and not any(dependency.is_relative_to(directory.resolve()) for directory in libraries):
+        if dependency != loader.resolve() and not any(_is_relative_to(dependency, directory.resolve()) for directory in libraries):
             raise SystemExit(f'Add the Nginx dependency {Path(path).name} to {source / "lib"}')
 
 
@@ -230,7 +240,9 @@ def patch_semantic_sources(temporary, component, paths, patches):
     return source, overlay.resolve()
 
 
-def build_compatible_server(product, temporary):
+def build_compatible_server(product, temporary, *, wait_for_robot=None):
+    if wait_for_robot is None:
+        wait_for_robot = os.environ.get('EMBODIED_GUEST_WAIT_ROBOT_READY') == '1'
     source, overlay = patch_semantic_sources(temporary, 'server', (
         'internal/bootstrap/robot_map_checkpoint.go', 'internal/robot/service.go',
         'internal/store/robot.go', 'internal/workflow/scheduler.go',
@@ -239,8 +251,10 @@ def build_compatible_server(product, temporary):
         'internal/bootstrap/managed_robot_runtime.go', 'internal/robotruntime/catalog.go',
         'internal/simulation/robot_lifecycle.go', 'internal/simulation/robot_lifecycle_test.go',
         'internal/simulation/registry.go', 'internal/simulation/catalog_timeout_test.go',
+        'internal/server/http/router.go',
     ), ('paired-pilot-checkpoint.patch', 'viewer-download-timeout.patch',
-        'managed-startup-budget.patch', 'scene-start-budget.patch'))
+        'managed-startup-budget.patch', 'scene-start-budget.patch', 'embodied-dev-api.patch')
+       + (('robot-skill-handoff.patch',) if wait_for_robot else ()))
     env = dict(os.environ, CGO_ENABLED='1', CC='x86_64-linux-musl-gcc', GOOS='linux', GOARCH='amd64')
     subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=musl,netgo,osusergo',
                     '-ldflags=-linkmode=external -extldflags=-static', '-o',
@@ -251,7 +265,7 @@ def build_compatible_server(product, temporary):
 def build_compatible_pilot(product, temporary):
     source, overlay = patch_semantic_sources(temporary, 'pilot', (
         'internal/pilot/abilityframework.go', 'internal/pilot/abilityframework_test.go',
-    ), ('task-status-retry.patch',))
+    ), ('task-status-retry.patch', 'embodied-pilot.patch'))
     binary = temporary / 'semantic-pilot'
     env = dict(os.environ, CGO_ENABLED='0', GOOS='linux', GOARCH='amd64')
     subprocess.run(['go', 'build', '-overlay', str(overlay), '-trimpath', '-buildvcs=false', '-tags=netgo,osusergo',
@@ -281,7 +295,7 @@ def build_compatible_studio(product, temporary):
     shutil.copytree(studio / 'dist', product / 'web')
 
 
-def stage_robot_python(product, temporary, compat, framework, instance_launcher, *, vision_gate):
+def stage_robot_python(product, temporary, compat, framework, instance_launcher):
     python = product / 'python'
     bundle = product / 'robot-bundles' / BUNDLE
     venv = bundle / 'python/venv'
@@ -298,24 +312,15 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher,
     # staging leaves the installed files intact without another wheel copy.
     subprocess.run([uv, 'pip', 'install', '--python', venv / 'bin/python', '--link-mode', 'hardlink',
                     '--no-index', '--no-deps', *wheels], env=env, check=True)
+    ability_patches = []
     if 'ability-worker' in compat:
-        for patch in ('ability-bootstrap.patch', 'collision-only-kinematics.patch'):
-            subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
-                            '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
-    if vision_gate:
-        package = site_packages / 'r1pro_abilities'
-        shutil.copyfile(HERE / 'vision_gate.py', package / 'vision_gate.py')
-        service = package / 'service.py'
-        source = service.read_text(encoding='utf-8')
-        dispatch = '            record = self.handler.execute(task_name, data, invocation, digest)'
-        if source.count(dispatch) != 1:
-            raise SystemExit('The pinned Ability service has no unique motion dispatch hook')
-        gate = (
-            '            from .vision_gate import check_motion_frame\n\n'
-            '            check_motion_frame(self.sdk, task_name)\n'
-        )
-        service.write_text(source.replace(dispatch, gate + dispatch), encoding='utf-8')
-
+        ability_patches.extend(('ability-bootstrap.patch', 'collision-only-kinematics.patch',
+                                'navigation-stop-dispatch.patch'))
+    if 'waypoint-ik' in compat:
+        ability_patches.append('bilateral-waypoint-step.patch')
+    for patch in ability_patches:
+        subprocess.run(['patch', '--batch', '--forward', '--fuzz=0', '-p1',
+                        '-i', PATCHES / 'ability' / patch], cwd=site_packages, check=True)
     if instance_launcher is not None:
         (bundle / 'bin/semantic-robot-instance').write_bytes(instance_launcher)
         print(f'Robot instance launcher override SHA-256 {hashlib.sha256(instance_launcher).hexdigest()}', flush=True)
@@ -323,7 +328,7 @@ def stage_robot_python(product, temporary, compat, framework, instance_launcher,
         (bundle / 'bin/AbilityFramework').write_bytes(framework)
         manifest = bundle / 'bundle.yaml'
         text = manifest.read_text(encoding='utf-8')
-        text, count = re.subn(r'^([ \t]+readinessTimeout:)[ \t]+\S+[ \t]*$', r'\1 12m', text,
+        text, count = re.subn(r'^([ \t]+readinessTimeout:)[ \t]+\S+[ \t]*$', r'\1 60m', text,
                               flags=re.MULTILINE)
         if count != 1:
             raise SystemExit('Pinned Bundle must contain one readinessTimeout')
@@ -370,7 +375,7 @@ print(f'Verified R1 Pro geometry: {model.nq} positions, {collision.ngeoms} colli
         if path.is_symlink():
             target = Path(os.readlink(path))
             if target.is_absolute():
-                if not target.is_relative_to(python):
+                if not _is_relative_to(target, python):
                     raise SystemExit(f'Virtual environment links outside the staged Python: {path}')
                 path.unlink()
                 path.symlink_to(os.path.relpath(target, path.parent))
@@ -422,10 +427,9 @@ def main():
         if args.deepseek_nginx_dir:
             stage_deepseek_proxy(root, product, args.deepseek_nginx_dir)
         shutil.copytree(python_root, product / 'python', symlinks=True)
-        if not (product / 'python' / PYTHON_PATH).resolve().is_relative_to(product / 'python'):
+        if not _is_relative_to((product / 'python' / PYTHON_PATH).resolve(), product / 'python'):
             raise SystemExit('The standalone Python executable links outside its staged prefix')
-        stage_robot_python(product, temporary, args.compat, framework, instance_launcher,
-                           vision_gate=args.vision_gate)
+        stage_robot_python(product, temporary, args.compat, framework, instance_launcher)
 
         for name in ('etc/ssl/certs/ca-certificates.crt', 'etc/pki/tls/certs/ca-bundle.crt'):
             if (args.glibc_root / name).is_file():
@@ -441,11 +445,11 @@ def main():
             raise SystemExit('Configure an admin password file path in config.env instead of a password value')
         if 'server' in args.compat:
             # The compatible Server also leaves this budget available to the scene lifecycle.
-            readiness = '12m' if framework is not None else '8m'
+            readiness = '60m' if framework is not None else '8m'
             config_text = (f': "${{SEMANTIC_ROBOT_RUNTIME_READINESS_TIMEOUT:={readiness}}}"\n'
-                           ': "${EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS:=600}"\n' + config_text)
+                           ': "${EMBODIED_MUJOCO_SCENE_START_TIMEOUT_SECONDS:=3600}"\n' + config_text)
         if framework is not None:
-            config_text = ('EMBODIED_AF_STARTUP_TIMEOUT_SECONDS=540\nGLOG_minloglevel=1\n'
+            config_text = ('EMBODIED_AF_STARTUP_TIMEOUT_SECONDS=600\nGLOG_minloglevel=1\n'
                            'PYTHONDONTWRITEBYTECODE=1\n' + config_text)
         if instance_launcher is not None:
             config_text = 'EMBODIED_ABILITY_POLL_INTERVAL=2s\n' + config_text

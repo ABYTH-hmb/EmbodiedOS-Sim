@@ -1,0 +1,166 @@
+{
+  "experiment": "Exp-A",
+  "target": "starry",
+  "stage_tag": "D2-fair-formal-pairs-idle/pair-05",
+  "timestamp": "2026-12-09T21:23:58Z",
+  "config": {
+    "iters": 5,
+    "s2_iters": 2,
+    "via": "pilot",
+    "load": "both",
+    "mode": "live-ai"
+  },
+  "s1_abilities": {},
+  "s2_skill_nav": {},
+  "s3_live_ai": {
+    "status": "completed",
+    "model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com/v1",
+    "prompt": "把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果",
+    "conversation_id": "cs-9b4ce727-0ba0-4453-82b0-966284c947bc",
+    "proposal_id": "plan-af08bf09-fbf6-4aba-83aa-165859949ca3",
+    "ttfp_s": 10.380624705998343,
+    "e2e_wct_s": 244.5127709209919,
+    "ttfm_s": 26.969956357,
+    "workflow_id": "wf-92786093-b8d3-477c-976a-b11535508ed2",
+    "tasks": [
+      {
+        "id": "task-move-tote",
+        "title": null,
+        "status": "completed",
+        "reason": null,
+        "subtasks": [
+          {
+            "id": "subtask-cfd1a2c1-5f16-483f-afc6-99ac0bc10be5",
+            "skill_name": "semantic-navigation",
+            "status": "completed",
+            "execution_id": "rex-4e6d1060-c447-44ba-897a-7f9acbea3f65"
+          },
+          {
+            "id": "st-2-grasp-source-tote",
+            "skill_name": "grasp-object",
+            "status": "completed",
+            "execution_id": "rex-23d73feb-ad97-40a0-9c8d-09b8360d8f6f"
+          },
+          {
+            "id": "st-3-nav-to-target-slot",
+            "skill_name": "semantic-navigation",
+            "status": "completed",
+            "execution_id": "rex-47c0493b-7ea1-46ce-a1c2-227d27c3d257"
+          },
+          {
+            "id": "st-4-place-into-target-slot",
+            "skill_name": "place-object",
+            "status": "completed",
+            "execution_id": "rex-b2c7749c-4b11-4770-a8ae-f8aa5db443eb"
+          }
+        ]
+      }
+    ],
+    "paused_tasks": [],
+    "pending_interactions": [],
+    "metering": {
+      "calls": 13,
+      "prompt_tokens": 87792,
+      "completion_tokens": 6518,
+      "total_tokens": 94310,
+      "per_run": [
+        {
+          "run_id": "run-f60519cd-5331-4b8c-9b40-98dd7398008b",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 10309,
+          "completion_tokens": 657,
+          "total_tokens": 10966
+        },
+        {
+          "run_id": "run-b3c98476-d09e-415a-882d-06b708176a05",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 7135,
+          "completion_tokens": 256,
+          "total_tokens": 7391
+        },
+        {
+          "run_id": "run-b8d6690d-f036-4734-aa38-a041e15b505c",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 14739,
+          "completion_tokens": 670,
+          "total_tokens": 15409
+        },
+        {
+          "run_id": "run-4b6e53a6-7bc7-49a9-9b81-cf4c8a5a89d8",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 1,
+          "prompt_tokens": 6988,
+          "completion_tokens": 354,
+          "total_tokens": 7342
+        },
+        {
+          "run_id": "run-793cb7b4-36e2-45e3-8553-bbf64c4b5604",
+          "kind": "task_execution",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 14046,
+          "completion_tokens": 563,
+          "total_tokens": 14609
+        },
+        {
+          "run_id": "run-32d2fcb6-6034-4dec-84a4-5cfa835019d5",
+          "kind": "task_planning",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 2,
+          "prompt_tokens": 7706,
+          "completion_tokens": 1917,
+          "total_tokens": 9623
+        },
+        {
+          "run_id": "run-a427dc46-60a4-4374-8ee8-05d890d067e4",
+          "kind": "conversation",
+          "endpoint": "deepseek-flash",
+          "status": "completed",
+          "calls": 4,
+          "prompt_tokens": 26869,
+          "completion_tokens": 2101,
+          "total_tokens": 28970
+        }
+      ]
+    },
+    "physical": {
+      "sample_count": 4710,
+      "duration_s": 244.516840422,
+      "ttfm_s": 26.969956357,
+      "path_length_m": 1.7134829272873475,
+      "ideal_path_m": null,
+      "spl_if_success": null,
+      "rms_jerk_mps3": 6.197850660959215,
+      "max_tote_lift_m": 0.3165754645845177,
+      "end_tote_pos_m": [
+        1.1895450307248812,
+        1.2886250931120649,
+        0.3196238729562614
+      ],
+      "end_place_err_xy_mm": 1.448228570286374,
+      "end_base_pos_m": [
+        1.1900189219888415,
+        0.5099003411028655,
+        0.01
+      ],
+      "end_base_yaw_rad": 1.570681253721901,
+      "end_in_hold": true,
+      "end_grippers_released": true
+    }
+  },
+  "comparisons": {}
+}

@@ -1,0 +1,50 @@
+{
+  "experiment": "Exp-F",
+  "target": "starry",
+  "stage_tag": "D2-opt1-formal",
+  "timestamp": "2026-12-10T06:08:28Z",
+  "f1_safe_stop": {
+    "execution_id": "rex-103eb3e3-bfa0-485a-b5e4-8a55ad3c421a",
+    "motion_started_before_stop": true,
+    "final_status": "stopped",
+    "safe_stopped": true,
+    "stop_ack_ms": 247.54143197787926,
+    "pos_at_stop_cmd": [
+      -1.337017026223783e-06,
+      0.007040017183021259,
+      0.01
+    ],
+    "pos_after_settle": [
+      3.2027698397799496e-05,
+      0.04758814693425884,
+      0.01
+    ],
+    "stopping_distance_mm": 40.54814347818446,
+    "passed": true
+  },
+  "f2_idempotency": {
+    "request_key": "expf-1796882887-f2-idem-1796882887703",
+    "first_http": 202,
+    "first_execution_id": "rex-8554e461-6a30-45ca-bb10-a027464fcff4",
+    "second_http": 202,
+    "second_execution_id": "rex-8554e461-6a30-45ca-bb10-a027464fcff4",
+    "same_execution_returned": true,
+    "second_rejected": false,
+    "duplicate_violations": 0,
+    "passed": true
+  },
+  "f3_invalid_contract": {
+    "http_status": 500,
+    "final_status": "http_500",
+    "response_error": "ROBOT_OPERATION_FAILED",
+    "rejected": true,
+    "base_displacement_mm": 0.0,
+    "passed": true
+  },
+  "summary": {
+    "safe_stop_rate": 1.0,
+    "duplicate_violations": 0,
+    "invalid_contract_rejected": true,
+    "all_passed": true
+  }
+}

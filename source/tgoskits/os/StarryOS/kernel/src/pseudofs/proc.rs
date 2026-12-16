@@ -20,7 +20,7 @@ use ax_std::os::arceos::task::{
     sched::{CpuId, CpuSet},
     thread::ThreadState,
 };
-use axfs_ng_vfs::{DeviceId, Filesystem, MetadataUpdate, NodeOps, NodePermission, NodeType, VfsError, VfsResult};
+use axfs_ng_vfs::{DeviceId, Filesystem, NodePermission, NodeType, VfsError, VfsResult};
 use kernel_elf_parser::{AuxEntry, AuxType};
 use zerocopy::IntoBytes;
 
@@ -880,83 +880,6 @@ fn render_thread_status(
     ))
 }
 
-fn proc_thread_inspection_allowed(reader: &Thread, target: &Thread, target_cred: &Cred) -> bool {
-    if Arc::ptr_eq(&reader.proc_data, &target.proc_data) {
-        return true;
-    }
-
-    let reader_ns = reader.proc_data.namespace_snapshot();
-    let target_ns = target.proc_data.namespace_snapshot();
-    let same_user_ns = Arc::ptr_eq(&reader_ns.user_ns, &target_ns.user_ns);
-    let reader_cred = reader.cred();
-    if reader_cred.has_cap_sys_ptrace() && (same_user_ns || reader_ns.in_initial_user_ns()) {
-        return true;
-    }
-
-    same_user_ns
-        && target.proc_data.dumpable() == 1
-        && [target_cred.uid, target_cred.euid, target_cred.suid]
-            .iter()
-            .all(|uid| *uid == reader_cred.fsuid)
-        && [target_cred.gid, target_cred.egid, target_cred.sgid]
-            .iter()
-            .all(|gid| *gid == reader_cred.fsgid)
-        && target_cred.cap_permitted & !reader_cred.cap_effective == 0
-}
-
-fn render_proc_syscall(task: &WeakUserTaskRef) -> VfsResult<String> {
-    let task = require_proc_task(task)?;
-    let reader = current_user_task();
-    let target = task.as_thread();
-    let cred = target.cred();
-    if !proc_thread_inspection_allowed(reader.as_thread(), target, &cred) {
-        return Err(VfsError::OperationNotPermitted);
-    }
-
-    let may_snapshot = || {
-        core::ptr::eq(reader.as_thread(), target) || task.state() == ThreadState::Blocked
-    };
-    if !may_snapshot() {
-        return Ok("running\n".into());
-    }
-    let registers = target.proc_user_registers();
-    if !Arc::ptr_eq(&cred, &target.cred())
-        || !proc_thread_inspection_allowed(reader.as_thread(), target, &cred)
-    {
-        return Err(VfsError::OperationNotPermitted);
-    }
-    let Some(registers) = registers.filter(|_| may_snapshot()) else {
-        return Ok("running\n".into());
-    };
-
-    let (sp, ip) = (registers.sp, registers.ip);
-    let Some((number, [a0, a1, a2, a3, a4, a5])) = registers.syscall else {
-        return Ok(format!("-1 {sp:#x} {ip:#x}\n"));
-    };
-    if number < 0 {
-        return Ok(format!("{number} {sp:#x} {ip:#x}\n"));
-    }
-    Ok(format!(
-        "{number} {a0:#x} {a1:#x} {a2:#x} {a3:#x} {a4:#x} {a5:#x} {sp:#x} {ip:#x}\n"
-    ))
-}
-
-fn render_proc_wchan(task: &WeakUserTaskRef) -> VfsResult<&'static str> {
-    let task = require_proc_task(task)?;
-    let reader = current_user_task();
-    let target = task.as_thread();
-    let cred = target.cred();
-    if task.state() == ThreadState::Blocked
-        && proc_thread_inspection_allowed(reader.as_thread(), target, &cred)
-        && let Some(channel) = target.proc_wait_channel()
-        && task.state() == ThreadState::Blocked
-    {
-        return Ok(channel);
-    }
-    // Like Linux, use 0 when a wait channel cannot be resolved.
-    Ok("0")
-}
-
 fn task_status_state(task: &UserTaskRef) -> &'static str {
     match task.state() {
         ThreadState::New | ThreadState::Running | ThreadState::Waking => "R (running)",
@@ -1568,8 +1491,6 @@ impl SimpleDirOps for ThreadDir {
                 "stat",
                 "statm",
                 "status",
-                "syscall",
-                "wchan",
                 "oom_score_adj",
                 "task",
                 "maps",
@@ -1630,35 +1551,6 @@ impl SimpleDirOps for ThreadDir {
                     render_thread_status(&task, &proc_data, path_pid, procfs_pid, &view)
                 })
                 .into()
-            }
-            "syscall" | "wchan" => {
-                let task_ref = self.task;
-                let thread = task.as_thread();
-                let cred = thread.cred();
-                let (uid, gid) = if thread.proc_data.dumpable() == 1 {
-                    (cred.euid, cred.egid)
-                } else {
-                    (0, 0)
-                };
-                let is_syscall = name == "syscall";
-                let mode = if is_syscall { 0o400 } else { 0o444 };
-                let seq = SeqObject::new(move || {
-                    if is_syscall {
-                        render_proc_syscall(&task_ref)
-                    } else {
-                        render_proc_wchan(&task_ref).map(String::from)
-                    }
-                });
-                let file = SpecialFsFile::new_regular_with_perm(
-                    fs,
-                    seq,
-                    NodePermission::from_bits_truncate(mode),
-                );
-                file.update_metadata(MetadataUpdate {
-                    owner: Some((uid, gid)),
-                    ..MetadataUpdate::default()
-                })?;
-                file.into()
             }
             "oom_score_adj" => SimpleFile::new_regular(
                 fs,

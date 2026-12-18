@@ -1,67 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="610" viewBox="0 0 1200 610" font-family="Arial, Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif" role="img" aria-labelledby="title desc">
-<title id="title">图 4-2　三维场景加载与位姿更新</title>
-<desc id="desc">浏览器通过 StarryOS 网关和服务端请求 MuJoCo 场景。首次打开时获取 GLB 模型，随后接收同一代场景的位姿更新。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="596" viewBox="0 0 1440 596" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,PingFang SC,sans-serif">
+<title id="title">图 4-4a　三维场景的加载与更新</title>
+<desc id="desc">浏览器向网关请求场景，经 Server 从 MuJoCo 获取模型。后续按同一代次的位姿更新节点。</desc>
 <defs>
-<marker id="b" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6.5" orient="auto"><path d="M0 0L13 6.5L0 13Z" fill="#235F9F"/></marker>
-<marker id="br" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="1" refY="6.5" orient="auto"><path d="M13 0L0 6.5L13 13Z" fill="#235F9F"/></marker>
-<marker id="g" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6.5" orient="auto"><path d="M0 0L13 6.5L0 13Z" fill="#0B716B"/></marker>
-<marker id="gr" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="1" refY="6.5" orient="auto"><path d="M13 0L0 6.5L13 13Z" fill="#0B716B"/></marker>
-<marker id="n" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6.5" orient="auto"><path d="M0 0L13 6.5L0 13Z" fill="#16334C"/></marker>
-<marker id="nr" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="1" refY="6.5" orient="auto"><path d="M13 0L0 6.5L13 13Z" fill="#16334C"/></marker>
+<marker id="flow0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#2E648C"/></marker>
+<marker id="flow1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#2E648C"/></marker>
+<marker id="host0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#086E67"/></marker>
+<marker id="host1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#086E67"/></marker>
+<marker id="test0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#65778F"/></marker>
+<marker id="test1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#65778F"/></marker>
+<marker id="kern0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#1A5E9C"/></marker>
+<marker id="kern1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#1A5E9C"/></marker>
+<linearGradient id="core" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#16334F"/><stop offset="1" stop-color="#164B63"/></linearGradient>
 </defs>
-<rect x="1" y="1" width="1198" height="608" rx="16" fill="white" stroke="#D2DFE6" stroke-width="2"/>
-<rect x="28" y="24" width="83" height="40" rx="8" fill="#16334C" stroke="none" stroke-width="2"/>
-<text x="69" y="52" fill="white" font-size="24" font-weight="700" text-anchor="middle">4-2</text>
-<text x="130" y="55" fill="#16334C" font-size="32" font-weight="700" text-anchor="start">三维场景加载与位姿更新</text>
-<path d="M28 86H1172" fill="none" stroke="#CCDCE7" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="182" y="112" width="200" height="48" rx="9" fill="#EFF3F6" stroke="none" stroke-width="2"/>
-<text x="282.0" y="145" fill="#16334C" font-size="24" font-weight="700" text-anchor="middle">浏览器</text>
-<rect x="396" y="112" width="500" height="48" rx="9" fill="#EFF5FC" stroke="none" stroke-width="2"/>
-<text x="646.0" y="145" fill="#235F9F" font-size="24" font-weight="700" text-anchor="middle">StarryOS 客户机</text>
-<rect x="910" y="112" width="262" height="48" rx="9" fill="#ECF7F4" stroke="none" stroke-width="2"/>
-<text x="1041.0" y="145" fill="#0B716B" font-size="24" font-weight="700" text-anchor="middle">Ubuntu 宿主机</text>
-<g transform="translate(223.0 183)">
-<path d="M2 4H30V28H2Z M2 12H30 M7 8H8 M12 8H13 M17 8H18" fill="none" stroke="#16334C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1" y="1" width="1438" height="594" rx="22" fill="#FFFFFF" stroke="#CBD9E3" stroke-width="2"/>
+<rect x="32" y="27" width="96" height="47" rx="9" fill="#142F49" stroke="none" stroke-width="2"/>
+<text x="80" y="60" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF">4-4a</text>
+<text x="153" y="62" text-anchor="start" font-size="37" font-weight="700" fill="#142F49">三维场景的加载与更新</text>
+<text x="1405" y="58" text-anchor="end" font-size="26" font-weight="600" fill="#3C576F">Semantic Studio</text>
+<path d="M32 99H1408" stroke="#C7D9E5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="34" y="128" width="250" height="159" rx="15" fill="#F3F6F9" stroke="none" stroke-width="2"/>
+<text x="159.0" y="171" text-anchor="middle" font-size="26" font-weight="700" fill="#1A5E9C">浏览器</text>
+<rect x="304" y="128" width="792" height="159" rx="15" fill="#EFF6FE" stroke="none" stroke-width="2"/>
+<text x="700.0" y="171" text-anchor="middle" font-size="26" font-weight="700" fill="#1A5E9C">StarryOS 客户机</text>
+<rect x="1116" y="128" width="290" height="159" rx="15" fill="#EAF8F4" stroke="none" stroke-width="2"/>
+<text x="1261.0" y="171" text-anchor="middle" font-size="26" font-weight="700" fill="#086E67">Ubuntu 宿主机</text>
+<g transform="translate(141 198) scale(1)">
+<path d="M2 4H34V32H2Z M2 13H34 M8 8.5H9 M14 8.5H15 M12 21H24 M12 26H20" stroke="#1A5E9C" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text x="266.0" y="207" fill="#16334C" font-size="23" font-weight="700" text-anchor="start">Studio</text>
-<g transform="translate(442.0 183)">
-<path d="M6 29V4H26V29 M2 29H30 M1 16H20 M14 10L20 16L14 22" fill="none" stroke="#235F9F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="159" y="270" text-anchor="middle" font-size="25" font-weight="700" fill="#142F49">Studio</text>
+<path d="M159 292V469" stroke="#8CA6BC" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
+<g transform="translate(476 198) scale(1)">
+<path d="M6 32V4H30V32 M2 32H34 M1 17H22 M16 11L22 17L16 23" stroke="#1A5E9C" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text x="485.0" y="207" fill="#235F9F" font-size="23" font-weight="700" text-anchor="start">网页网关</text>
-<g transform="translate(664.0 183)">
-<path d="M3 2H29V12H3Z M8 7H9 M14 7H15 M16 12V20 M6 20H26 M6 20V24 M26 20V24 M2 24H10V30H2Z M22 24H30V30H22Z" fill="none" stroke="#235F9F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="494" y="270" text-anchor="middle" font-size="25" font-weight="700" fill="#142F49">网页网关</text>
+<path d="M494 292V469" stroke="#8CA6BC" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
+<g transform="translate(882 198) scale(1)">
+<path d="M2 3H34V14H2Z M8 8.5H9 M14 8.5H15 M18 14V21 M7 21H29 M7 21V26 M29 21V26 M2 26H12V34H2Z M24 26H34V34H24Z" stroke="#1A5E9C" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text x="707.0" y="207" fill="#235F9F" font-size="23" font-weight="700" text-anchor="start">Semantic Server</text>
-<g transform="translate(921.0 183)">
-<path d="M16 1L29 8.5V23.5L16 31L3 23.5V8.5Z M3 8.5L16 16L29 8.5 M16 16V31 M9.5 4.75L22.5 12.25" fill="none" stroke="#0B716B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="900" y="270" text-anchor="middle" font-size="25" font-weight="700" fill="#142F49">Semantic Server</text>
+<path d="M900 292V469" stroke="#8CA6BC" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
+<g transform="translate(1243 198) scale(1)">
+<path d="M18 2L33 10V26L18 34L3 26V10Z M3 10L18 18L33 10 M18 18V34 M11 6L26 14" stroke="#086E67" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
 </g>
-<text x="964.0" y="207" fill="#0B716B" font-size="23" font-weight="700" text-anchor="start">MuJoCo Runtime</text>
-<rect x="28" y="244" width="1144" height="176" rx="10" fill="#F3F7FC" stroke="none" stroke-width="2"/>
-<rect x="28" y="444" width="1144" height="138" rx="10" fill="#EDF8F5" stroke="none" stroke-width="2"/>
-<path d="M282 228V569" fill="none" stroke="#95ACBD" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
-<path d="M512 228V569" fill="none" stroke="#95ACBD" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
-<path d="M780 228V569" fill="none" stroke="#95ACBD" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
-<path d="M1041 228V569" fill="none" stroke="#95ACBD" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
-<text x="104" y="322" fill="#235F9F" font-size="25" font-weight="700" text-anchor="middle">首次打开</text>
-<text x="104" y="358" fill="#425D72" font-size="22" font-weight="400" text-anchor="middle">加载模型</text>
-<text x="104" y="503" fill="#0B716B" font-size="25" font-weight="700" text-anchor="middle">持续更新</text>
-<text x="104" y="539" fill="#425D72" font-size="22" font-weight="400" text-anchor="middle">同步位姿</text>
-<path d="M286 309H507" fill="none" stroke="#235F9F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#b)"/>
-<text x="397.0" y="293" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">打开场景</text>
-<path d="M516 309H775" fill="none" stroke="#235F9F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#b)"/>
-<text x="646.0" y="293" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">请求模型</text>
-<path d="M784 309H1036" fill="none" stroke="#235F9F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#b)"/>
-<text x="910.5" y="293" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">读取场景模型</text>
-<path d="M508 392H287" fill="none" stroke="#235F9F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#b)" stroke-dasharray="9 7"/>
-<text x="397.0" y="376" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">加载三维模型</text>
-<path d="M776 392H517" fill="none" stroke="#235F9F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#b)" stroke-dasharray="9 7"/>
-<text x="646.0" y="376" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">转发模型</text>
-<path d="M1037 392H785" fill="none" stroke="#235F9F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#b)" stroke-dasharray="9 7"/>
-<text x="910.5" y="376" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">返回 GLB</text>
-<path d="M508 532H287" fill="none" stroke="#0B716B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#g)"/>
-<text x="397.0" y="516" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">更新画面</text>
-<path d="M776 532H517" fill="none" stroke="#0B716B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#g)"/>
-<text x="646.0" y="516" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">转发位姿</text>
-<path d="M1037 532H785" fill="none" stroke="#0B716B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#g)"/>
-<text x="910.5" y="516" fill="#16334C" font-size="22" font-weight="500" text-anchor="middle">机器人与箱体位姿</text>
+<text x="1261" y="270" text-anchor="middle" font-size="25" font-weight="700" fill="#142F49">MuJoCo Runtime</text>
+<path d="M1261 292V469" stroke="#8CA6BC" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 7"/>
+<path d="M164 336H489" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<text x="326.5" y="324" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">打开场景</text>
+<path d="M499 336H895" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<text x="697.0" y="324" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">请求模型</text>
+<path d="M905 336H1256" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<text x="1080.5" y="324" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">读取场景模型</text>
+<path d="M489 402H164" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)" stroke-dasharray="8 8"/>
+<text x="326.5" y="390" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">加载三维模型</text>
+<path d="M895 402H499" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)" stroke-dasharray="8 8"/>
+<text x="697.0" y="390" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">转发 GLB</text>
+<path d="M1256 402H905" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)" stroke-dasharray="8 8"/>
+<text x="1080.5" y="390" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">返回 GLB 文件</text>
+<path d="M489 468H164" stroke="#086E67" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#host0)"/>
+<text x="326.5" y="456" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">更新画面</text>
+<path d="M895 468H499" stroke="#086E67" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#host0)"/>
+<text x="697.0" y="456" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">转发节点位姿</text>
+<path d="M1256 468H905" stroke="#086E67" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#host0)"/>
+<text x="1080.5" y="456" text-anchor="middle" font-size="23" font-weight="500" fill="#142F49">机器人与箱体位姿</text>
+<text x="720" y="554" text-anchor="middle" font-size="25" font-weight="600" fill="#142F49">首次打开时下载模型，随后在同一场景代次内持续更新位姿。</text>
 </svg>

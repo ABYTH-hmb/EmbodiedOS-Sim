@@ -1,84 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="823" viewBox="0 0 1200 823" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif"><title>具身内核接口与过载处理</title>
-<rect x="1" y="1" width="1198" height="821" rx="16" fill="white" stroke="#d2dfe6" stroke-width="2"/>
-<rect x="28" y="24" width="83" height="40" rx="8" fill="#16334c" stroke="none" stroke-width="2"/>
-<text x="69" y="52" font-size="23" font-weight="700" fill="white" text-anchor="middle">3-4</text>
-<text x="130" y="54" font-size="31" font-weight="700" fill="#16334c" text-anchor="start">具身内核接口与过载处理</text>
-<text x="1160" y="52" font-size="20" font-weight="700" fill="#0b716b" text-anchor="end">StarryOS · Opt1</text>
-<polyline points="28,85 1172,85" fill="none" stroke="#d2dfe6" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
-<rect x="36" y="108" width="1128" height="66" rx="12" fill="#eef5fa" stroke="#d2dfe6" stroke-width="2"/>
-<text x="60" y="150" font-size="23" font-weight="700" fill="#16334c" text-anchor="start">用户态调用方</text>
-<text x="1140" y="150" font-size="21" font-weight="400" fill="#425c70" text-anchor="end">注册周期任务   /   申请缓冲区   /   提交软件作业   /   查询帧龄</text>
-<polyline points="600,174 600,204" fill="none" stroke="#16334c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(600 204) rotate(90.0)" fill="#16334c"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(600 174) rotate(-90.0)" fill="#16334c"/>
-<rect x="36" y="204" width="1128" height="60" rx="12" fill="#16334c" stroke="none" stroke-width="2"/>
-<text x="600" y="243" font-size="24" font-weight="700" fill="white" text-anchor="middle">/dev/embodied     ·     ioctl 参数校验与请求分发</text>
-<polyline points="172,264 172,303" fill="none" stroke="#265e9c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(172 303) rotate(90.0)" fill="#265e9c"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(172 264) rotate(-90.0)" fill="#265e9c"/>
-<rect x="36" y="303" width="273" height="138" rx="12" fill="white" stroke="#265e9c" stroke-width="2"/>
-<text x="172" y="343" font-size="23" font-weight="700" fill="#265e9c" text-anchor="middle">线程调度</text>
-<text x="172" y="383" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">准入与 EDF/CBS</text>
-<text x="172" y="416" font-size="20" font-weight="400" fill="#425c70" text-anchor="middle">记录 CPU 和墙钟时间</text>
-<polyline points="457,264 457,303" fill="none" stroke="#265e9c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(457 303) rotate(90.0)" fill="#265e9c"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(457 264) rotate(-90.0)" fill="#265e9c"/>
-<rect x="321" y="303" width="273" height="138" rx="12" fill="white" stroke="#265e9c" stroke-width="2"/>
-<text x="457" y="343" font-size="23" font-weight="700" fill="#265e9c" text-anchor="middle">缓冲区管理</text>
-<text x="457" y="383" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">类别与所有者配额</text>
-<text x="457" y="416" font-size="20" font-weight="400" fill="#425c70" text-anchor="middle">句柄代次 · 生命周期</text>
-<polyline points="742,264 742,303" fill="none" stroke="#265e9c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(742 303) rotate(90.0)" fill="#265e9c"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(742 264) rotate(-90.0)" fill="#265e9c"/>
-<rect x="606" y="303" width="273" height="138" rx="12" fill="white" stroke="#265e9c" stroke-width="2"/>
-<text x="742" y="343" font-size="23" font-weight="700" fill="#265e9c" text-anchor="middle">软件作业队列</text>
-<text x="742" y="383" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">关键级 → 截止期</text>
-<text x="742" y="416" font-size="20" font-weight="400" fill="#425c70" text-anchor="middle">同级同期限按提交顺序</text>
-<polyline points="1027,264 1027,303" fill="none" stroke="#0b716b" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(1027 303) rotate(90.0)" fill="#0b716b"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(1027 264) rotate(-90.0)" fill="#0b716b"/>
-<rect x="891" y="303" width="273" height="138" rx="12" fill="white" stroke="#0b716b" stroke-width="2"/>
-<text x="1027" y="343" font-size="23" font-weight="700" fill="#0b716b" text-anchor="middle">视觉帧龄检查</text>
-<text x="1027" y="383" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">单调时钟 · 1.5 秒</text>
-<text x="1027" y="416" font-size="20" font-weight="400" fill="#425c70" text-anchor="middle">返回允许或拒绝</text>
-<polyline points="172,441 172,509" fill="none" stroke="#265e9c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(172 509) rotate(90.0)" fill="#265e9c"/>
-<polyline points="457,509 457,441" fill="none" stroke="#265e9c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(457 441) rotate(-90.0)" fill="#265e9c"/>
-<polyline points="742,509 742,441" fill="none" stroke="#265e9c" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(742 441) rotate(-90.0)" fill="#265e9c"/>
-<rect x="45" y="454" width="118" height="35" rx="3" fill="white" stroke="none" stroke-width="2"/>
-<text x="101" y="478" font-size="18" font-weight="400" fill="#265e9c" text-anchor="middle">作业计时</text>
-<text x="525" y="478" font-size="18" font-weight="400" fill="#265e9c" text-anchor="middle">配额调整</text>
-<text x="810" y="478" font-size="18" font-weight="400" fill="#265e9c" text-anchor="middle">准入限制</text>
-<rect x="36" y="509" width="842" height="278" rx="12" fill="#f1f6fc" stroke="#d2dfe6" stroke-width="2"/>
-<text x="61" y="550" font-size="23" font-weight="700" fill="#265e9c" text-anchor="start">过载与恢复</text>
-<text x="854" y="549" font-size="19" font-weight="400" fill="#425c70" text-anchor="end">开启调度联动时</text>
-<rect x="60" y="574" width="245" height="128" rx="12" fill="white" stroke="#a15514" stroke-width="2"/>
-<text x="182" y="607" font-size="22" font-weight="700" fill="#a15514" text-anchor="middle">高关键模式</text>
-<text x="182" y="646" font-size="23" font-weight="700" fill="#16334c" text-anchor="middle">配额 50%</text>
-<text x="182" y="680" font-size="19" font-weight="400" fill="#425c70" text-anchor="middle">HC / SC</text>
-<polyline points="305,636 335,636" fill="none" stroke="#425c70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(335 636) rotate(0.0)" fill="#425c70"/>
-<rect x="335" y="574" width="245" height="128" rx="12" fill="white" stroke="#265e9c" stroke-width="2"/>
-<text x="457" y="607" font-size="22" font-weight="700" fill="#265e9c" text-anchor="middle">恢复阶段</text>
-<text x="457" y="646" font-size="23" font-weight="700" fill="#16334c" text-anchor="middle">配额 75%</text>
-<text x="457" y="680" font-size="19" font-weight="400" fill="#425c70" text-anchor="middle">HC / SC / AI</text>
-<polyline points="580,636 610,636" fill="none" stroke="#425c70" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(610 636) rotate(0.0)" fill="#425c70"/>
-<rect x="610" y="574" width="245" height="128" rx="12" fill="white" stroke="#0b716b" stroke-width="2"/>
-<text x="732" y="607" font-size="22" font-weight="700" fill="#0b716b" text-anchor="middle">正常模式</text>
-<text x="732" y="646" font-size="23" font-weight="700" fill="#16334c" text-anchor="middle">配额 100%</text>
-<text x="732" y="680" font-size="19" font-weight="400" fill="#425c70" text-anchor="middle">全部类别</text>
-<text x="457" y="738" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">每连续 4 次未过载，恢复一级。再次过载则回到高关键模式。</text>
-<text x="457" y="766" font-size="18" font-weight="400" fill="#425c70" text-anchor="middle">百分比表示缓冲配额相对正常值的比例。</text>
-<polyline points="1027,441 1027,509" fill="none" stroke="#0b716b" stroke-width="3" stroke-dasharray="none" stroke-linejoin="round"/>
-<path d="M 0 0 L -13 -6 L -13 6 Z" transform="translate(1027 509) rotate(90.0)" fill="#0b716b"/>
-<rect x="891" y="509" width="273" height="278" rx="12" fill="#e4f5f1" stroke="#0b716b" stroke-width="2"/>
-<text x="1027" y="550" font-size="23" font-weight="700" fill="#0b716b" text-anchor="middle">独立帧龄判定</text>
-<text x="1027" y="602" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">试验脚本读取结果</text>
-<text x="1027" y="645" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">若拒绝，跳过下发</text>
-<text x="1027" y="688" font-size="20" font-weight="400" fill="#16334c" text-anchor="middle">随后复查底盘位移</text>
-<polyline points="917,714 1138,714" fill="none" stroke="#93b7b1" stroke-width="2" stroke-dasharray="none" stroke-linejoin="round"/>
-<text x="1027" y="754" font-size="19" font-weight="700" fill="#0b716b" text-anchor="middle">不依赖过载状态</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="769" viewBox="0 0 1440 769" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,PingFang SC,sans-serif">
+<title id="title">图 3-4　具身内核接口与过载恢复</title>
+<desc id="desc">作业计时驱动过载联动，改变缓冲配额和作业准入。视觉帧龄独立判定。</desc>
+<defs>
+<marker id="flow0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#2E648C"/></marker>
+<marker id="flow1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#2E648C"/></marker>
+<marker id="host0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#086E67"/></marker>
+<marker id="host1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#086E67"/></marker>
+<marker id="test0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#65778F"/></marker>
+<marker id="test1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#65778F"/></marker>
+<marker id="kern0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#1A5E9C"/></marker>
+<marker id="kern1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#1A5E9C"/></marker>
+<linearGradient id="core" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#16334F"/><stop offset="1" stop-color="#164B63"/></linearGradient>
+</defs>
+<rect x="1" y="1" width="1438" height="767" rx="22" fill="#FFFFFF" stroke="#CBD9E3" stroke-width="2"/>
+<rect x="32" y="27" width="96" height="47" rx="9" fill="#142F49" stroke="none" stroke-width="2"/>
+<text x="80" y="60" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF">3-4</text>
+<text x="153" y="62" text-anchor="start" font-size="37" font-weight="700" fill="#142F49">具身内核接口与过载恢复</text>
+<text x="1405" y="58" text-anchor="end" font-size="26" font-weight="600" fill="#3C576F">StarryOS  /  按配置启用</text>
+<path d="M32 99H1408" stroke="#C7D9E5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="34" y="128" width="1372" height="190" rx="18" fill="#EFF6FE" stroke="#B9D1E6" stroke-width="2"/>
+<g transform="translate(56 143) scale(0.94)">
+<path d="M3 3H33V26H3Z M18 26V33 M10 33H26 M10 10L14 14L10 18 M18 18H25" stroke="#1A5E9C" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="106" y="170" text-anchor="start" font-size="27" font-weight="700" fill="#1A5E9C">用户态调用与内核分发</text>
+<rect x="63" y="194" width="378" height="100" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="252.0" y="234.0" text-anchor="middle" font-size="27" font-weight="700" fill="#1A5E9C">应用进程</text>
+<text x="252.0" y="271.0" text-anchor="middle" font-size="24" font-weight="400" fill="#3C576F">登记线程或提交资源请求</text>
+<path d="M446 244H530" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<rect x="535" y="194" width="840" height="100" rx="12" fill="url(#core)" stroke="none" stroke-width="2"/>
+<text x="955.0" y="234.0" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF">/dev/embodied   ·   ioctl</text>
+<text x="955.0" y="271.0" text-anchor="middle" font-size="24" font-weight="400" fill="#DAECF9">校验参数，按请求类型分发</text>
+<path d="M197 320V358" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M546 320V358" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M895 320V358" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M1244 320V358" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<rect x="34" y="363" width="325" height="102" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="196.5" y="404.0" text-anchor="middle" font-size="26" font-weight="700" fill="#1A5E9C">线程调度</text>
+<text x="196.5" y="441.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">准入、EDF/CBS、计时</text>
+<rect x="383" y="363" width="325" height="102" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="545.5" y="404.0" text-anchor="middle" font-size="26" font-weight="700" fill="#1A5E9C">缓冲区管理</text>
+<text x="545.5" y="441.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">类别、配额与代次</text>
+<rect x="732" y="363" width="325" height="102" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="894.5" y="404.0" text-anchor="middle" font-size="26" font-weight="700" fill="#1A5E9C">软件作业仲裁</text>
+<text x="894.5" y="441.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">关键级优先，再比较截止期</text>
+<rect x="1081" y="363" width="325" height="102" rx="12" fill="#FFFFFF" stroke="#95CABE" stroke-width="2"/>
+<text x="1243.5" y="404.0" text-anchor="middle" font-size="26" font-weight="700" fill="#086E67">视觉帧龄检查</text>
+<text x="1243.5" y="441.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">按时间戳判定是否允许</text>
+<path d="M197 469V501" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M546 501V469" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M895 501V469" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M1244 469V501" stroke="#086E67" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#host0)"/>
+<rect x="34" y="506" width="1023" height="232" rx="18" fill="#EFF6FE" stroke="#B9D1E6" stroke-width="2"/>
+<g transform="translate(56 521) scale(0.94)">
+<path d="M6 6H30V30H6Z M13 13H23V23H13Z M12 1V6 M18 1V6 M24 1V6 M12 30V35 M18 30V35 M24 30V35 M1 12H6 M1 18H6 M1 24H6 M30 12H35 M30 18H35 M30 24H35" stroke="#1A5E9C" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="106" y="548" text-anchor="start" font-size="27" font-weight="700" fill="#1A5E9C">调度联动  ·  过载时进入高关键模式</text>
+<rect x="59" y="573" width="282" height="88" rx="12" fill="#FFFFFF" stroke="#E4BB9A" stroke-width="2"/>
+<text x="200.0" y="607.0" text-anchor="middle" font-size="24" font-weight="700" fill="#A24B14">高关键 · 50%</text>
+<text x="200.0" y="644.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">HC、SC</text>
+<path d="M346 618h51" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<rect x="402" y="573" width="282" height="88" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="543.0" y="607.0" text-anchor="middle" font-size="24" font-weight="700" fill="#1A5E9C">恢复中 · 75%</text>
+<text x="543.0" y="644.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">HC、SC、AI</text>
+<path d="M689 618h51" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<rect x="745" y="573" width="282" height="88" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="886.0" y="607.0" text-anchor="middle" font-size="24" font-weight="700" fill="#1A5E9C">正常 · 100%</text>
+<text x="886.0" y="644.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">全部类别</text>
+<text x="546" y="709" text-anchor="middle" font-size="23" font-weight="400" fill="#3C576F">连续 4 次未过载，恢复一级。百分比表示缓冲配额。</text>
+<rect x="1081" y="506" width="325" height="232" rx="16" fill="#EAF8F4" stroke="#95CABE" stroke-width="2"/>
+<text x="1244" y="552" text-anchor="middle" font-size="26" font-weight="700" fill="#086E67">独立判定</text>
+<text x="1244" y="606" text-anchor="middle" font-size="23" font-weight="400" fill="#3C576F">视觉停顿试验</text>
+<text x="1244" y="649" text-anchor="middle" font-size="25" font-weight="700" fill="#142F49">帧龄上限 1.5 s</text>
+<text x="1244" y="697" text-anchor="middle" font-size="23" font-weight="400" fill="#3C576F">拒绝后跳过动作</text>
 </svg>

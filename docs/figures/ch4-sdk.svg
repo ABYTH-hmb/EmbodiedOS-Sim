@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="650" viewBox="0 0 1440 650" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,PingFang SC,sans-serif">
+<title id="title">图 4-5　连续路点的双臂逆运动学求解</title>
+<desc id="desc">利用前一路点的关节解试算，满足误差条件时采用候选，否则回退到原搜索。收敛和碰撞检查保留。</desc>
+<defs>
+<marker id="flow0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#2E648C"/></marker>
+<marker id="flow1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#2E648C"/></marker>
+<marker id="host0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#086E67"/></marker>
+<marker id="host1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#086E67"/></marker>
+<marker id="test0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#65778F"/></marker>
+<marker id="test1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#65778F"/></marker>
+<marker id="kern0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#1A5E9C"/></marker>
+<marker id="kern1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#1A5E9C"/></marker>
+<linearGradient id="core" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#16334F"/><stop offset="1" stop-color="#164B63"/></linearGradient>
+</defs>
+<rect x="1" y="1" width="1438" height="648" rx="22" fill="#FFFFFF" stroke="#CBD9E3" stroke-width="2"/>
+<rect x="32" y="27" width="96" height="47" rx="9" fill="#142F49" stroke="none" stroke-width="2"/>
+<text x="80" y="60" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF">4-5</text>
+<text x="153" y="62" text-anchor="start" font-size="37" font-weight="700" fill="#142F49">连续路点的双臂逆运动学求解</text>
+<text x="1405" y="58" text-anchor="end" font-size="26" font-weight="600" fill="#3C576F">R1 Pro SDK</text>
+<path d="M32 99H1408" stroke="#C7D9E5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="34" y="128" width="1372" height="388" rx="18" fill="#EFF6FE" stroke="#B9D1E6" stroke-width="2"/>
+<g transform="translate(56 143) scale(0.94)">
+<path d="M3 32H29L27 27H5Z M10 27L5 15L10 10L17 27 M11 10L23 4L27 9L14 16 M25 10L30 16 M31 13L35 18L33 23 M25 17L29 22L33 23 M7 13L9 13" stroke="#1A5E9C" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="106" y="170" text-anchor="start" font-size="27" font-weight="700" fill="#1A5E9C">StarryOS 用户态  ·  双臂求解器</text>
+<rect x="64" y="201" width="365" height="100" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="246.5" y="241.0" text-anchor="middle" font-size="27" font-weight="700" fill="#1A5E9C">相邻双臂路点</text>
+<text x="246.5" y="278.0" text-anchor="middle" font-size="24" font-weight="400" fill="#3C576F">沿用上一组关节解</text>
+<rect x="537" y="201" width="366" height="100" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="720.0" y="241.0" text-anchor="middle" font-size="26" font-weight="700" fill="#1A5E9C">检查试算条件</text>
+<text x="720.0" y="278.0" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">双目标、无固定手、增量受限</text>
+<rect x="1011" y="201" width="365" height="100" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="1193.5" y="241.0" text-anchor="middle" font-size="27" font-weight="700" fill="#1A5E9C">受限牛顿迭代</text>
+<text x="1193.5" y="278.0" text-anchor="middle" font-size="24" font-weight="400" fill="#3C576F">候选解限制在关节范围内</text>
+<path d="M434 251H532" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M908 251H1006" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<text x="957" y="237" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">满足</text>
+<rect x="64" y="381" width="365" height="100" rx="12" fill="url(#core)" stroke="none" stroke-width="2"/>
+<text x="246.5" y="421.0" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF">继续迭代与校验</text>
+<text x="246.5" y="458.0" text-anchor="middle" font-size="24" font-weight="400" fill="#DAECF9">检查收敛与碰撞</text>
+<rect x="537" y="381" width="366" height="100" rx="12" fill="#FFFFFF" stroke="#95CABE" stroke-width="2"/>
+<text x="720.0" y="421.0" text-anchor="middle" font-size="27" font-weight="700" fill="#086E67">原有回溯搜索</text>
+<text x="720.0" y="458.0" text-anchor="middle" font-size="24" font-weight="400" fill="#3C576F">尝试较小步长</text>
+<rect x="1011" y="381" width="365" height="100" rx="12" fill="#FFFFFF" stroke="#B9D1E6" stroke-width="2"/>
+<text x="1193.5" y="421.0" text-anchor="middle" font-size="27" font-weight="700" fill="#1A5E9C">检查总误差</text>
+<text x="1193.5" y="458.0" text-anchor="middle" font-size="24" font-weight="400" fill="#3C576F">是否低于原误差的一半</text>
+<path d="M720 306V376" stroke="#65778F" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#test0)" stroke-dasharray="8 8"/>
+<text x="746" y="349" text-anchor="start" font-size="23" font-weight="500" fill="#3C576F">不满足</text>
+<path d="M1193 306V376" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M1006 431H908" stroke="#65778F" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#test0)" stroke-dasharray="8 8"/>
+<text x="957" y="415" text-anchor="middle" font-size="22" font-weight="400" fill="#3C576F">否</text>
+<path d="M532 431H434" stroke="#2E648C" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#flow0)"/>
+<path d="M1193 486V550H247V486" stroke="#086E67" stroke-width="3.4" fill="none" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#host0)"/>
+<text x="720" y="593" text-anchor="middle" font-size="25" font-weight="700" fill="#086E67">是  ·  接受试算结果，继续迭代并校验</text>
+</svg>

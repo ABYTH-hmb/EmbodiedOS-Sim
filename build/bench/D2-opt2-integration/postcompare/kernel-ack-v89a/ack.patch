@@ -1,0 +1,61 @@
+diff --git a/net/ax-net/src/tcp.rs b/net/ax-net/src/tcp.rs
+index 75105ba..58aaaf4 100644
+--- a/net/ax-net/src/tcp.rs
++++ b/net/ax-net/src/tcp.rs
+@@ -115,6 +115,12 @@ pub struct TcpSocket {
+ 
+ unsafe impl Sync for TcpSocket {}
+ 
++// Active opens receive latency-sensitive response bodies over the virtual link.
++// Acknowledge new segments promptly without changing payload or receive windows.
++fn configure_outbound_ack(socket: &mut smol::Socket) {
++    socket.set_ack_delay(None);
++}
++
+ impl TcpSocket {
+     /// Creates a new TCP socket.
+     pub fn new() -> Self {
+@@ -652,6 +658,13 @@ impl SocketOps for TcpSocket {
+         request_poll();
+         self.with_smol_socket(|socket| {
+             if socket.recv_queue() > 0 {
++                static REPORTED: AtomicBool = AtomicBool::new(false);
++                if !REPORTED.load(Ordering::Relaxed)
++                    && socket.ack_delay().is_none()
++                    && !REPORTED.swap(true, Ordering::Relaxed)
++                {
++                    log::warn!("D2_ACTIVE_RX_ACK immediate=1");
++                }
+                 if options.flags.contains(RecvFlags::PEEK) {
+                     dst.write(
+                         socket
+@@ -1039,6 +1052,7 @@ impl TcpSocket {
+                                 smol::ConnectError::InvalidState => NetError::AlreadyConnected,
+                                 smol::ConnectError::Unaddressable => NetError::ConnectionRefused,
+                             })?;
++                        configure_outbound_ack(socket);
+                         Ok::<(), NetError>(())
+                     })
+                 })?;
+@@ -1169,6 +1183,21 @@ fn get_ephemeral_port() -> NetResult<u16> {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn outbound_segments_acknowledged_without_a_timer() {
++        let client = TcpSocket::new();
++        let other = TcpSocket::new();
++        let default_ack = other.tcp_info_snapshot().ato_micros;
++        assert!(default_ack > 0);
++        client.with_smol_socket(configure_outbound_ack);
++        assert_eq!(
++            client.tcp_info_snapshot().ato_micros,
++            0,
++            "outbound ACK timer still active"
++        );
++        assert_eq!(other.tcp_info_snapshot().ato_micros, default_ack);
++    }
++
+     #[test]
+     fn half_shutdown_keeps_connected_public_state() {
+         for how in [Shutdown::Read, Shutdown::Write] {

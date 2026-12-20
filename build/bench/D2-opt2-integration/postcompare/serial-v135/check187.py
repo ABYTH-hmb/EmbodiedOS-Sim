@@ -1,0 +1,54 @@
+"""Compare all state-body transfers before and after. Count every invocation, never retry commands."""
+from pathlib import Path
+import runpy,sys,os,contextlib,hashlib,re,statistics
+R=Path(__file__).resolve().parent.relative_to(Path.cwd())
+h=runpy.run_path(str(R/'templates177.py'))
+globals().update({k:v for k,v in h.items() if not k.startswith('_')})
+D=P/'chain-v187a';N=R/'nl187';A=W/'postcompare-chain-v187a.json'
+def load_reads(b,wire=False):
+ fb=read(b/'feedback-window.json');all_reads=[];tasks=set()
+ keys={'verify_state_reads':'VerifyToolLoad','grasp_state_reads':'VerifyGrasp','lift_state_reads':'LiftHeldObject'}
+ for line in fb:
+  for k,task in keys.items():
+   if k not in line:continue
+   assert line['task']==task
+   tasks.add(task)
+   for a in line[k]:
+    if wire:
+     assert a['status']==200 and a['wire_bytes']>0 and a['raw_bytes']>0 and re.fullmatch('[0-9a-f]{64}',a['sha256'])
+     assert a['observed_at'] and a['robot'] and a['generation']!=None
+    times=[a[i+'_ns'] for i in ('request','sent','headers','body','received')]
+    assert times==sorted(times)
+    all_reads.append(dict(task=task,body_ms=(times[3]-times[2])/1e6,total_ms=(times[4]-times[0])/1e6,raw=a.get('raw_bytes',0),wire=a.get('wire_bytes',0)))
+ if wire:assert tasks==set(keys.values())and all_reads
+ return all_reads
+def summary(l):
+ assert l
+ return dict(count=len(l),p50_ms=statistics.median(q['body_ms']for q in l),max_ms=max(q['body_ms']for q in l),total_max_ms=max(q['total_ms']for q in l),raw=sum(r['raw']for r in l),wire=sum(r['wire']for r in l))
+def finish(t,n):
+ with contextlib.ExitStack()as g:
+  u,st=runpy.run_path(str(R/'pair149.py'))['locked'](g);a=st['chain187a']
+  assert a['phase']=='audit_pending' and not a['running'] and a['last']['directory']==t.name and a['last']['released']
+  assert len(a['records'])==n-1 and sha(A)==a['order_sha'] and not list(u['fm'].qemu_pids())
+  assert all(sha(k)==v for k,v in a['sealed'].items())
+  rev=runpy.run_path(str(D/'audit_pair.py'));extra=runpy.run_path(str(R/'proofs.py'))
+  power=runpy.run_path(str(m['J']/'register.py'))['power110'](t)
+  put(D/(t.name+'.power.json'),power)
+  proof=rev['audit_pair93'](t,power);put(D/(t.name+'.precheck.json'),proof)
+  assert read(t/'load-state-host.json')==read(N/'expected-wire.json')
+  ids=extra['checked'](t,proof)
+  assert not set(ids).intersection(i for key in ['language172','chain135a','chain187a']for r in st[key]['records']for i in r.get('executions',[]))
+  proof['frames']=extra['frameproof'](t)
+  proof['transfers']=[summary(load_reads(t/b,True))for b in ('box-01','box-02')]
+  assert all(sha(p)==v for p,v in proof['sha256'].items())
+  path=t/'v187a-reviewed.json';put(path,proof)
+  boxes=[{k:b['details'][k]for k in ('elapsed_s','final_xy_mm','execution_ids','counts','max_lift_m','held_s','settled_s','model_calls')} for b in proof['boxes']]
+  rec=dict(directory=t.name,passed=True,pair=n,boxes=boxes,executions=ids,review_sha=sha(path),result=sha(t/'design-s4-chain.json'),wall=proof['clock']['wall'],physical=2,prefix=8,strict=2,timely=sum(x['elapsed_s']<=600 for x in boxes),transfer=proof['transfers'])
+  a['records'].append(rec)
+  a.update(phase='complete_reviewed' if n==5 else 'reviewed',released=True)
+  st.update(status='chain187a_'+a['phase'],updated=m['now']());u['atomic'](P/'state.json',st)
+  return rec
+if __name__=='__main__':
+ for version in ['97f','146a']:
+  rows=[r for i in range(1,6)for p in (B/('D2-postcompare-chain-s4-v'+version+'-opt12-cycles-r'+str(i))).glob('box-??/feedback-window.json')for r in load_reads(p.parent)]
+  print(version,summary(rows))

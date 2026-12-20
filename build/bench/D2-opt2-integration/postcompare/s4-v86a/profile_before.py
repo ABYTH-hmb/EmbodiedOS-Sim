@@ -1,0 +1,62 @@
+from pathlib import Path
+import json, math,sys,hashlib,statistics
+import mujoco as mj
+def read(p):return json.loads(p.read_bytes())
+p=Path(sys.argv[1])
+assets=Path(read(p/'private-runtime.json')['assets'])
+xml=next(assets.rglob('r1_pro_tote_gripper.xml'))
+import xml.etree.ElementTree as ET
+tree=ET.parse(xml)
+scene=ET.parse(next(assets.rglob('palletizing_depalletizing_tote_v1.xml')))
+tree.find('asset').append(scene.find('.//material[@name="visualgeom"]'))
+for part in tree.findall('.//*[@file]'):part.set('file',str((xml.parent/part.get('file')).resolve()))
+model=mj.MjModel.from_xml_string(ET.tostring(tree.getroot(),encoding='unicode'))
+data=mj.MjData(model)
+
+import time,ast,textwrap,numpy as np
+from types import SimpleNamespace
+a,b=map(Path,sys.argv[1:3])
+def make(folder):
+ src=Path(read(folder/'private-runtime.json')['imported']).read_text()
+ tree=ast.parse(src)
+ ns={'np':np}
+ for node in ast.walk(tree):
+  if isinstance(node,ast.FunctionDef)and node.name in ('_drive_joint','_shoulder_term_v85'):
+   exec(textwrap.dedent(ast.get_source_segment(src,node)),ns)
+ return ns
+versions=[make(t)for t in (a,b)]
+move=read(b/'placement-timeline.json')['place_commands'][1]['command']
+series=[json.loads(l)for l in (b/'loaded-joint-reference.jsonl').read_text().splitlines()];series=[r for r in series if r['command']==move]
+names=list(series[0]['reference'])
+assert len(names)==18
+ids={n:model.joint(n).id for n in names}
+act={n:model.actuator(n).id for n in names}
+stream=[]
+step=.001
+for r,q in zip(series,series[1:]):
+ elapsed=q['sim']-r['sim']
+ frames=int(round(elapsed/step))
+ for k in range(frames):
+  frac=(k+1)/frames
+  stream.append([(n,ids[n],r['reference'][n]+frac*(q['reference'][n]-r['reference'][n]),r['actual'][n]+frac*(q['actual'][n]-r['actual'][n]),(q['actual'][n]-r['actual'][n])/elapsed)for n in names])
+def run(side):
+ ns=versions[side]
+ env=SimpleNamespace(mj=mj,model=model,data=data,timestep=step,_id=lambda _,n:ids[n],_optional_id=lambda _,n:act[n],_reference_hits_v85={'left':0,'right':0},_closed_at_rest=set(),_reaction_names=set(names),_reaction_history={},_joint_robot_ids={n:'r' for n in names},_joint_control_gains={},_holding={'r':True},_load_support_latched={'r':True},_shoulder_term_v85=ns.get('_shoulder_term_v85'))
+ f=ns['_drive_joint']
+ t0=time.thread_time_ns()
+ for idx,frame in enumerate(stream):
+  data.time=idx*step
+  for n,j,ref,actual,speed in frame:
+   data.qpos[j]=actual;data.qvel[j]=speed
+   f(env,n,ref)
+ return (time.thread_time_ns()-t0)/1e6,env._reference_hits_v85
+
+import cProfile,pstats
+run(0)
+p=cProfile.Profile(timer=time.thread_time)
+p.enable()
+run(0)
+p.disable()
+s=pstats.Stats(p)
+top=sorted([(k[2],v[0],v[2],v[3])for k,v in s.stats.items()],key=lambda v:-v[3])[:16]
+print(json.dumps(dict(source=b.name,method='cProfile/thread_time',top=top)))

@@ -1,0 +1,83 @@
+--- a/semantic_robot_sdk_r1pro/providers/navigation_map.py
++++ b/semantic_robot_sdk_r1pro/providers/navigation_map.py
+@@ -106,6 +106,9 @@
+             raise ValueError("obstacle_z_min 必须小于 obstacle_z_max")
+         self.endpoint = endpoint.rstrip("/")
+         self.scene_instance_id = scene_instance_id
++        import threading
++        self._map_link = None
++        self._map_lock = threading.Lock()
+         self.resolution_m = resolution_m
+         self.padding_m = padding_m
+         self.timeout_seconds = timeout_seconds
+@@ -134,13 +137,45 @@
+     ) -> OccupancyGrid:
+         instance = urllib.parse.quote(self.scene_instance_id, safe="")
+         import hashlib, sys, time, zlib
++        import http.client, select
+         begin = time.monotonic_ns()
++        parsed = urllib.parse.urlsplit(self.endpoint)
++        link = None
++        reused = False
++        port = None
+         request = urllib.request.Request(
+             f"{self.endpoint}/api/v1/scene-instances/{instance}/snapshot",
+             headers={"Accept": "application/json", "Accept-Encoding": "gzip", "X-Native-Vision": "1"},
+         )
+         try:
+-            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
++            if (parsed.scheme == "http" and parsed.hostname and not parsed.username
++                    and not parsed.password and not parsed.query and not parsed.fragment):
++                with self._map_lock:
++                    slot, self._map_link = self._map_link, None
++                if slot:
++                    dest, candidate = slot
++                    try:
++                        if (dest == self.endpoint and candidate.sock is not None and
++                                not select.select([candidate.sock], [], [], 0)[0]):
++                            link = candidate
++                            reused = True
++                    except (OSError,ValueError):
++                        pass
++                    if link is None:
++                        candidate.close()
++                if link is None:
++                    link = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=self.timeout_seconds)
++                    link.connect()
++                port = link.sock.getsockname()[1]
++                link.request("GET", request.selector, headers=dict(request.header_items()))
++                sent = time.monotonic_ns()
++                response = link.getresponse()
++            else:
++                sent = time.monotonic_ns()
++                response = urllib.request.urlopen(request, timeout=self.timeout_seconds)
++            with response:
++                if not 200 <= response.status < 300:
++                    raise BackendUnavailable("Map snapshot request rejected")
+                 head = time.monotonic_ns()
+                 encoding = response.headers.get("Content-Encoding", "identity")
+                 body = response.read()
+@@ -163,11 +198,21 @@
+                 trace = getattr(getattr(manager, "dispatch_marks", None), "measure", None)
+                 if trace is not None:
+                     trace.setdefault("map_reads", []).append(dict(
+-                        begin=begin, head=head, received=received, end=time.monotonic_ns(),
++                        begin=begin, sent=sent, head=head, received=received, end=time.monotonic_ns(),
++                        reused=reused, port=port,
+                         wire=wire_size, size=len(body), encoding=encoding,
+                         sha=hashlib.sha256(body).hexdigest(), generation=snapshot.get("generation")))
+-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
++                if link is not None and not response.will_close and link.sock is not None:
++                    with self._map_lock:
++                        old, self._map_link = self._map_link, (self.endpoint, link)
++                    link = None
++                    if old:
++                        old[1].close()
++        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException, json.JSONDecodeError) as error:
+             raise BackendUnavailable(f"无法读取 MuJoCo 场景快照: {error}") from error
++        finally:
++            if link is not None:
++                link.close()
+         if int(snapshot.get("generation", 0)) != state.generation:
+             raise GenerationMismatch("场景快照 generation 与 Robot 当前状态不一致")
+         frame_id = str(snapshot.get("coordinate_frame", "world"))

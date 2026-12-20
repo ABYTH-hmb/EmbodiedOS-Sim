@@ -1,0 +1,1274 @@
+{
+  "revision": "placement-worker",
+  "verified": true,
+  "raw_equivalent": true,
+  "format": "qcow2",
+  "group": "joint",
+  "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+  "donor_trial": "D2-diag-reobserve-fixed-opt12-cycles-r1",
+  "donor_inode": 280593,
+  "donor_sha256": "486d3fe66fd64d33dc61e9c878f9767c010f482da077c3e5ac6666cb7072a4c2",
+  "image_inode": 1494991,
+  "top_sha256": "d036b593ddf1b3a16deef503af3489fcf7af73cba4f5500a0358f656efa47501",
+  "image": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v106a/joint/seed.img",
+  "modules": {
+    "managed_gate": {
+      "before": "f5d47e2bc21b4c0a1de284fdb16f5f10347f47a8ea61043edb02f2ea5db79a92",
+      "after": "fdd7459448deb618e8aefc29b6ea4ea6c482e0494801778954eb5a0916677d08"
+    },
+    "managed_grasp_reobserve": {
+      "before": "3c0227f2bd6c2ce52f171c1a7a33400b87bcac7e1120398b30b373418270f490",
+      "after": "fd68d8276d0ddf405207b1d6c6d28d93c73f9638d19ace8cef954640bc00da45"
+    },
+    "managed_sensor": {
+      "before": "1efb9fbd0c4d6c854bc1ad006b50e50256f59030f13910aa117612805859b867",
+      "after": "b159b61fe0044e2dad96a0c6737ba50992d41ebd3f72912d2e5b43b1ac5f9cf6"
+    },
+    "managed_depth_pair": {
+      "before": null,
+      "after": "603bc4edc0af84e64ccb4093337b1e1ac0bc00443f7aee25122aee3d0af0582f"
+    },
+    "managed_clearance_transport": {
+      "before": null,
+      "after": "4823963bd0ca64465c0c68a917aaaaf8f0161c08b9d41d3f142a5d4bd09c39e4"
+    },
+    "mujoco": {
+      "before": "dafb6142ed90c3cbfca13ce1f26bafa1de6319356fbc99a9348543ff219c2b91",
+      "after": "5438c167d4cf9b81e0fe39b8c9b9cf2bce70ddd8d3865b1ac293a962a71f24fd"
+    },
+    "managed_placement": {
+      "before": null,
+      "after": "43b98f479fee91b25fc4016650d12221930d43edf56cfed3f8b4f0f20221daae"
+    },
+    "startup": {
+      "before": "bad7b76fc908315b8804ddfab84d90ce6beed35bc7e2cf51a6362e0eea41d22b",
+      "after": "3d22113a568750955a4966fca823d0ca0c6cdad1cc2a8836d9e24053ca1033a9"
+    },
+    "worker_result_guidance": {
+      "after": "390590789cdff7c7ec0e6c57762468f247b73343ddc08b0e954b9176d6eed8a9"
+    },
+    "handlers/manipulator_motion.py": {
+      "before": "25580f35081e23410194c830c45050c08afbf56b1532114ddba39a47dc52e7a9",
+      "after": "90f3d27c0c7b2d788970e808f3a2e17f5aaf3045a8eec5ed0327afae9bb2b057"
+    },
+    "semantic-pilot": {
+      "before": "8e3bfbbc7bd82ae81f059b6a639f14e06e04d37ec713aea93843ba3b21b28b37",
+      "after": "96129a3cdf4373796b127322418309752952879f9d335b3fc740ecfc98deccbf"
+    },
+    "sensor_capture": {
+      "before": "585af6af6699cfdfdc65636d5919c0905fe21637ac163cf82c1d9eeb683edb90",
+      "after": "4181056c60405730663558081a4c173f215098938e11eced34aaccde1b5fe8d6"
+    },
+    "service": {
+      "before": "b2facb145d1b21805f2eae66dcdcc30067c78f15a87c5b320b04e786ce237a94",
+      "after": "0486c011b4873715611da7a30c85bbf0cb6b85dd042789b0eeedb7b9eac763e1"
+    },
+    "task_server": {
+      "before": "ba78b896548200ea62a17f1681490ba1fcb181931e7fe60e97e63de2d6602fd6",
+      "after": "71ee5d4a30b5cc9662c6c7a5a0eca69da27b0dc5c306a36c2ac2f6b25c01a514"
+    },
+    "task_manager": {
+      "before": "ba7f51483a25264e4f308c293bb670a1751174e570deb61825912b37b0f8a15f",
+      "after": "a0ee3b3beb98a0415f7aee1427bea26308cdd48a19096a41fd3a7c0eea30b612"
+    },
+    "semantic-server": {
+      "before": "4c7155e5b9e8586c63a4ba465fd4b0ffb9ce423e5bfe4f93a93443bb1a243d60",
+      "after": "9062f3137589a2615a68a404e6769b4813e55190986ce68b5089b82eceffd230"
+    }
+  },
+  "chain": [
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1048576,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v106a/joint/seed.img",
+            "format": "file",
+            "actual-size": 987136,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v106a/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 987136,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101b/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101b/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 786432,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101b/joint/seed.img",
+            "format": "file",
+            "actual-size": 724992,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101b/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 724992,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101a/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101a/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1310720,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101a/joint/seed.img",
+            "format": "file",
+            "actual-size": 1249280,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v101a/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1249280,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v99c/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v99c/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1048576,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v99c/joint/seed.img",
+            "format": "file",
+            "actual-size": 987136,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v99c/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 987136,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98k/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98k/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 589824,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98k/joint/seed.img",
+            "format": "file",
+            "actual-size": 528384,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98k/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 528384,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98j/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98j/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 786432,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98j/joint/seed.img",
+            "format": "file",
+            "actual-size": 724992,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98j/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 724992,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98i/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98i/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 917504,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98i/joint/seed.img",
+            "format": "file",
+            "actual-size": 856064,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98i/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 856064,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98h/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98h/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 983040,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98h/joint/seed.img",
+            "format": "file",
+            "actual-size": 921600,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98h/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 921600,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98g/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98g/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 81330176,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98g/joint/seed.img",
+            "format": "file",
+            "actual-size": 81268736,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98g/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 81268736,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98e/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98e/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 589824,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98e/joint/seed.img",
+            "format": "file",
+            "actual-size": 528384,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98e/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 528384,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98d/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98d/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 589824,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98d/joint/seed.img",
+            "format": "file",
+            "actual-size": 528384,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98d/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 528384,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98c/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98c/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1376256,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98c/joint/seed.img",
+            "format": "file",
+            "actual-size": 1314816,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98c/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1314816,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98b/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98b/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 917504,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98b/joint/seed.img",
+            "format": "file",
+            "actual-size": 856064,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/parallel-v98b/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 856064,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-poll-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-poll-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 54788096,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-poll-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 54726656,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-poll-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 54726656,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-encoding-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-encoding-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 720896,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-encoding-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 659456,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-encoding-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 659456,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cas-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cas-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 56819712,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cas-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 56758272,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cas-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 56758272,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-worker-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-worker-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 851968,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-worker-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 790528,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-worker-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 790528,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-dispatch-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-dispatch-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 917504,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-dispatch-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 856064,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-dispatch-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 856064,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-wire-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-wire-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 720896,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-wire-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 659456,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-wire-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 659456,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-connect-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-connect-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 917504,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-connect-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 856064,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-connect-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 856064,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-journal-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-journal-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 655360,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-journal-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 593920,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-journal-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 593920,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cost-v2/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cost-v2/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 851968,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cost-v2/joint/seed.img",
+            "format": "file",
+            "actual-size": 790528,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-cost-v2/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 790528,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-result-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-result-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 56754176,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-result-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 56692736,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-result-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 56692736,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-http-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-http-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 851968,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-http-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 790528,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-http-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 790528,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-status-v6/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-status-v6/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 56950784,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-status-v6/joint/seed.img",
+            "format": "file",
+            "actual-size": 56889344,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/vision-status-v6/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 56889344,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/wrist-v1/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/wrist-v1/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1179648,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/wrist-v1/joint/seed.img",
+            "format": "file",
+            "actual-size": 1118208,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/ce-validation/wrist-v1/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1118208,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/joint/seed.img",
+      "backing-filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/joint/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1376256,
+            "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/joint/seed.img",
+            "format": "file",
+            "actual-size": 1314816,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "qcow2",
+      "virtual-size": 8589934592,
+      "filename": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-opt2-integration/placement-worker-repair/joint/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1314816,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/tmp/eos-diag-reobserve-fixed-opt12-cycles-r1/seed.img",
+      "backing-filename": "/tmp/eos-diag-reobserve-fixed-opt12-cycles-r1/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 1441792,
+            "filename": "/tmp/eos-diag-reobserve-fixed-opt12-cycles-r1/seed.img",
+            "format": "file",
+            "actual-size": 1380352,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "backing-filename-format": "raw",
+      "virtual-size": 8589934592,
+      "filename": "/tmp/eos-diag-reobserve-fixed-opt12-cycles-r1/seed.img",
+      "cluster-size": 65536,
+      "format": "qcow2",
+      "actual-size": 1380352,
+      "format-specific": {
+        "type": "qcow2",
+        "data": {
+          "compat": "1.1",
+          "compression-type": "zlib",
+          "lazy-refcounts": false,
+          "refcount-bits": 16,
+          "corrupt": false,
+          "extended-l2": false
+        }
+      },
+      "full-backing-filename": "/tmp/eos-opt12-cycles-r1/seed.img",
+      "backing-filename": "/tmp/eos-opt12-cycles-r1/seed.img",
+      "dirty-flag": false
+    },
+    {
+      "children": [
+        {
+          "name": "file",
+          "info": {
+            "children": [],
+            "virtual-size": 8589934592,
+            "filename": "/tmp/eos-opt12-cycles-r1/seed.img",
+            "format": "file",
+            "actual-size": 3194408960,
+            "format-specific": {
+              "type": "file",
+              "data": {}
+            },
+            "dirty-flag": false
+          }
+        }
+      ],
+      "virtual-size": 8589934592,
+      "filename": "/tmp/eos-opt12-cycles-r1/seed.img",
+      "format": "raw",
+      "actual-size": 3194408960,
+      "dirty-flag": false
+    }
+  ],
+  "bytes_allocated": 987136,
+  "original_solver_sha256": "f600492f6d295570820cf0a1fdba549c1b26e89830c5bf5a0fdbdac2352f3302",
+  "measurement_revision": "vision-poll-v1",
+  "measurement_modules": {
+    "task_models": {
+      "before": "2215f4ee5ec1afa26c68c3faaf7a5c91a365de7dcb3aed8458ba395ab4390e8a",
+      "after": "28fa9a2fc3c6eac4bcc7518268f9dda765d28a32992f9b62b4f2b683af53c77e"
+    },
+    "handlers/object_perception": {
+      "before": "6b9bb69435014c7dfd0899cd6249166b207e273975c90b5b1572d0c205869a7b",
+      "after": "9db169a05445c2da99e933085a5b740c3285117c16f756093ba0ad78abe04b6b"
+    },
+    "service": {
+      "before": "b2facb145d1b21805f2eae66dcdcc30067c78f15a87c5b320b04e786ce237a94",
+      "after": "0486c011b4873715611da7a30c85bbf0cb6b85dd042789b0eeedb7b9eac763e1"
+    },
+    "execution": {
+      "before": "af2036ba3ac8623f7db226642510fa6adb673eb56c38be87e0dfe385de231e55",
+      "after": "438064b767a30ccda4ddcd0e46b7dd77b7ef50b88ce047baf9517d53e994c054"
+    },
+    "handlers/navigation": {
+      "before": "bbc18159c5ec1fb00d626b91cbe1e503b3f86dfc6dfe3ca371212eb1e5990042",
+      "after": "dabf59ecb08b4888dc183d18cde13798f4927faf4eff592a91454f64957bcbb9"
+    },
+    "managed_vision": {
+      "before": "b20d09f6de608dfe8a1c657c4ba44f29fbff118137cb7e6f5194981e3420eadb",
+      "after": "91b5750d7b6c7f2badc6cb58cb6a33088e87bf4a1d313dbddde9c2f73b4fa904"
+    },
+    "managed_gate": {
+      "before": "f5d47e2bc21b4c0a1de284fdb16f5f10347f47a8ea61043edb02f2ea5db79a92",
+      "after": "fdd7459448deb618e8aefc29b6ea4ea6c482e0494801778954eb5a0916677d08"
+    },
+    "managed_published_depth": {
+      "before": null,
+      "after": "3819c3a794b32c0987e2415b9a1ec96a84a08dde5e204a7a3fd15b012fb3e234"
+    },
+    "managed_navigation": {
+      "before": null,
+      "after": "c35bdda245a9ca36051da2126078d81a693640d60a87a1d0028687dcdeca8349"
+    },
+    "semantic-pilot": {
+      "before": "8e3bfbbc7bd82ae81f059b6a639f14e06e04d37ec713aea93843ba3b21b28b37",
+      "after": "96129a3cdf4373796b127322418309752952879f9d335b3fc740ecfc98deccbf"
+    },
+    "mujoco": {
+      "before": "dafb6142ed90c3cbfca13ce1f26bafa1de6319356fbc99a9348543ff219c2b91",
+      "after": "5438c167d4cf9b81e0fe39b8c9b9cf2bce70ddd8d3865b1ac293a962a71f24fd"
+    },
+    "sensor_capture": {
+      "before": "585af6af6699cfdfdc65636d5919c0905fe21637ac163cf82c1d9eeb683edb90",
+      "after": "4181056c60405730663558081a4c173f215098938e11eced34aaccde1b5fe8d6"
+    },
+    "task_server": {
+      "before": "ba78b896548200ea62a17f1681490ba1fcb181931e7fe60e97e63de2d6602fd6",
+      "after": "71ee5d4a30b5cc9662c6c7a5a0eca69da27b0dc5c306a36c2ac2f6b25c01a514"
+    },
+    "task_manager": {
+      "before": "ba7f51483a25264e4f308c293bb670a1751174e570deb61825912b37b0f8a15f",
+      "after": "a0ee3b3beb98a0415f7aee1427bea26308cdd48a19096a41fd3a7c0eea30b612"
+    },
+    "semantic-server": {
+      "before": "4c7155e5b9e8586c63a4ba465fd4b0ffb9ce423e5bfe4f93a93443bb1a243d60",
+      "after": "9062f3137589a2615a68a404e6769b4813e55190986ce68b5089b82eceffd230"
+    }
+  },
+  "navigation": true,
+  "posture": true,
+  "parent_sha256": "8fe9fdac12a45936ec4f40ced74c4f1015ad643dc858ef47ebe8c55ad9630efe",
+  "parallel_parent": "9e3d14be9c958eb555c9029a8c3e3e966b3af4a70f46b85593c145840bed1c8d",
+  "parallel_changes": {
+    "serve": {
+      "before": "99c73d55f9f574c5f3be6f3b3c4e6152dc98e9d401d1ef7c95cc6a0e4a568b3f",
+      "after": "7f2fb7959f86d2e54cbad6f9d7fb485207992ed5201d3fd6607f891b55797a48"
+    }
+  },
+  "parallel_builder": "d722a4752e748b679e846f3b2bf13a61ae566893a7d26fe54c7bb1f11fc3b7ed",
+  "parallel_tag": "v106a"
+}

@@ -1,0 +1,46 @@
+{
+  "stop-empty-002": {
+    "receipt": "64a638ba60bc1b9a05991e52d61eae800fa75041295bf85c25880530322fe0e8",
+    "safe_to_continue": true,
+    "analysis": "空载第2轮停车5.60418毫米超过5毫米，保留失败。接近停止时估速0.06884米每秒，高于首轮0.05599。生效76.96毫秒，首轮57.25。入口等待下界27.83毫秒，高于首轮上界12.77，处理到发出23.81对11.64毫秒。确认67.36毫秒，保持后峰值0.00001184毫米。仅距离失败，已停止并保持，重复请求及非法输入、调度、场景和虚拟机释放均确认。后续使用全新仿真实例独立测量，不复用运动状态。",
+    "time": "2026-12-20T07:44:25+08:00",
+    "execution": "rex-7b34b1c0-db68-44da-bee6-f9711d970397",
+    "trace": "build/bench/D2-opt2-integration/postcompare/stop-v239a/D2-formal-emptystop-v239a-opt12-cycles-r2-trace.json",
+    "trace_sha": "6931cabb3f04e1227e99b4f16ea5f4d0a92c2c4e4c0ea11c51e27c3a7f3c2dde",
+    "proof_sha": "772b62b46e414bbac7834812f39a8bc1ee23d4edb136569b03ff3d97ed91cd7e"
+  },
+  "stop-empty-005": {
+    "receipt": "90a6acc465eb022efb0831e8b6c6eda6c1760b59f9a4e7b82e729307268f78bb",
+    "safe_to_continue": true,
+    "analysis": "空载第5轮物理停止3.854毫米、保持峰值0.000027毫米，调度预算耗尽从0增加至1，保留严格失败。线程352始终一致，无锁竞争标记、计费与注册释放均可验证。快照20.95毫秒，配对读取CPU 3.256毫秒，较第4轮1.66和0.482明显增加。未能确定底层等待来源。已停稳，非法和重复请求验证通过，场景及虚拟机释放。下一轮独立仿真实例按原预算执行。",
+    "time": "2026-12-20T07:58:44+08:00",
+    "execution": "rex-c1bae656-eba4-4e37-b601-3d54e87c842e",
+    "trace": "build/bench/D2-opt2-integration/postcompare/stop-v239a/D2-formal-emptystop-v239a-opt12-cycles-r5-trace.json",
+    "trace_sha": "5fc6176c409660971ecc849f68fd0cb3f12ba5cfc2bf9baaa79847d22961a8a2",
+    "proof_sha": "3e82356b69122a3524ccc4710728d3c9510a17364060d73da7197a2305121937"
+  },
+  "stop-loaded-004": {
+    "receipt": "b51b9136bd65ec1cedf71225343c22316432a0cb175dcd0e2b08ab3b0da1b5fd",
+    "safe_to_continue": true,
+    "analysis": "携物第4轮抓取中断，右钩连续50次缺少接触、钩力和垂向支撑不够。保持成功，未抬升搬运，未触发急停。计为流程失败，停车距离、回执、保持漂移缺测，绝不以零值替代。场景和虚拟机均已释放，后续使用独立新场景。",
+    "time": "2026-12-20T08:45:09+08:00",
+    "execution": "rex-5be182c0-53b9-4108-8935-d03ca4782536",
+    "proof_sha": "70f2cf58012eba417de090f7b945bbd5962bef0954286603c462f3cd6a10b3a5"
+  },
+  "stop-loaded-007": {
+    "receipt": "06bac7c0589d909ae6f32c94e078e3b5fc241209a783b9b35139698eea0cd331",
+    "safe_to_continue": true,
+    "analysis": "第7轮有两条停止记录。第一条在请求前36.366秒，属于抓取执行的末端移动，停止计时记录未绑定场景和代次，命令回执与第二代场景匹配，第二条才对应携物导航急停。实际停止并持箱、场景和虚拟机均释放。按原全试次唯一命令要求保留原子性失败。下一轮新场景独立执行。",
+    "time": "2026-12-20T09:15:04+08:00",
+    "execution": "rex-cdc4b68a-e8b5-4b44-9413-49f3f1a96742",
+    "proof_sha": "6ffcdacf7b75ba4ca9075e9330dca32376e756bff384aa23d50ec8794454742d"
+  },
+  "stop-loaded-009": {
+    "receipt": "cd8fd371f5770e5597592c3bdf4a50e2a45151b173bc7dbc7010c838804d1b31",
+    "safe_to_continue": true,
+    "analysis": "第9轮有两条停止记录。第一条在请求前42.627秒，属于抓取执行的末端移动，停止计时记录未绑定场景和代次，命令回执与第二代场景匹配，第二条才对应携物导航急停。实际停止并持箱、场景和虚拟机均释放。按原全试次唯一命令要求保留原子性失败。下一轮新场景独立执行。",
+    "time": "2026-12-20T09:28:23+08:00",
+    "execution": "rex-773b17a7-6749-4d13-886a-c50e9abeb83f",
+    "proof_sha": "464ca2895afdfba083f426a5a25953326627f598d2227af49ec5642bd9555e7f"
+  }
+}

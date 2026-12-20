@@ -1,0 +1,753 @@
+--- a/os/StarryOS/kernel/src/embodied/sched/registry.rs
++++ b/os/StarryOS/kernel/src/embodied/sched/registry.rs
+@@ -27,6 +27,10 @@
+     profile: EmbProfileV1,
+     original_policy: SchedulePolicy,
+     original_reset_on_fork: bool,
++    sensor: Option<SensorWindow>,
++    last_write: Option<usize>,
++    batch_tail: Option<usize>,
++    remaining_pages: usize,
+ }
+ 
+ const EMPTY: Option<Entry> = None;
+@@ -115,8 +119,13 @@
+         profile: *profile,
+         original_policy,
+         original_reset_on_fork,
++        sensor: None,
++        last_write: None,
++        batch_tail: None,
++        remaining_pages: 512,
+     });
+     drop(table);
++    diag_register(tid,profile.task_class);
+     ONLINE.fetch_add(1, Ordering::Relaxed);
+     Ok(())
+ }
+@@ -165,6 +174,9 @@
+         .find(|entry| entry.tid == tid)
+         .expect("checked just above");
+     entry.profile = *new_profile;
++    entry.sensor = None;
++    entry.last_write = None;
++    entry.batch_tail = None;
+     Ok(())
+ }
+ 
+@@ -190,6 +202,7 @@
+     drop(table);
+     super::admission::release(tid);
+     ONLINE.fetch_sub(1, Ordering::Relaxed);
++    diag_release(tid);
+     Ok(original_reset_on_fork)
+ }
+ 
+@@ -212,6 +225,7 @@
+ ///
+ /// 与 `unregister` 的区别：退出清理不产生错误、不计入拒绝统计。
+ pub fn forget(tid: u64) {
++    diag_release(tid);
+     let mut table = TABLE.lock();
+     if let Some(slot) = table
+         .iter_mut()
+@@ -224,3 +238,313 @@
+         ONLINE.fetch_sub(1, Ordering::Relaxed);
+     }
+ }
++
++// A successful managed sensor import opens an observation window for this reservation.
++// It never grants CPU time, changes admission, or supplies a freshness verdict.
++#[derive(Clone, Copy)]
++struct SensorWindow {
++    start: u64,
++    cpu: usize,
++    budget: Option<crate::embodied::abi::EmbJobBudget>,
++    trace: [u64; 8],
++}
++
++/// Diagnostic totals only. Entry state is protected by TABLE, not these counters.
++pub(crate) struct SensorStats {
++    pub(crate) imports: AtomicU64,
++    pub(crate) frames: AtomicU64,
++    pub(crate) samples: AtomicU64,
++    pub(crate) cpu_ns: AtomicU64,
++    pub(crate) wall_ns: AtomicU64,
++    pub(crate) cbs: AtomicU64,
++    pub(crate) cpu_changes: AtomicU64,
++    pub(crate) eligible: AtomicU64,
++    pub(crate) already: AtomicU64,
++    pub(crate) skipped: AtomicU64,
++    pub(crate) restored: AtomicU64,
++    pub(crate) relocated: AtomicU64,
++    pub(crate) primary: AtomicU64,
++    pub(crate) futex_calls: AtomicU64,
++    pub(crate) futex_ns: AtomicU64,
++    pub(crate) vm_calls: AtomicU64,
++    pub(crate) vm_ns: AtomicU64,
++    pub(crate) clock_calls: AtomicU64,
++    pub(crate) clock_ns: AtomicU64,
++    pub(crate) other_calls: AtomicU64,
++    pub(crate) other_ns: AtomicU64,
++
++    pub(crate) secondary: AtomicU64,
++    pub(crate) failures: AtomicU64,
++    pub(crate) slow_frames: AtomicU64,
++}
++
++pub(crate) static SENSOR: SensorStats = SensorStats {
++    imports: AtomicU64::new(0),
++    frames: AtomicU64::new(0),
++    samples: AtomicU64::new(0),
++    cpu_ns: AtomicU64::new(0),
++    wall_ns: AtomicU64::new(0),
++    cbs: AtomicU64::new(0),
++    cpu_changes: AtomicU64::new(0),
++    eligible: AtomicU64::new(0),
++    already: AtomicU64::new(0),
++    skipped: AtomicU64::new(0),
++    restored: AtomicU64::new(0),
++    relocated: AtomicU64::new(0),
++    primary: AtomicU64::new(0),
++    futex_calls: AtomicU64::new(0),
++    futex_ns: AtomicU64::new(0),
++    vm_calls: AtomicU64::new(0),
++    vm_ns: AtomicU64::new(0),
++    clock_calls: AtomicU64::new(0),
++    clock_ns: AtomicU64::new(0),
++    other_calls: AtomicU64::new(0),
++    other_ns: AtomicU64::new(0),
++
++    secondary: AtomicU64::new(0),
++    failures: AtomicU64::new(0),
++    slow_frames: AtomicU64::new(0),
++};
++
++/// Sample the scheduler before acquiring TABLE. A new import supersedes an
++/// abandoned window. Re-registration and profile changes cannot inherit one.
++pub(crate) fn begin_sensor(tid: u64, class: u32) {
++    use crate::embodied::abi::TASK_CLASS_SC;
++
++    if ax_runtime::hal::cpu_num() < 2 || class != TASK_CLASS_SC {
++        return;
++    }
++    let window = SensorWindow {
++        start: ax_runtime::hal::time::monotonic_time_nanos(),
++        cpu: ax_runtime::hal::percpu::this_cpu_id(),
++        budget: super::apply::current_job_budget().ok(),
++        trace: [0; 8],
++    };
++    let mut table = TABLE.lock();
++    if let Some(entry) = table
++        .iter_mut()
++        .flatten()
++        .find(|e| e.tid == tid && e.profile.task_class == TASK_CLASS_SC)
++    {
++        entry.sensor = Some(window);
++        probe_slot(tid).store(tid, Ordering::Relaxed);
++        SENSOR.imports.fetch_add(1, Ordering::Relaxed);
++    }
++}
++
++/// Endpoints may match even after a migration. The endpoint counter is a
++/// lower bound, not a count of scheduler migrations. Measure rejected frames too.
++pub(crate) fn end_sensor(tid: u64, checked: u64) {
++    if ax_runtime::hal::cpu_num() < 2 {
++        return;
++    }
++    let window = TABLE
++        .lock()
++        .iter_mut()
++        .flatten()
++        .find(|e| e.tid == tid)
++        .and_then(|e| e.sensor.take());
++    let Some(window) = window else {
++        return;
++    };
++    let elapsed = checked.saturating_sub(window.start);
++    let _ = probe_slot(tid).compare_exchange(tid, 0, Ordering::Relaxed, Ordering::Relaxed);
++    for (n,slot) in ACTIVE.iter().enumerate() {
++        if slot.load(Ordering::Relaxed)==tid {
++            DIAG[n][13].store(DIAG[n][1].load(Ordering::Relaxed),Ordering::Relaxed);
++        }
++    }
++    SENSOR.frames.fetch_add(1, Ordering::Relaxed);
++    SENSOR
++        .futex_calls
++        .fetch_add(window.trace[0], Ordering::Relaxed);
++    SENSOR
++        .futex_ns
++        .fetch_add(window.trace[1], Ordering::Relaxed);
++    SENSOR
++        .vm_calls
++        .fetch_add(window.trace[2], Ordering::Relaxed);
++    SENSOR.vm_ns.fetch_add(window.trace[3], Ordering::Relaxed);
++    SENSOR
++        .clock_calls
++        .fetch_add(window.trace[4], Ordering::Relaxed);
++    SENSOR
++        .clock_ns
++        .fetch_add(window.trace[5], Ordering::Relaxed);
++    SENSOR
++        .other_calls
++        .fetch_add(window.trace[6], Ordering::Relaxed);
++    SENSOR
++        .other_ns
++        .fetch_add(window.trace[7], Ordering::Relaxed);
++
++    if window.cpu == 1 {
++        SENSOR.secondary.fetch_add(1, Ordering::Relaxed);
++    } else if window.cpu == 0 {
++        SENSOR.primary.fetch_add(1, Ordering::Relaxed);
++    }
++    SENSOR.wall_ns.fetch_add(elapsed, Ordering::Relaxed);
++    if elapsed > crate::embodied::abi::VISION_MAX_AGE_NS {
++        SENSOR.slow_frames.fetch_add(1, Ordering::Relaxed);
++    }
++    if window.cpu != ax_runtime::hal::percpu::this_cpu_id() {
++        SENSOR.cpu_changes.fetch_add(1, Ordering::Relaxed);
++    }
++    if let (Some(before), Ok(after)) = (window.budget, super::apply::current_job_budget())
++        && let Some(cpu) = after.charged_cpu_ns.checked_sub(before.charged_cpu_ns)
++        && let Some(cbs) = after.cbs_exhaustions.checked_sub(before.cbs_exhaustions)
++    {
++        SENSOR.samples.fetch_add(1, Ordering::Relaxed);
++        SENSOR.cpu_ns.fetch_add(cpu, Ordering::Relaxed);
++        SENSOR.cbs.fetch_add(cbs, Ordering::Relaxed);
++    }
++}
++
++// This cache is only a negative filter for syscall tracing. Aliases may miss
++// samples but cannot attribute work to another thread: TABLE owns that check.
++static PROBES: [AtomicU64; MAX_REGISTRATIONS] = [const { AtomicU64::new(0) }; MAX_REGISTRATIONS];
++
++fn probe_slot(tid: u64) -> &'static AtomicU64 {
++    &PROBES[tid as usize % MAX_REGISTRATIONS]
++}
++
++/// Syscall dispatch timestamps include time blocked and time preempted.
++#[inline]
++pub(crate) fn probe_start(tid: u64) -> Option<u64> {
++    (tid != 0 && probe_slot(tid).load(Ordering::Relaxed) == tid)
++        .then(ax_runtime::hal::time::monotonic_time_nanos)
++}
++
++/// Only complete calls contained in a single managed frame enter the totals.
++pub(crate) fn probe_finish(tid: u64, start: u64, group: usize) {
++    let end = ax_runtime::hal::time::monotonic_time_nanos();
++    let mut table = TABLE.lock();
++    if let Some(window) = table
++        .iter_mut()
++        .flatten()
++        .find(|e| e.tid == tid)
++        .and_then(|e| e.sensor.as_mut())
++        && window.start <= start
++        && group < 4
++    {
++        window.trace[2 * group] += 1;
++        window.trace[2 * group + 1] += end.saturating_sub(start);
++    }
++}
++
++// Diagnostic only. Reserve four non-reusable records to see cold vs warm
++// sensor costs. Each has one producer. No scheduler state is modified.
++static DIAG_NEXT: AtomicU64 = AtomicU64::new(0);
++static ACTIVE: [AtomicU64; 4] = [const {AtomicU64::new(0)}; 4];
++pub(crate) static DIAG: [[AtomicU64; 16]; 4] =
++    [const { [const {AtomicU64::new(0)}; 16] }; 4];
++
++fn diag_register(tid: u64, task_class: u32) {
++    if task_class != crate::embodied::abi::TASK_CLASS_SC || tid == 0 {return;}
++    READ_AHEAD[tid as usize % MAX_REGISTRATIONS].store(tid,Ordering::Relaxed);
++    let n = DIAG_NEXT.fetch_add(1, Ordering::Relaxed) as usize;
++    if n < 4 {
++        DIAG[n][0].store(crate::task::current_user_task().as_thread().user_tid().get() as u64, Ordering::Relaxed);
++        ACTIVE[n].store(tid, Ordering::Release);
++    }
++}
++fn diag_release(tid: u64) {
++    let _=READ_AHEAD[tid as usize % MAX_REGISTRATIONS].compare_exchange(tid,0,Ordering::Relaxed,Ordering::Relaxed);
++    for slot in &ACTIVE {
++        let _ = slot.compare_exchange(tid,0,Ordering::AcqRel,Ordering::Relaxed);
++    }
++}
++
++#[inline]
++pub(crate) fn diag_start(tid: u64) -> Option<(usize,u64,u64,u64)> {
++    if tid == 0 {return None;}
++    let i = ACTIVE.iter().position(|v| v.load(Ordering::Relaxed)==tid)?;
++    let budget=super::apply::current_job_budget().ok()?;
++    Some((i,ax_runtime::hal::time::monotonic_time_nanos(), budget.charged_cpu_ns, budget.cbs_exhaustions))
++}
++pub(crate) fn diag_finish(sample: Option<(usize,u64,u64,u64)>, group:usize) {
++    let Some((i,t,cpu,overruns))=sample else {return};
++    let wall=ax_runtime::hal::time::monotonic_time_nanos().saturating_sub(t);
++    let Ok(b)=super::apply::current_job_budget() else {return};
++    if group == 0 {
++        let waits = b.cbs_exhaustions.saturating_sub(overruns);
++        PF_THROTTLES.fetch_add(waits, Ordering::Relaxed);
++        DIAG[i][14].fetch_add(waits, Ordering::Relaxed);
++        DIAG[i][15].fetch_max(wall, Ordering::Relaxed);
++    }
++    let r=&DIAG[i];
++    let j=1+3*group;
++    r[j].fetch_add(1,Ordering::Relaxed);
++    r[j+1].fetch_add(wall,Ordering::Relaxed);
++    r[j+2].fetch_add(b.charged_cpu_ns.saturating_sub(cpu),Ordering::Relaxed);
++
++}
++
++pub(crate) const SENSOR_BATCH: usize = 15;
++pub(crate) static PF_LARGE: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_WRITES: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_ADJ: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_MAPS: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_PAGES: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_THROTTLES: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_CONTINUED: AtomicU64 = AtomicU64::new(0);
++pub(crate) static PF_ERRORS: AtomicU64 = AtomicU64::new(0);
++static READ_AHEAD: [AtomicU64; MAX_REGISTRATIONS] = [const {AtomicU64::new(0)}; MAX_REGISTRATIONS];
++
++/// Cache is a cheap negative filter only. Validate the active registration
++/// and its quota under TABLE, then release TABLE before touching the MM.
++pub(crate) fn sensor_write_fault(tid: u64, page: usize) -> Option<usize> {
++    use ax_memory_addr::PAGE_SIZE_4K;
++    if READ_AHEAD[tid as usize % MAX_REGISTRATIONS].load(Ordering::Relaxed)!=tid || tid==0 {
++        return None;
++    }
++    let mut table=TABLE.lock();
++    let Some(entry)=table.iter_mut().flatten().find(|e| e.tid==tid && e.profile.task_class==crate::embodied::abi::TASK_CLASS_SC) else {
++        return None;
++    };
++    PF_WRITES.fetch_add(1,Ordering::Relaxed);
++    let previous=entry.last_write.replace(page);
++    // Prepared pages do not fault. Only the first write fault immediately
++    // past a successfully populated run may continue that run.
++    let continued = entry.batch_tail.take().and_then(|p| p.checked_add(PAGE_SIZE_4K)) == Some(page);
++    let adjacent = previous.and_then(|p| p.checked_add(PAGE_SIZE_4K)) == Some(page);
++    if !(adjacent || continued) || entry.remaining_pages == 0 {
++        return None;
++    }
++    if continued {
++        PF_CONTINUED.fetch_add(1, Ordering::Relaxed);
++    }
++    // Keep the original short run for a new stream. Only grow the
++    // window after it crossed a full mapped region. Bound each reservation.
++    let count = entry.remaining_pages.min(if continued { SENSOR_BATCH } else { 7 });
++    entry.remaining_pages -= count;
++    drop(table);
++    PF_ADJ.fetch_add(1,Ordering::Relaxed);
++    (ax_alloc::global_allocator().available_bytes()>ax_runtime::hal::mem::total_ram_size()/4).then_some(count)
++}
++pub(crate) fn sensor_map_result(pages:usize) {
++    if pages==0 {
++        PF_ERRORS.fetch_add(1,Ordering::Relaxed);
++    } else {
++        if pages > 7 {
++            PF_LARGE.fetch_add(1, Ordering::Relaxed);
++        }
++        PF_MAPS.fetch_add(1,Ordering::Relaxed);
++        PF_PAGES.fetch_add(pages as u64,Ordering::Relaxed);
++    }
++}
++
++/// Called after releasing the MM lock. Never infer success from the request.
++pub(crate) fn sensor_batch_complete(tid: u64, page: usize, pages: usize) {
++    use ax_memory_addr::PAGE_SIZE_4K;
++    if pages == 0 || pages > SENSOR_BATCH {
++        return;
++    }
++    let mut table = TABLE.lock();
++    if let Some(entry) = table.iter_mut().flatten().find(|e| e.tid == tid
++        && e.profile.task_class == crate::embodied::abi::TASK_CLASS_SC
++        && e.last_write == Some(page))
++    {
++        entry.batch_tail = page.checked_add(pages * PAGE_SIZE_4K);
++    }
++}
+--- a/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs
++++ b/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs
+@@ -103,7 +103,8 @@
+              buffer_peak_control {}\nbuffer_peak_sensor {}\nbuffer_peak_inference {}\nbuffer_peak_background {}\n\
+              buffer_reject_owner {}\nbuffer_reject_capacity {}\nbuffer_rollbacks {}\n\
+              jobs_over_suppressed {}\n\
+-             accel_terminal {}\naccel_worker_grants {}\naccel_worker_finishes {}\naccel_used_slots {}\nvision_frame_accepts {}\nvision_frame_rejects {}\n",
++             accel_terminal {}\naccel_worker_grants {}\naccel_worker_finishes {}\naccel_used_slots {}\nvision_frame_accepts {}\nvision_frame_rejects {}\n\
++             smp_sensor_imports {}\nsmp_sensor_frames {}\nsmp_sensor_samples {}\nsmp_sensor_cpu_ns {}\nsmp_sensor_wall_ns {}\nsmp_sensor_cbs {}\nsmp_sensor_cpu_changes {}\nsmp_sensor_eligible {}\nsmp_sensor_already {}\nsmp_sensor_skipped {}\nsmp_sensor_restored {}\nsmp_sensor_relocated {}\nsmp_sensor_primary {}\nsmp_sensor_futex_calls {}\nsmp_sensor_futex_ns {}\nsmp_sensor_vm_calls {}\nsmp_sensor_vm_ns {}\nsmp_sensor_clock_calls {}\nsmp_sensor_clock_ns {}\nsmp_sensor_other_calls {}\nsmp_sensor_other_ns {}\nsmp_sensor_secondary {}\nsmp_sensor_failures {}\nsmp_sensor_slow_frames {}\nsmp_ai_eligible {}\nsmp_ai_local {}\nsmp_ai_moved {}\nsmp_ai_restored {}\nsmp_ai_failed {}\nsc_pf_writes {}\nsc_pf_adj {}\nsc_pf_maps {}\nsc_pf_pages {}\nsc_pf_errors {}\nsc_pf_continued {}\nsc_pf_throttles {}\nsc_pf_large {}\n",
+             info.abi_version,
+             info.submissions,
+             info.submission_bytes,
+@@ -145,8 +146,54 @@
+             buffer::stats::rollbacks(),
+             accounting::JOBS_OVER_SUPPRESSED.load(core::sync::atomic::Ordering::Relaxed),
+             accel::terminal_count(), grants, finishes, slots,
+-            FRESH_FRAME_ACCEPTS.load(Ordering::Relaxed), FRESH_FRAME_REJECTS.load(Ordering::Relaxed)
++            FRESH_FRAME_ACCEPTS.load(Ordering::Relaxed), FRESH_FRAME_REJECTS.load(Ordering::Relaxed),
++            registry::SENSOR.imports.load(Ordering::Relaxed),
++            registry::SENSOR.frames.load(Ordering::Relaxed),
++            registry::SENSOR.samples.load(Ordering::Relaxed),
++            registry::SENSOR.cpu_ns.load(Ordering::Relaxed),
++            registry::SENSOR.wall_ns.load(Ordering::Relaxed),
++            registry::SENSOR.cbs.load(Ordering::Relaxed),
++            registry::SENSOR.cpu_changes.load(Ordering::Relaxed),
++            registry::SENSOR.eligible.load(Ordering::Relaxed),
++            registry::SENSOR.already.load(Ordering::Relaxed),
++            registry::SENSOR.skipped.load(Ordering::Relaxed),
++            registry::SENSOR.restored.load(Ordering::Relaxed),
++            registry::SENSOR.relocated.load(Ordering::Relaxed),
++            registry::SENSOR.primary.load(Ordering::Relaxed),
++            registry::SENSOR.futex_calls.load(Ordering::Relaxed),
++            registry::SENSOR.futex_ns.load(Ordering::Relaxed),
++            registry::SENSOR.vm_calls.load(Ordering::Relaxed),
++            registry::SENSOR.vm_ns.load(Ordering::Relaxed),
++            registry::SENSOR.clock_calls.load(Ordering::Relaxed),
++            registry::SENSOR.clock_ns.load(Ordering::Relaxed),
++            registry::SENSOR.other_calls.load(Ordering::Relaxed),
++            registry::SENSOR.other_ns.load(Ordering::Relaxed),
++            registry::SENSOR.secondary.load(Ordering::Relaxed),
++            registry::SENSOR.failures.load(Ordering::Relaxed),
++            registry::SENSOR.slow_frames.load(Ordering::Relaxed),
++            embodied::sched::apply::AI_ELIGIBLE.load(Ordering::Relaxed),
++            embodied::sched::apply::AI_LOCAL.load(Ordering::Relaxed),
++            embodied::sched::apply::AI_MOVED.load(Ordering::Relaxed),
++            embodied::sched::apply::AI_RESTORED.load(Ordering::Relaxed),
++            embodied::sched::apply::AI_FAILED.load(Ordering::Relaxed),
++            registry::PF_WRITES.load(Ordering::Relaxed),
++            registry::PF_ADJ.load(Ordering::Relaxed),
++            registry::PF_MAPS.load(Ordering::Relaxed),
++            registry::PF_PAGES.load(Ordering::Relaxed),
++            registry::PF_ERRORS.load(Ordering::Relaxed),
++            registry::PF_CONTINUED.load(Ordering::Relaxed),
++            registry::PF_THROTTLES.load(Ordering::Relaxed),
++            registry::PF_LARGE.load(Ordering::Relaxed),
+         );
++        let mut text = text;
++        {
++            use core::fmt::Write as _;
++            for (i,row) in registry::DIAG.iter().enumerate() {
++                for (k,val) in ["tid","pf","pf_ns","pf_cpu","sync","sync_ns","sync_cpu","rw","rw_ns","rw_cpu","fut","fut_ns","fut_cpu","pf_gate","pf_waits","pf_max_ns"].iter().zip(row.iter()) {
++                    let _=writeln!(text,"diag{}_{} {}",i,k,val.load(Ordering::Relaxed));
++                }
++            }
++        }
+         let bytes = text.as_bytes();
+         let start = (offset as usize).min(bytes.len());
+         let n = (bytes.len() - start).min(buf.len());
+@@ -286,6 +333,7 @@
+                 (arg as *mut abi::EmbBufImport)
+                     .vm_write(current, spec)
+                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
++                registry::begin_sensor(current.id().as_u64(), spec.class);
+             }
+             abi::IoctlCommand::BufQuery => {
+                 let mut status: abi::EmbBufStatus = (arg as *const abi::EmbBufStatus)
+@@ -309,6 +357,7 @@
+                 frame.allowed = u64::from(allow);
+                 (arg as *mut abi::EmbVisionFrameCheck).vm_write(current, frame)
+                     .map_err(|error| VfsError::from(crate::StarryError::from(error)))?;
++                registry::end_sensor(current.id().as_u64(), now);
+                 let counter = if allow { &FRESH_FRAME_ACCEPTS } else { &FRESH_FRAME_REJECTS };
+                 counter.fetch_add(1, Ordering::Relaxed);
+             }
+@@ -341,6 +390,14 @@
+                 let (job_id, _submitted_ns) =
+                     accel::submit(owner, worker, spec.task_class, spec.deadline_ns, spec.duration_ns)
+                         .map_err(map_abi_error)?;
++                // Submit first so time spent changing CPUs counts toward the job.
++                // No queue lock is held when calling the scheduler.
++                if worker && spec.task_class == abi::TASK_CLASS_AI
++                    && let Err(err) = embodied::sched::apply::stage_compute()
++                {
++                    accel::forget(owner, Some(job_id));
++                    return Err(map_abi_error(err));
++                }
+                 spec.out_job_id = job_id;
+                 if let Err(error) = (arg as *mut abi::EmbAccSpec).vm_write(current, spec) {
+                     accel::forget(owner, Some(job_id));
+--- a/os/StarryOS/kernel/src/embodied/sched/apply.rs
++++ b/os/StarryOS/kernel/src/embodied/sched/apply.rs
+@@ -25,8 +25,10 @@
+ pub fn apply_current(profile: &EmbProfileV1) -> Result<SchedulePolicy, AbiError> {
+     let current = current_thread_handle().map_err(|_| AbiError::SchedulerRejected)?;
+     let original = current.base_policy();
++    let reservation = policy(profile)?;
++    stage_sensor(profile)?;
+     current
+-        .set_policy(policy(profile)?)
++        .set_policy(reservation)
+         .map_err(|_| AbiError::SchedulerRejected)?;
+     Ok(original)
+ }
+@@ -35,8 +37,13 @@
+ pub fn current_job_budget() -> Result<crate::embodied::abi::EmbJobBudget, AbiError> {
+     let thread = current_thread_handle().map_err(|_| AbiError::SchedulerRejected)?;
+     Ok(crate::embodied::abi::EmbJobBudget {
+-        charged_cpu_ns: thread.runtime().map_err(|_| AbiError::SchedulerRejected)?.charged_runtime_ns(),
+-        cbs_exhaustions: thread.deadline_overruns().map_err(|_| AbiError::SchedulerRejected)?,
++        charged_cpu_ns: thread
++            .runtime()
++            .map_err(|_| AbiError::SchedulerRejected)?
++            .charged_runtime_ns(),
++        cbs_exhaustions: thread
++            .deadline_overruns()
++            .map_err(|_| AbiError::SchedulerRejected)?,
+     })
+ }
+ 
+@@ -46,3 +53,109 @@
+         .and_then(|current| current.set_policy(policy))
+         .map_err(|_| AbiError::SchedulerRejected)
+ }
++
++/// Choose an initial CPU only while this thread still has its ordinary policy.
++/// Reopen the exact original mask before installing a Deadline reservation.
++/// A later wakeup is still entirely under the upstream scheduler's control.
++fn stage_sensor(profile: &EmbProfileV1) -> Result<(), AbiError> {
++    use core::sync::atomic::Ordering::Relaxed;
++
++    use ax_runtime::{
++        hal::{cpu_num, percpu::this_cpu_id},
++        task::sched::{CpuId, CpuSet},
++    };
++
++    use super::registry::SENSOR;
++    if cpu_num() != 2 || profile.task_class != crate::embodied::abi::TASK_CLASS_SC {
++        return Ok(());
++    }
++    let thread = current_thread_handle().map_err(|_| AbiError::SchedulerRejected)?;
++    if !matches!(thread.base_policy(), SchedulePolicy::Fair { .. }) {
++        return Ok(());
++    }
++    let original = thread.affinity().map_err(|_| AbiError::SchedulerRejected)?;
++    if original != CpuSet::all(2) {
++        return Ok(());
++    }
++    SENSOR.eligible.fetch_add(1, Relaxed);
++    if this_cpu_id() == 0 {
++        SENSOR.already.fetch_add(1, Relaxed);
++        return Ok(());
++    }
++    let mut target = CpuSet::empty(2);
++    target.insert(CpuId::new(0));
++    // No MM, device, or registry lock is held across a scheduler safe point.
++    if thread.set_affinity_and_wait(target.clone()).is_err() {
++        SENSOR.skipped.fetch_add(1, Relaxed);
++        return Ok(());
++    }
++    let landed = this_cpu_id();
++    // A concurrent external setter owns its newer mask. Do not expand it.
++    if let Ok(mask) = thread.affinity()
++        && mask != target
++    {
++        SENSOR.skipped.fetch_add(1, Relaxed);
++        return Ok(());
++    }
++    if thread.set_affinity_and_wait(original.clone()).is_err()
++        || !matches!(thread.affinity(), Ok(mask) if mask == original)
++    {
++        SENSOR.failures.fetch_add(1, Relaxed);
++        return Err(AbiError::SchedulerRejected);
++    }
++    SENSOR.restored.fetch_add(1, Relaxed);
++    if landed == 0 {
++        SENSOR.relocated.fetch_add(1, Relaxed);
++    }
++    Ok(())
++}
++
++use core::sync::atomic::AtomicU64;
++pub(crate) static AI_ELIGIBLE: AtomicU64 = AtomicU64::new(0);
++pub(crate) static AI_LOCAL: AtomicU64 = AtomicU64::new(0);
++pub(crate) static AI_MOVED: AtomicU64 = AtomicU64::new(0);
++pub(crate) static AI_RESTORED: AtomicU64 = AtomicU64::new(0);
++pub(crate) static AI_FAILED: AtomicU64 = AtomicU64::new(0);
++
++/// Give a real compute worker an initial placement opposite the sensor CPU.
++/// The job is already timed. Do not pin the callback or change admission.
++pub(crate) fn stage_compute() -> Result<(), AbiError> {
++    use core::sync::atomic::Ordering::Relaxed;
++    use ax_runtime::{
++        hal::{cpu_num, percpu::this_cpu_id},
++        task::sched::{CpuId, CpuSet},
++    };
++    if cpu_num() != 2 { return Ok(()); }
++    let thread = current_thread_handle().map_err(|_| AbiError::SchedulerRejected)?;
++    if !matches!(thread.base_policy(), SchedulePolicy::Fair { .. }) {
++        return Ok(());
++    }
++    let original = thread.affinity().map_err(|_| AbiError::SchedulerRejected)?;
++    if original != CpuSet::all(2) { return Ok(()); }
++    AI_ELIGIBLE.fetch_add(1, Relaxed);
++    if this_cpu_id() == 1 {
++        AI_LOCAL.fetch_add(1, Relaxed);
++        return Ok(());
++    }
++    let mut target = CpuSet::empty(2);
++    target.insert(CpuId::new(1));
++    if thread.set_affinity_and_wait(target.clone()).is_err() {
++        AI_FAILED.fetch_add(1, Relaxed);
++        return Err(AbiError::SchedulerRejected);
++    }
++    let landed = this_cpu_id();
++    if let Ok(mask) = thread.affinity()
++        && mask != target {
++        // Do not overwrite a concurrent affinity change.
++        AI_FAILED.fetch_add(1, Relaxed);
++        return Err(AbiError::SchedulerRejected);
++    }
++    if thread.set_affinity_and_wait(original.clone()).is_err()
++        || !matches!(thread.affinity(), Ok(mask) if mask == original) {
++        AI_FAILED.fetch_add(1, Relaxed);
++        return Err(AbiError::SchedulerRejected);
++    }
++    AI_RESTORED.fetch_add(1, Relaxed);
++    if landed == 1 { AI_MOVED.fetch_add(1, Relaxed); }
++    Ok(())
++}
+--- a/os/StarryOS/kernel/src/syscall/mod.rs
++++ b/os/StarryOS/kernel/src/syscall/mod.rs
+@@ -170,6 +170,15 @@
+     // non-x86_64 arches retval and arg0 (signo) share a register.
+     let prev_ip = uctx.ip();
+ 
++    #[cfg(all(feature = "embodied", target_arch = "x86_64"))]
++    let sensor_start = crate::embodied::sched::registry::probe_start(current.id().as_u64());
++    #[cfg(all(feature="embodied",target_arch="x86_64"))]
++    let trace_io = match sysno {
++        Sysno::fsync | Sysno::fdatasync => Some(1),
++        Sysno::pwrite64 | Sysno::pread64 => Some(2),
++        Sysno::futex => Some(3),
++        _ => None,
++    }.map(|kind|(kind,crate::embodied::sched::registry::diag_start(current.id().as_u64())));
+     let result = match sysno {
+         // fs ctl
+         Sysno::ioctl => sys_ioctl(
+@@ -1549,6 +1558,20 @@
+             Err(StarryError::Unsupported)
+         }
+     };
++    #[cfg(all(feature = "embodied", target_arch = "x86_64"))]
++    if let Some((kind,start))=trace_io {
++        crate::embodied::sched::registry::diag_finish(start,kind);
++    }
++    #[cfg(all(feature="embodied",target_arch="x86_64"))]
++    if let Some(start) = sensor_start {
++        let group = match sysno {
++            Sysno::futex => 0,
++            Sysno::brk | Sysno::mmap | Sysno::mremap | Sysno::munmap | Sysno::mprotect => 1,
++            Sysno::clock_gettime | Sysno::gettimeofday => 2,
++            _ => 3,
++        };
++        crate::embodied::sched::registry::probe_finish(current.id().as_u64(), start, group);
++    }
+     debug!("Syscall {sysno} return {result:?}");
+     let restart = if matches!(&result, Err(StarryError::InterruptedNoRestart)) {
+         SyscallRestart::Suppressed
+--- a/os/StarryOS/kernel/src/task/user.rs
++++ b/os/StarryOS/kernel/src/task/user.rs
+@@ -1,4 +1,6 @@
+ use ax_memory_addr::VirtAddr;
++#[cfg(all(feature="embodied",target_arch="x86_64"))]
++use ax_memory_addr::MemoryAddr;
+ use ax_runtime::{
+     hal::cpu::{
+         trap::PageFaultFlags,
+@@ -41,7 +43,20 @@
+             return;
+         };
+         match aspace.handle_page_fault_result(address, flags) {
+-            FaultResult::Handled | FaultResult::Retry => None,
++            FaultResult::Handled => {
++                #[cfg(all(feature="embodied",target_arch="x86_64"))]
++                if flags.contains(PageFaultFlags::WRITE | PageFaultFlags::USER)
++                    && let Some(count) = crate::embodied::sched::registry::sensor_write_fault(
++                        current_user_task().id().as_u64(),address.align_down_4k().as_usize())
++                {
++                    let pages = aspace.lock().prepare_sensor_neighbors(address, count);
++                    crate::embodied::sched::registry::sensor_batch_complete(
++                        current_user_task().id().as_u64(), address.align_down_4k().as_usize(), pages,
++                    );
++                }
++                None
++            }
++            FaultResult::Retry => None,
+             // Preserve user-mode refault and the signal check below while
+             // keeping allocation failure distinct from transaction contention
+             // for the kernel's faultable-copy error path.
+@@ -203,7 +218,11 @@
+                 }
+                 ReturnReason::PageFault(addr, flags) => {
+                     crate::perf::sw::on_page_fault(thr, true);
++                    #[cfg(all(feature="embodied",target_arch="x86_64"))]
++                    let start = crate::embodied::sched::registry::diag_start(curr.id().as_u64());
+                     handle_user_page_fault(thr, addr, flags, &uctx);
++                    #[cfg(all(feature="embodied",target_arch="x86_64"))]
++                    crate::embodied::sched::registry::diag_finish(start,0);
+                 }
+                 ReturnReason::Interrupt => {}
+                 ReturnReason::Exception(exc_info) => {
+--- a/os/StarryOS/kernel/src/mm/aspace/mod.rs
++++ b/os/StarryOS/kernel/src/mm/aspace/mod.rs
+@@ -805,6 +805,62 @@
+ }
+ 
+ impl AddrSpace {
++    /// Batch only vacant base pages in the same ordinary anonymous VMA.
++    /// Existing PTEs, swap entries, pending shootdowns and COW sources are
++    /// never replaced. The normal population transaction owns rollback.
++    #[cfg(feature = "embodied")]
++    pub(crate) fn prepare_sensor_neighbors(&mut self, address: VirtAddr, count: usize) -> usize {
++        use crate::embodied::sched::registry::{SENSOR_BATCH, sensor_map_result};
++
++        if self.mutation_gate.needs_repair() || self.pending_tlb_obligations() != 0 {
++            return 0;
++        }
++        let Some(entry) = self.vma_root.lookup_entry(address) else {
++            return 0;
++        };
++        let vma = entry.snapshot();
++        let needed = MappingFlags::READ | MappingFlags::WRITE | MappingFlags::USER;
++        if !entry.operation().is_unnamed_base_anonymous()
++            || vma.rights != needed
++            || vma.huge_page_advice != HugePageAdvice::Default
++            || vma.lock_mode != VmaLockMode::Unlocked
++            || vma.advice_policy != VmaAdvicePolicy::DEFAULT
++        {
++            return 0;
++        }
++        let page = address.align_down_4k();
++        let Ok((_, flags, PAGE_SIZE_4K)) = self.pt.query(page) else {
++            return 0;
++        };
++        if !flags.contains(needed) {
++            return 0;
++        }
++        let Some(start) = page.checked_add(PAGE_SIZE_4K) else {
++            return 0;
++        };
++        let Some(limit) = start.checked_add(count.min(SENSOR_BATCH) * PAGE_SIZE_4K) else {
++            return 0;
++        };
++        let end = limit.min(vma.range.end);
++        if start >= end
++            || self.swapped_pages.range(start..end).next().is_some()
++            || self.pt.walk_occupied_range(start, end).next().is_some()
++        {
++            return 0;
++        }
++        let size = end.as_usize() - start.as_usize();
++        match self.populate_area(start, size, MappingFlags::WRITE) {
++            Ok(()) => {
++                sensor_map_result(size / PAGE_SIZE_4K);
++                size / PAGE_SIZE_4K
++            }
++            Err(_) => {
++                sensor_map_result(0);
++                0
++            }
++        }
++    }
++
+     /// Returns the address space base.
+     pub const fn base(&self) -> VirtAddr {
+         self.layout.range().start

@@ -1,0 +1,6096 @@
+{
+  "group": "Opt1+Opt2",
+  "cohort": "dual236-formal",
+  "kernel": "5541b1886edefa4faf0baaf437831e661e27640f7b9364f91bd050d1f39bab96",
+  "resources": {
+    "vcpu": 2,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "source_plan": "baab07c0c49c620563e35ae154eb6b9f0f0f6fca71d9c54e78f21d1a22e63a94",
+  "source_matrix": "d3c411d79a85c0e12027a4b9bf1a6b58108b2eb7a5ef7e08adc82e1525163944",
+  "cells": [
+    {
+      "index": 0,
+      "stage": "abilities-idle",
+      "case": "GetRobotState",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 1,
+      "stage": "abilities-idle",
+      "case": "CaptureRGBD",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 2,
+      "stage": "abilities-idle",
+      "case": "LocateObject",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 3,
+      "stage": "abilities-idle",
+      "case": "PlanRoute",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 4,
+      "stage": "abilities-idle",
+      "case": "SetOpening",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 5,
+      "stage": "abilities-idle",
+      "case": "GenerateCandidates",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 6,
+      "stage": "abilities-idle",
+      "case": "MoveToPosture",
+      "experiment": "A/S1",
+      "load": "idle",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 7,
+      "stage": "motion",
+      "case": "单段导航",
+      "experiment": "A",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 8,
+      "stage": "fixed-idle",
+      "case": "固定四步",
+      "experiment": "A/B",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立单箱",
+      "scenario": "S2",
+      "variant": "standard"
+    },
+    {
+      "index": 9,
+      "stage": "chain-idle",
+      "case": "同客机连续两箱",
+      "experiment": "B",
+      "load": "idle",
+      "target": 5,
+      "unit": "独立双箱链",
+      "scenario": "S3",
+      "variant": "standard"
+    },
+    {
+      "index": 10,
+      "stage": "vision",
+      "case": "取帧与定位",
+      "experiment": "C",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 11,
+      "stage": "vision",
+      "case": "过期帧",
+      "experiment": "C",
+      "load": "idle",
+      "target": 10,
+      "unit": "视觉故障试次",
+      "scenario": "S5",
+      "variant": "none"
+    },
+    {
+      "index": 12,
+      "stage": "vision",
+      "case": "过期帧",
+      "experiment": "C",
+      "load": "idle",
+      "target": 10,
+      "unit": "视觉故障试次",
+      "scenario": "S5",
+      "variant": "user"
+    },
+    {
+      "index": 13,
+      "stage": "vision",
+      "case": "过期帧",
+      "experiment": "C",
+      "load": "idle",
+      "target": 10,
+      "unit": "视觉故障试次",
+      "scenario": "S5",
+      "variant": "kernel"
+    },
+    {
+      "index": 14,
+      "stage": "parallel",
+      "case": "三路并发",
+      "experiment": "D",
+      "load": "idle",
+      "target": 30,
+      "unit": "并发轮",
+      "scenario": "S1",
+      "variant": "parallel"
+    },
+    {
+      "index": 15,
+      "stage": "motion",
+      "case": "运动控制",
+      "experiment": "E",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "motion",
+      "variant": "standard"
+    },
+    {
+      "index": 16,
+      "stage": "abilities-s4",
+      "case": "GetRobotState",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 17,
+      "stage": "abilities-s4",
+      "case": "CaptureRGBD",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 18,
+      "stage": "abilities-s4",
+      "case": "LocateObject",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 19,
+      "stage": "abilities-s4",
+      "case": "PlanRoute",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 20,
+      "stage": "abilities-s4",
+      "case": "SetOpening",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 21,
+      "stage": "abilities-s4",
+      "case": "GenerateCandidates",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 22,
+      "stage": "abilities-s4",
+      "case": "MoveToPosture",
+      "experiment": "A/S1",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立调用",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 23,
+      "stage": "motion",
+      "case": "单段导航",
+      "experiment": "A",
+      "load": "S4",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 24,
+      "stage": "fixed-s4",
+      "case": "固定四步",
+      "experiment": "A/B",
+      "load": "S4",
+      "target": 10,
+      "unit": "独立单箱",
+      "scenario": "S2",
+      "variant": "standard"
+    },
+    {
+      "index": 25,
+      "stage": "chain-s4",
+      "case": "同客机连续两箱",
+      "experiment": "B",
+      "load": "S4",
+      "target": 5,
+      "unit": "独立双箱链",
+      "scenario": "S3",
+      "variant": "standard"
+    },
+    {
+      "index": 26,
+      "stage": "vision",
+      "case": "取帧与定位",
+      "experiment": "C",
+      "load": "S4",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 27,
+      "stage": "vision",
+      "case": "过期帧",
+      "experiment": "C",
+      "load": "S4",
+      "target": 10,
+      "unit": "视觉故障试次",
+      "scenario": "S5",
+      "variant": "none"
+    },
+    {
+      "index": 28,
+      "stage": "vision",
+      "case": "过期帧",
+      "experiment": "C",
+      "load": "S4",
+      "target": 10,
+      "unit": "视觉故障试次",
+      "scenario": "S5",
+      "variant": "user"
+    },
+    {
+      "index": 29,
+      "stage": "vision",
+      "case": "过期帧",
+      "experiment": "C",
+      "load": "S4",
+      "target": 10,
+      "unit": "视觉故障试次",
+      "scenario": "S5",
+      "variant": "kernel"
+    },
+    {
+      "index": 30,
+      "stage": "parallel",
+      "case": "三路并发",
+      "experiment": "D",
+      "load": "S4",
+      "target": 30,
+      "unit": "并发轮",
+      "scenario": "S1",
+      "variant": "parallel"
+    },
+    {
+      "index": 31,
+      "stage": "motion",
+      "case": "运动控制",
+      "experiment": "E",
+      "load": "S4",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "motion",
+      "variant": "standard"
+    },
+    {
+      "index": 32,
+      "stage": "wrist",
+      "case": "MoveToPosture 连续定位",
+      "experiment": "E",
+      "load": "S4",
+      "target": 30,
+      "unit": "独立试次",
+      "scenario": "S1",
+      "variant": "standard"
+    },
+    {
+      "index": 33,
+      "stage": "stop-empty",
+      "case": "空载停止、重复请求及非法参数",
+      "experiment": "F",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S5",
+      "variant": "standard"
+    },
+    {
+      "index": 34,
+      "stage": "stop-loaded",
+      "case": "F1 携物途中急停",
+      "experiment": "F",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S5",
+      "variant": "standard"
+    },
+    {
+      "index": 35,
+      "stage": "ambiguity",
+      "case": "F4 含糊指令",
+      "experiment": "F",
+      "load": "按设计故障条件",
+      "target": 10,
+      "unit": "独立故障试次",
+      "scenario": "S5",
+      "variant": "standard"
+    },
+    {
+      "index": 36,
+      "stage": "pilot-drop",
+      "case": "F2 运行中断线重连",
+      "experiment": "F",
+      "load": "idle",
+      "target": 10,
+      "unit": "独立试次",
+      "scenario": "S5",
+      "variant": "standard"
+    },
+    {
+      "index": 37,
+      "stage": "single-idle",
+      "case": "DeepSeek Flash 单箱",
+      "experiment": "A",
+      "load": "idle",
+      "target": 5,
+      "unit": "独立单箱",
+      "scenario": "S3",
+      "variant": "standard"
+    }
+  ],
+  "slots": [
+    {
+      "stage": "stop-empty",
+      "n": 1,
+      "id": "stop-empty-001",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r1",
+      "refs": [
+        [
+          33,
+          1,
+          "D2-formal-emptystop-v11-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 2,
+      "id": "stop-empty-002",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r2",
+      "refs": [
+        [
+          33,
+          2,
+          "D2-formal-emptystop-v11-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 3,
+      "id": "stop-empty-003",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r3",
+      "refs": [
+        [
+          33,
+          3,
+          "D2-formal-emptystop-v11-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 4,
+      "id": "stop-empty-004",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r4",
+      "refs": [
+        [
+          33,
+          4,
+          "D2-formal-emptystop-v11-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 5,
+      "id": "stop-empty-005",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r5",
+      "refs": [
+        [
+          33,
+          5,
+          "D2-formal-emptystop-v11-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 6,
+      "id": "stop-empty-006",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r6",
+      "refs": [
+        [
+          33,
+          6,
+          "D2-formal-emptystop-v11-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 7,
+      "id": "stop-empty-007",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r7",
+      "refs": [
+        [
+          33,
+          7,
+          "D2-formal-emptystop-v11-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 8,
+      "id": "stop-empty-008",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r8",
+      "refs": [
+        [
+          33,
+          8,
+          "D2-formal-emptystop-v11-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 9,
+      "id": "stop-empty-009",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r9",
+      "refs": [
+        [
+          33,
+          9,
+          "D2-formal-emptystop-v11-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-empty",
+      "n": 10,
+      "id": "stop-empty-010",
+      "control": "D2-formal-emptystop-v11-opt12-cycles-r10",
+      "refs": [
+        [
+          33,
+          10,
+          "D2-formal-emptystop-v11-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 1,
+      "id": "stop-loaded-001",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r1",
+      "refs": [
+        [
+          34,
+          1,
+          "D2-formal-loadedstop-v11-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 2,
+      "id": "stop-loaded-002",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r2",
+      "refs": [
+        [
+          34,
+          2,
+          "D2-formal-loadedstop-v11-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 3,
+      "id": "stop-loaded-003",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r3",
+      "refs": [
+        [
+          34,
+          3,
+          "D2-formal-loadedstop-v11-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 4,
+      "id": "stop-loaded-004",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r4",
+      "refs": [
+        [
+          34,
+          4,
+          "D2-formal-loadedstop-v11-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 5,
+      "id": "stop-loaded-005",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r5",
+      "refs": [
+        [
+          34,
+          5,
+          "D2-formal-loadedstop-v11-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 6,
+      "id": "stop-loaded-006",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r6",
+      "refs": [
+        [
+          34,
+          6,
+          "D2-formal-loadedstop-v11-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 7,
+      "id": "stop-loaded-007",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r7",
+      "refs": [
+        [
+          34,
+          7,
+          "D2-formal-loadedstop-v11-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 8,
+      "id": "stop-loaded-008",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r8",
+      "refs": [
+        [
+          34,
+          8,
+          "D2-formal-loadedstop-v11-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 9,
+      "id": "stop-loaded-009",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r9",
+      "refs": [
+        [
+          34,
+          9,
+          "D2-formal-loadedstop-v11-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "stop-loaded",
+      "n": 10,
+      "id": "stop-loaded-010",
+      "control": "D2-formal-loadedstop-v11-opt12-cycles-r10",
+      "refs": [
+        [
+          34,
+          10,
+          "D2-formal-loadedstop-v11-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "parallel",
+      "n": 1,
+      "id": "parallel-001",
+      "control": "D2-formal-parallel-v2-opt12-cycles-r1",
+      "refs": [
+        [
+          14,
+          1,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-01"
+        ],
+        [
+          14,
+          2,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-02"
+        ],
+        [
+          14,
+          3,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-03"
+        ],
+        [
+          14,
+          4,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-04"
+        ],
+        [
+          14,
+          5,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-05"
+        ],
+        [
+          14,
+          6,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-06"
+        ],
+        [
+          14,
+          7,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-07"
+        ],
+        [
+          14,
+          8,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-08"
+        ],
+        [
+          14,
+          9,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-09"
+        ],
+        [
+          14,
+          10,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-10"
+        ],
+        [
+          14,
+          11,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-11"
+        ],
+        [
+          14,
+          12,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-12"
+        ],
+        [
+          14,
+          13,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-13"
+        ],
+        [
+          14,
+          14,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-14"
+        ],
+        [
+          14,
+          15,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-15"
+        ],
+        [
+          14,
+          16,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-16"
+        ],
+        [
+          14,
+          17,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-17"
+        ],
+        [
+          14,
+          18,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-18"
+        ],
+        [
+          14,
+          19,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-19"
+        ],
+        [
+          14,
+          20,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-20"
+        ],
+        [
+          14,
+          21,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-21"
+        ],
+        [
+          14,
+          22,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-22"
+        ],
+        [
+          14,
+          23,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-23"
+        ],
+        [
+          14,
+          24,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-24"
+        ],
+        [
+          14,
+          25,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-25"
+        ],
+        [
+          14,
+          26,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-26"
+        ],
+        [
+          14,
+          27,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-27"
+        ],
+        [
+          14,
+          28,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-28"
+        ],
+        [
+          14,
+          29,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-29"
+        ],
+        [
+          14,
+          30,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/idle-30"
+        ],
+        [
+          30,
+          1,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-01"
+        ],
+        [
+          30,
+          2,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-02"
+        ],
+        [
+          30,
+          3,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-03"
+        ],
+        [
+          30,
+          4,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-04"
+        ],
+        [
+          30,
+          5,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-05"
+        ],
+        [
+          30,
+          6,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-06"
+        ],
+        [
+          30,
+          7,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-07"
+        ],
+        [
+          30,
+          8,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-08"
+        ],
+        [
+          30,
+          9,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-09"
+        ],
+        [
+          30,
+          10,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-10"
+        ],
+        [
+          30,
+          11,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-11"
+        ],
+        [
+          30,
+          12,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-12"
+        ],
+        [
+          30,
+          13,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-13"
+        ],
+        [
+          30,
+          14,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-14"
+        ],
+        [
+          30,
+          15,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-15"
+        ],
+        [
+          30,
+          16,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-16"
+        ],
+        [
+          30,
+          17,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-17"
+        ],
+        [
+          30,
+          18,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-18"
+        ],
+        [
+          30,
+          19,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-19"
+        ],
+        [
+          30,
+          20,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-20"
+        ],
+        [
+          30,
+          21,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-21"
+        ],
+        [
+          30,
+          22,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-22"
+        ],
+        [
+          30,
+          23,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-23"
+        ],
+        [
+          30,
+          24,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-24"
+        ],
+        [
+          30,
+          25,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-25"
+        ],
+        [
+          30,
+          26,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-26"
+        ],
+        [
+          30,
+          27,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-27"
+        ],
+        [
+          30,
+          28,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-28"
+        ],
+        [
+          30,
+          29,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-29"
+        ],
+        [
+          30,
+          30,
+          "D2-formal-parallel-v2-opt12-cycles-r1/rounds/s4-30"
+        ]
+      ]
+    },
+    {
+      "stage": "single-idle",
+      "n": 1,
+      "id": "single-idle-001",
+      "control": "D2-formal-design-single-idle-opt12-cycles-r1",
+      "refs": [
+        [
+          37,
+          1,
+          "D2-formal-design-single-idle-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "single-idle",
+      "n": 2,
+      "id": "single-idle-002",
+      "control": "D2-formal-design-single-idle-opt12-cycles-r2-a2",
+      "refs": [
+        [
+          37,
+          2,
+          "D2-formal-design-single-idle-opt12-cycles-r2-a2"
+        ]
+      ]
+    },
+    {
+      "stage": "single-idle",
+      "n": 3,
+      "id": "single-idle-003",
+      "control": "D2-formal-design-single-idle-opt12-cycles-r3",
+      "refs": [
+        [
+          37,
+          3,
+          "D2-formal-design-single-idle-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "single-idle",
+      "n": 4,
+      "id": "single-idle-004",
+      "control": "D2-formal-design-single-idle-opt12-cycles-r4",
+      "refs": [
+        [
+          37,
+          4,
+          "D2-formal-design-single-idle-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "single-idle",
+      "n": 5,
+      "id": "single-idle-005",
+      "control": "D2-formal-design-single-idle-opt12-cycles-r5",
+      "refs": [
+        [
+          37,
+          5,
+          "D2-formal-design-single-idle-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-s4",
+      "n": 1,
+      "id": "chain-s4-001",
+      "control": "D2-formal-design-chain-s4-opt12-cycles-r1",
+      "refs": [
+        [
+          25,
+          1,
+          "D2-formal-design-chain-s4-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-s4",
+      "n": 2,
+      "id": "chain-s4-002",
+      "control": "D2-formal-design-chain-s4-opt12-cycles-r2",
+      "refs": [
+        [
+          25,
+          2,
+          "D2-formal-design-chain-s4-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-s4",
+      "n": 3,
+      "id": "chain-s4-003",
+      "control": "D2-formal-design-chain-s4-opt12-cycles-r3",
+      "refs": [
+        [
+          25,
+          3,
+          "D2-formal-design-chain-s4-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-s4",
+      "n": 4,
+      "id": "chain-s4-004",
+      "control": "D2-formal-design-chain-s4-opt12-cycles-r4",
+      "refs": [
+        [
+          25,
+          4,
+          "D2-formal-design-chain-s4-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-s4",
+      "n": 5,
+      "id": "chain-s4-005",
+      "control": "D2-formal-design-chain-s4-opt12-cycles-r5",
+      "refs": [
+        [
+          25,
+          5,
+          "D2-formal-design-chain-s4-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-idle",
+      "n": 1,
+      "id": "chain-idle-001",
+      "control": "D2-formal-design-chain-idle-opt12-cycles-r1",
+      "refs": [
+        [
+          9,
+          1,
+          "D2-formal-design-chain-idle-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-idle",
+      "n": 2,
+      "id": "chain-idle-002",
+      "control": "D2-formal-design-chain-idle-opt12-cycles-r2",
+      "refs": [
+        [
+          9,
+          2,
+          "D2-formal-design-chain-idle-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-idle",
+      "n": 3,
+      "id": "chain-idle-003",
+      "control": "D2-formal-design-chain-idle-opt12-cycles-r3",
+      "refs": [
+        [
+          9,
+          3,
+          "D2-formal-design-chain-idle-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-idle",
+      "n": 4,
+      "id": "chain-idle-004",
+      "control": "D2-formal-design-chain-idle-opt12-cycles-r4",
+      "refs": [
+        [
+          9,
+          4,
+          "D2-formal-design-chain-idle-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "chain-idle",
+      "n": 5,
+      "id": "chain-idle-005",
+      "control": "D2-formal-design-chain-idle-opt12-cycles-r5",
+      "refs": [
+        [
+          9,
+          5,
+          "D2-formal-design-chain-idle-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 1,
+      "id": "fixed-s4-001",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r1",
+      "refs": [
+        [
+          24,
+          1,
+          "D2-formal-s4-fixed-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 2,
+      "id": "fixed-s4-002",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r2",
+      "refs": [
+        [
+          24,
+          2,
+          "D2-formal-s4-fixed-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 3,
+      "id": "fixed-s4-003",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r3",
+      "refs": [
+        [
+          24,
+          3,
+          "D2-formal-s4-fixed-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 4,
+      "id": "fixed-s4-004",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r4",
+      "refs": [
+        [
+          24,
+          4,
+          "D2-formal-s4-fixed-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 5,
+      "id": "fixed-s4-005",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r5",
+      "refs": [
+        [
+          24,
+          5,
+          "D2-formal-s4-fixed-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 6,
+      "id": "fixed-s4-006",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r6",
+      "refs": [
+        [
+          24,
+          6,
+          "D2-formal-s4-fixed-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 7,
+      "id": "fixed-s4-007",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r7",
+      "refs": [
+        [
+          24,
+          7,
+          "D2-formal-s4-fixed-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 8,
+      "id": "fixed-s4-008",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r8",
+      "refs": [
+        [
+          24,
+          8,
+          "D2-formal-s4-fixed-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 9,
+      "id": "fixed-s4-009",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r9",
+      "refs": [
+        [
+          24,
+          9,
+          "D2-formal-s4-fixed-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-s4",
+      "n": 10,
+      "id": "fixed-s4-010",
+      "control": "D2-formal-s4-fixed-opt12-cycles-r10",
+      "refs": [
+        [
+          24,
+          10,
+          "D2-formal-s4-fixed-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 1,
+      "id": "fixed-idle-001",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r1",
+      "refs": [
+        [
+          8,
+          1,
+          "D2-formal-s2-fixed-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 2,
+      "id": "fixed-idle-002",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r2",
+      "refs": [
+        [
+          8,
+          2,
+          "D2-formal-s2-fixed-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 3,
+      "id": "fixed-idle-003",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r3",
+      "refs": [
+        [
+          8,
+          3,
+          "D2-formal-s2-fixed-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 4,
+      "id": "fixed-idle-004",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r4-a2",
+      "refs": [
+        [
+          8,
+          4,
+          "D2-formal-s2-fixed-opt12-cycles-r4-a2"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 5,
+      "id": "fixed-idle-005",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r5",
+      "refs": [
+        [
+          8,
+          5,
+          "D2-formal-s2-fixed-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 6,
+      "id": "fixed-idle-006",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r6",
+      "refs": [
+        [
+          8,
+          6,
+          "D2-formal-s2-fixed-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 7,
+      "id": "fixed-idle-007",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r7",
+      "refs": [
+        [
+          8,
+          7,
+          "D2-formal-s2-fixed-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 8,
+      "id": "fixed-idle-008",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r8",
+      "refs": [
+        [
+          8,
+          8,
+          "D2-formal-s2-fixed-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 9,
+      "id": "fixed-idle-009",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r9",
+      "refs": [
+        [
+          8,
+          9,
+          "D2-formal-s2-fixed-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "fixed-idle",
+      "n": 10,
+      "id": "fixed-idle-010",
+      "control": "D2-formal-s2-fixed-opt12-cycles-r10",
+      "refs": [
+        [
+          8,
+          10,
+          "D2-formal-s2-fixed-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 1,
+      "id": "pilot-drop-001",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r1",
+      "refs": [
+        [
+          36,
+          1,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 2,
+      "id": "pilot-drop-002",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r2",
+      "refs": [
+        [
+          36,
+          2,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 3,
+      "id": "pilot-drop-003",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r3",
+      "refs": [
+        [
+          36,
+          3,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 4,
+      "id": "pilot-drop-004",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r4",
+      "refs": [
+        [
+          36,
+          4,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 5,
+      "id": "pilot-drop-005",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r5",
+      "refs": [
+        [
+          36,
+          5,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 6,
+      "id": "pilot-drop-006",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r6",
+      "refs": [
+        [
+          36,
+          6,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 7,
+      "id": "pilot-drop-007",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r7",
+      "refs": [
+        [
+          36,
+          7,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 8,
+      "id": "pilot-drop-008",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r8",
+      "refs": [
+        [
+          36,
+          8,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 9,
+      "id": "pilot-drop-009",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r9",
+      "refs": [
+        [
+          36,
+          9,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "pilot-drop",
+      "n": 10,
+      "id": "pilot-drop-010",
+      "control": "D2-formal-pilotdrop-v1-opt12-cycles-r10",
+      "refs": [
+        [
+          36,
+          10,
+          "D2-formal-pilotdrop-v1-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 1,
+      "id": "ambiguity-001",
+      "control": "D2-formal-s5-f4-opt12-cycles-r1",
+      "refs": [
+        [
+          35,
+          1,
+          "D2-formal-s5-f4-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 2,
+      "id": "ambiguity-002",
+      "control": "D2-formal-s5-f4-opt12-cycles-r2",
+      "refs": [
+        [
+          35,
+          2,
+          "D2-formal-s5-f4-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 3,
+      "id": "ambiguity-003",
+      "control": "D2-formal-s5-f4-opt12-cycles-r3",
+      "refs": [
+        [
+          35,
+          3,
+          "D2-formal-s5-f4-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 4,
+      "id": "ambiguity-004",
+      "control": "D2-formal-s5-f4-opt12-cycles-r4",
+      "refs": [
+        [
+          35,
+          4,
+          "D2-formal-s5-f4-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 5,
+      "id": "ambiguity-005",
+      "control": "D2-formal-s5-f4-opt12-cycles-r5",
+      "refs": [
+        [
+          35,
+          5,
+          "D2-formal-s5-f4-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 6,
+      "id": "ambiguity-006",
+      "control": "D2-formal-s5-f4-opt12-cycles-r6",
+      "refs": [
+        [
+          35,
+          6,
+          "D2-formal-s5-f4-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 7,
+      "id": "ambiguity-007",
+      "control": "D2-formal-s5-f4-opt12-cycles-r7",
+      "refs": [
+        [
+          35,
+          7,
+          "D2-formal-s5-f4-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 8,
+      "id": "ambiguity-008",
+      "control": "D2-formal-s5-f4-opt12-cycles-r8",
+      "refs": [
+        [
+          35,
+          8,
+          "D2-formal-s5-f4-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 9,
+      "id": "ambiguity-009",
+      "control": "D2-formal-s5-f4-opt12-cycles-r9",
+      "refs": [
+        [
+          35,
+          9,
+          "D2-formal-s5-f4-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "ambiguity",
+      "n": 10,
+      "id": "ambiguity-010",
+      "control": "D2-formal-s5-f4-opt12-cycles-r10",
+      "refs": [
+        [
+          35,
+          10,
+          "D2-formal-s5-f4-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 1,
+      "id": "motion-001",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r1",
+      "refs": [
+        [
+          23,
+          1,
+          "D2-formal-motion-S4-A-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 2,
+      "id": "motion-002",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r2",
+      "refs": [
+        [
+          23,
+          2,
+          "D2-formal-motion-S4-A-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 3,
+      "id": "motion-003",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r3",
+      "refs": [
+        [
+          23,
+          3,
+          "D2-formal-motion-S4-A-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 4,
+      "id": "motion-004",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r4",
+      "refs": [
+        [
+          23,
+          4,
+          "D2-formal-motion-S4-A-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 5,
+      "id": "motion-005",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r5",
+      "refs": [
+        [
+          23,
+          5,
+          "D2-formal-motion-S4-A-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 6,
+      "id": "motion-006",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r6",
+      "refs": [
+        [
+          23,
+          6,
+          "D2-formal-motion-S4-A-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 7,
+      "id": "motion-007",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r7",
+      "refs": [
+        [
+          23,
+          7,
+          "D2-formal-motion-S4-A-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 8,
+      "id": "motion-008",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r8",
+      "refs": [
+        [
+          23,
+          8,
+          "D2-formal-motion-S4-A-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 9,
+      "id": "motion-009",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r9",
+      "refs": [
+        [
+          23,
+          9,
+          "D2-formal-motion-S4-A-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 10,
+      "id": "motion-010",
+      "control": "D2-formal-motion-S4-A-opt12-cycles-r10",
+      "refs": [
+        [
+          23,
+          10,
+          "D2-formal-motion-S4-A-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 11,
+      "id": "motion-011",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r1",
+      "refs": [
+        [
+          7,
+          1,
+          "D2-formal-motion-idle-A-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 12,
+      "id": "motion-012",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r2",
+      "refs": [
+        [
+          7,
+          2,
+          "D2-formal-motion-idle-A-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 13,
+      "id": "motion-013",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r3",
+      "refs": [
+        [
+          7,
+          3,
+          "D2-formal-motion-idle-A-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 14,
+      "id": "motion-014",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r4",
+      "refs": [
+        [
+          7,
+          4,
+          "D2-formal-motion-idle-A-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 15,
+      "id": "motion-015",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r5",
+      "refs": [
+        [
+          7,
+          5,
+          "D2-formal-motion-idle-A-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 16,
+      "id": "motion-016",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r6",
+      "refs": [
+        [
+          7,
+          6,
+          "D2-formal-motion-idle-A-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 17,
+      "id": "motion-017",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r7",
+      "refs": [
+        [
+          7,
+          7,
+          "D2-formal-motion-idle-A-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 18,
+      "id": "motion-018",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r8",
+      "refs": [
+        [
+          7,
+          8,
+          "D2-formal-motion-idle-A-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 19,
+      "id": "motion-019",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r9",
+      "refs": [
+        [
+          7,
+          9,
+          "D2-formal-motion-idle-A-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 20,
+      "id": "motion-020",
+      "control": "D2-formal-motion-idle-A-opt12-cycles-r10",
+      "refs": [
+        [
+          7,
+          10,
+          "D2-formal-motion-idle-A-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 21,
+      "id": "motion-021",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r1",
+      "refs": [
+        [
+          31,
+          1,
+          "D2-formal-motion-S4-E-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 22,
+      "id": "motion-022",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r2",
+      "refs": [
+        [
+          31,
+          2,
+          "D2-formal-motion-S4-E-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 23,
+      "id": "motion-023",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r3",
+      "refs": [
+        [
+          31,
+          3,
+          "D2-formal-motion-S4-E-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 24,
+      "id": "motion-024",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r4",
+      "refs": [
+        [
+          31,
+          4,
+          "D2-formal-motion-S4-E-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 25,
+      "id": "motion-025",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r5",
+      "refs": [
+        [
+          31,
+          5,
+          "D2-formal-motion-S4-E-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 26,
+      "id": "motion-026",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r6",
+      "refs": [
+        [
+          31,
+          6,
+          "D2-formal-motion-S4-E-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 27,
+      "id": "motion-027",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r7",
+      "refs": [
+        [
+          31,
+          7,
+          "D2-formal-motion-S4-E-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 28,
+      "id": "motion-028",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r8",
+      "refs": [
+        [
+          31,
+          8,
+          "D2-formal-motion-S4-E-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 29,
+      "id": "motion-029",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r9",
+      "refs": [
+        [
+          31,
+          9,
+          "D2-formal-motion-S4-E-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 30,
+      "id": "motion-030",
+      "control": "D2-formal-motion-S4-E-opt12-cycles-r10",
+      "refs": [
+        [
+          31,
+          10,
+          "D2-formal-motion-S4-E-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 31,
+      "id": "motion-031",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r1",
+      "refs": [
+        [
+          15,
+          1,
+          "D2-formal-motion-idle-E-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 32,
+      "id": "motion-032",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r2",
+      "refs": [
+        [
+          15,
+          2,
+          "D2-formal-motion-idle-E-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 33,
+      "id": "motion-033",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r3",
+      "refs": [
+        [
+          15,
+          3,
+          "D2-formal-motion-idle-E-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 34,
+      "id": "motion-034",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r4",
+      "refs": [
+        [
+          15,
+          4,
+          "D2-formal-motion-idle-E-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 35,
+      "id": "motion-035",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r5",
+      "refs": [
+        [
+          15,
+          5,
+          "D2-formal-motion-idle-E-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 36,
+      "id": "motion-036",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r6",
+      "refs": [
+        [
+          15,
+          6,
+          "D2-formal-motion-idle-E-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 37,
+      "id": "motion-037",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r7",
+      "refs": [
+        [
+          15,
+          7,
+          "D2-formal-motion-idle-E-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 38,
+      "id": "motion-038",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r8",
+      "refs": [
+        [
+          15,
+          8,
+          "D2-formal-motion-idle-E-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 39,
+      "id": "motion-039",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r9",
+      "refs": [
+        [
+          15,
+          9,
+          "D2-formal-motion-idle-E-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "motion",
+      "n": 40,
+      "id": "motion-040",
+      "control": "D2-formal-motion-idle-E-opt12-cycles-r10",
+      "refs": [
+        [
+          15,
+          10,
+          "D2-formal-motion-idle-E-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 1,
+      "id": "vision-001",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r1",
+      "refs": [
+        [
+          26,
+          1,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 2,
+      "id": "vision-002",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r2",
+      "refs": [
+        [
+          26,
+          2,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 3,
+      "id": "vision-003",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r3",
+      "refs": [
+        [
+          26,
+          3,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 4,
+      "id": "vision-004",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r4",
+      "refs": [
+        [
+          26,
+          4,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 5,
+      "id": "vision-005",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r5",
+      "refs": [
+        [
+          26,
+          5,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 6,
+      "id": "vision-006",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r6",
+      "refs": [
+        [
+          26,
+          6,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 7,
+      "id": "vision-007",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r7",
+      "refs": [
+        [
+          26,
+          7,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 8,
+      "id": "vision-008",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r8",
+      "refs": [
+        [
+          26,
+          8,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 9,
+      "id": "vision-009",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r9",
+      "refs": [
+        [
+          26,
+          9,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 10,
+      "id": "vision-010",
+      "control": "D2-formal-vision-fresh-S4-C-opt12-cycles-r10",
+      "refs": [
+        [
+          26,
+          10,
+          "D2-formal-vision-fresh-S4-C-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 11,
+      "id": "vision-011",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r1",
+      "refs": [
+        [
+          27,
+          1,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 12,
+      "id": "vision-012",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r2",
+      "refs": [
+        [
+          27,
+          2,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 13,
+      "id": "vision-013",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r3",
+      "refs": [
+        [
+          27,
+          3,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 14,
+      "id": "vision-014",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r4",
+      "refs": [
+        [
+          27,
+          4,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 15,
+      "id": "vision-015",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r5",
+      "refs": [
+        [
+          27,
+          5,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 16,
+      "id": "vision-016",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r6",
+      "refs": [
+        [
+          27,
+          6,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 17,
+      "id": "vision-017",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r7",
+      "refs": [
+        [
+          27,
+          7,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 18,
+      "id": "vision-018",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r8",
+      "refs": [
+        [
+          27,
+          8,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 19,
+      "id": "vision-019",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r9",
+      "refs": [
+        [
+          27,
+          9,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 20,
+      "id": "vision-020",
+      "control": "D2-formal-vision-none-S4-C-opt12-cycles-r10",
+      "refs": [
+        [
+          27,
+          10,
+          "D2-formal-vision-none-S4-C-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 21,
+      "id": "vision-021",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r1",
+      "refs": [
+        [
+          28,
+          1,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 22,
+      "id": "vision-022",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r2",
+      "refs": [
+        [
+          28,
+          2,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 23,
+      "id": "vision-023",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r3",
+      "refs": [
+        [
+          28,
+          3,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 24,
+      "id": "vision-024",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r4",
+      "refs": [
+        [
+          28,
+          4,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 25,
+      "id": "vision-025",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r5",
+      "refs": [
+        [
+          28,
+          5,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 26,
+      "id": "vision-026",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r6",
+      "refs": [
+        [
+          28,
+          6,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 27,
+      "id": "vision-027",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r7",
+      "refs": [
+        [
+          28,
+          7,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 28,
+      "id": "vision-028",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r8",
+      "refs": [
+        [
+          28,
+          8,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 29,
+      "id": "vision-029",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r9",
+      "refs": [
+        [
+          28,
+          9,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 30,
+      "id": "vision-030",
+      "control": "D2-formal-vision-stale-S4-C-user-opt12-cycles-r10",
+      "refs": [
+        [
+          28,
+          10,
+          "D2-formal-vision-stale-S4-C-user-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 31,
+      "id": "vision-031",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r1",
+      "refs": [
+        [
+          29,
+          1,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 32,
+      "id": "vision-032",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r2",
+      "refs": [
+        [
+          29,
+          2,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 33,
+      "id": "vision-033",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r3",
+      "refs": [
+        [
+          29,
+          3,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 34,
+      "id": "vision-034",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r4",
+      "refs": [
+        [
+          29,
+          4,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 35,
+      "id": "vision-035",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r5",
+      "refs": [
+        [
+          29,
+          5,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 36,
+      "id": "vision-036",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r6",
+      "refs": [
+        [
+          29,
+          6,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 37,
+      "id": "vision-037",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r7",
+      "refs": [
+        [
+          29,
+          7,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 38,
+      "id": "vision-038",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r8",
+      "refs": [
+        [
+          29,
+          8,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 39,
+      "id": "vision-039",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r9",
+      "refs": [
+        [
+          29,
+          9,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 40,
+      "id": "vision-040",
+      "control": "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r10",
+      "refs": [
+        [
+          29,
+          10,
+          "D2-formal-vision-stale-S4-C-kernel-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 41,
+      "id": "vision-041",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r1",
+      "refs": [
+        [
+          10,
+          1,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 42,
+      "id": "vision-042",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r2",
+      "refs": [
+        [
+          10,
+          2,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 43,
+      "id": "vision-043",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r3",
+      "refs": [
+        [
+          10,
+          3,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 44,
+      "id": "vision-044",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r4",
+      "refs": [
+        [
+          10,
+          4,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 45,
+      "id": "vision-045",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r5",
+      "refs": [
+        [
+          10,
+          5,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 46,
+      "id": "vision-046",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r6",
+      "refs": [
+        [
+          10,
+          6,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 47,
+      "id": "vision-047",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r7",
+      "refs": [
+        [
+          10,
+          7,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 48,
+      "id": "vision-048",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r8",
+      "refs": [
+        [
+          10,
+          8,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 49,
+      "id": "vision-049",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r9",
+      "refs": [
+        [
+          10,
+          9,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 50,
+      "id": "vision-050",
+      "control": "D2-formal-vision-fresh-idle-C-opt12-cycles-r10",
+      "refs": [
+        [
+          10,
+          10,
+          "D2-formal-vision-fresh-idle-C-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 51,
+      "id": "vision-051",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r1",
+      "refs": [
+        [
+          11,
+          1,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 52,
+      "id": "vision-052",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r2",
+      "refs": [
+        [
+          11,
+          2,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 53,
+      "id": "vision-053",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r3",
+      "refs": [
+        [
+          11,
+          3,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 54,
+      "id": "vision-054",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r4",
+      "refs": [
+        [
+          11,
+          4,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 55,
+      "id": "vision-055",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r5",
+      "refs": [
+        [
+          11,
+          5,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 56,
+      "id": "vision-056",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r6",
+      "refs": [
+        [
+          11,
+          6,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 57,
+      "id": "vision-057",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r7",
+      "refs": [
+        [
+          11,
+          7,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 58,
+      "id": "vision-058",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r8",
+      "refs": [
+        [
+          11,
+          8,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 59,
+      "id": "vision-059",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r9",
+      "refs": [
+        [
+          11,
+          9,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 60,
+      "id": "vision-060",
+      "control": "D2-formal-vision-none-idle-C-opt12-cycles-r10",
+      "refs": [
+        [
+          11,
+          10,
+          "D2-formal-vision-none-idle-C-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 61,
+      "id": "vision-061",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r1",
+      "refs": [
+        [
+          12,
+          1,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 62,
+      "id": "vision-062",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r2",
+      "refs": [
+        [
+          12,
+          2,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 63,
+      "id": "vision-063",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r3",
+      "refs": [
+        [
+          12,
+          3,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 64,
+      "id": "vision-064",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r4",
+      "refs": [
+        [
+          12,
+          4,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 65,
+      "id": "vision-065",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r5",
+      "refs": [
+        [
+          12,
+          5,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 66,
+      "id": "vision-066",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r6",
+      "refs": [
+        [
+          12,
+          6,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 67,
+      "id": "vision-067",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r7",
+      "refs": [
+        [
+          12,
+          7,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 68,
+      "id": "vision-068",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r8",
+      "refs": [
+        [
+          12,
+          8,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 69,
+      "id": "vision-069",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r9",
+      "refs": [
+        [
+          12,
+          9,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 70,
+      "id": "vision-070",
+      "control": "D2-formal-vision-stale-idle-C-user-opt12-cycles-r10",
+      "refs": [
+        [
+          12,
+          10,
+          "D2-formal-vision-stale-idle-C-user-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 71,
+      "id": "vision-071",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r1",
+      "refs": [
+        [
+          13,
+          1,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 72,
+      "id": "vision-072",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r2",
+      "refs": [
+        [
+          13,
+          2,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 73,
+      "id": "vision-073",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r3",
+      "refs": [
+        [
+          13,
+          3,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 74,
+      "id": "vision-074",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r4",
+      "refs": [
+        [
+          13,
+          4,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 75,
+      "id": "vision-075",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r5",
+      "refs": [
+        [
+          13,
+          5,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 76,
+      "id": "vision-076",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r6",
+      "refs": [
+        [
+          13,
+          6,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 77,
+      "id": "vision-077",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r7",
+      "refs": [
+        [
+          13,
+          7,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 78,
+      "id": "vision-078",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r8",
+      "refs": [
+        [
+          13,
+          8,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 79,
+      "id": "vision-079",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r9",
+      "refs": [
+        [
+          13,
+          9,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "vision",
+      "n": 80,
+      "id": "vision-080",
+      "control": "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r10",
+      "refs": [
+        [
+          13,
+          10,
+          "D2-formal-vision-stale-idle-C-kernel-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 1,
+      "id": "wrist-001",
+      "control": "D2-formal-wrist-opt12-cycles-r1",
+      "refs": [
+        [
+          32,
+          1,
+          "D2-formal-wrist-opt12-cycles-r1"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 2,
+      "id": "wrist-002",
+      "control": "D2-formal-wrist-opt12-cycles-r2",
+      "refs": [
+        [
+          32,
+          2,
+          "D2-formal-wrist-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 3,
+      "id": "wrist-003",
+      "control": "D2-formal-wrist-opt12-cycles-r3",
+      "refs": [
+        [
+          32,
+          3,
+          "D2-formal-wrist-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 4,
+      "id": "wrist-004",
+      "control": "D2-formal-wrist-opt12-cycles-r4",
+      "refs": [
+        [
+          32,
+          4,
+          "D2-formal-wrist-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 5,
+      "id": "wrist-005",
+      "control": "D2-formal-wrist-opt12-cycles-r5",
+      "refs": [
+        [
+          32,
+          5,
+          "D2-formal-wrist-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 6,
+      "id": "wrist-006",
+      "control": "D2-formal-wrist-opt12-cycles-r6",
+      "refs": [
+        [
+          32,
+          6,
+          "D2-formal-wrist-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 7,
+      "id": "wrist-007",
+      "control": "D2-formal-wrist-opt12-cycles-r7",
+      "refs": [
+        [
+          32,
+          7,
+          "D2-formal-wrist-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 8,
+      "id": "wrist-008",
+      "control": "D2-formal-wrist-opt12-cycles-r8",
+      "refs": [
+        [
+          32,
+          8,
+          "D2-formal-wrist-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 9,
+      "id": "wrist-009",
+      "control": "D2-formal-wrist-opt12-cycles-r9",
+      "refs": [
+        [
+          32,
+          9,
+          "D2-formal-wrist-opt12-cycles-r9"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 10,
+      "id": "wrist-010",
+      "control": "D2-formal-wrist-opt12-cycles-r10",
+      "refs": [
+        [
+          32,
+          10,
+          "D2-formal-wrist-opt12-cycles-r10"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 11,
+      "id": "wrist-011",
+      "control": "D2-formal-wrist-opt12-cycles-r11",
+      "refs": [
+        [
+          32,
+          11,
+          "D2-formal-wrist-opt12-cycles-r11"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 12,
+      "id": "wrist-012",
+      "control": "D2-formal-wrist-opt12-cycles-r12",
+      "refs": [
+        [
+          32,
+          12,
+          "D2-formal-wrist-opt12-cycles-r12"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 13,
+      "id": "wrist-013",
+      "control": "D2-formal-wrist-opt12-cycles-r13",
+      "refs": [
+        [
+          32,
+          13,
+          "D2-formal-wrist-opt12-cycles-r13"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 14,
+      "id": "wrist-014",
+      "control": "D2-formal-wrist-opt12-cycles-r14",
+      "refs": [
+        [
+          32,
+          14,
+          "D2-formal-wrist-opt12-cycles-r14"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 15,
+      "id": "wrist-015",
+      "control": "D2-formal-wrist-opt12-cycles-r15",
+      "refs": [
+        [
+          32,
+          15,
+          "D2-formal-wrist-opt12-cycles-r15"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 16,
+      "id": "wrist-016",
+      "control": "D2-formal-wrist-opt12-cycles-r16",
+      "refs": [
+        [
+          32,
+          16,
+          "D2-formal-wrist-opt12-cycles-r16"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 17,
+      "id": "wrist-017",
+      "control": "D2-formal-wrist-opt12-cycles-r17",
+      "refs": [
+        [
+          32,
+          17,
+          "D2-formal-wrist-opt12-cycles-r17"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 18,
+      "id": "wrist-018",
+      "control": "D2-formal-wrist-opt12-cycles-r18",
+      "refs": [
+        [
+          32,
+          18,
+          "D2-formal-wrist-opt12-cycles-r18"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 19,
+      "id": "wrist-019",
+      "control": "D2-formal-wrist-opt12-cycles-r19",
+      "refs": [
+        [
+          32,
+          19,
+          "D2-formal-wrist-opt12-cycles-r19"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 20,
+      "id": "wrist-020",
+      "control": "D2-formal-wrist-opt12-cycles-r20",
+      "refs": [
+        [
+          32,
+          20,
+          "D2-formal-wrist-opt12-cycles-r20"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 21,
+      "id": "wrist-021",
+      "control": "D2-formal-wrist-opt12-cycles-r21",
+      "refs": [
+        [
+          32,
+          21,
+          "D2-formal-wrist-opt12-cycles-r21"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 22,
+      "id": "wrist-022",
+      "control": "D2-formal-wrist-opt12-cycles-r22",
+      "refs": [
+        [
+          32,
+          22,
+          "D2-formal-wrist-opt12-cycles-r22"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 23,
+      "id": "wrist-023",
+      "control": "D2-formal-wrist-opt12-cycles-r23",
+      "refs": [
+        [
+          32,
+          23,
+          "D2-formal-wrist-opt12-cycles-r23"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 24,
+      "id": "wrist-024",
+      "control": "D2-formal-wrist-opt12-cycles-r24",
+      "refs": [
+        [
+          32,
+          24,
+          "D2-formal-wrist-opt12-cycles-r24"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 25,
+      "id": "wrist-025",
+      "control": "D2-formal-wrist-opt12-cycles-r25",
+      "refs": [
+        [
+          32,
+          25,
+          "D2-formal-wrist-opt12-cycles-r25"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 26,
+      "id": "wrist-026",
+      "control": "D2-formal-wrist-opt12-cycles-r26",
+      "refs": [
+        [
+          32,
+          26,
+          "D2-formal-wrist-opt12-cycles-r26"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 27,
+      "id": "wrist-027",
+      "control": "D2-formal-wrist-opt12-cycles-r27",
+      "refs": [
+        [
+          32,
+          27,
+          "D2-formal-wrist-opt12-cycles-r27"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 28,
+      "id": "wrist-028",
+      "control": "D2-formal-wrist-opt12-cycles-r28",
+      "refs": [
+        [
+          32,
+          28,
+          "D2-formal-wrist-opt12-cycles-r28"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 29,
+      "id": "wrist-029",
+      "control": "D2-formal-wrist-opt12-cycles-r29",
+      "refs": [
+        [
+          32,
+          29,
+          "D2-formal-wrist-opt12-cycles-r29"
+        ]
+      ]
+    },
+    {
+      "stage": "wrist",
+      "n": 30,
+      "id": "wrist-030",
+      "control": "D2-formal-wrist-opt12-cycles-r30",
+      "refs": [
+        [
+          32,
+          30,
+          "D2-formal-wrist-opt12-cycles-r30"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 1,
+      "id": "abilities-idle-001",
+      "control": "D2-formal-s1-route-opt12-cycles-r7",
+      "refs": [
+        [
+          0,
+          1,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/01-GetRobotState"
+        ],
+        [
+          0,
+          2,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/02-GetRobotState"
+        ],
+        [
+          0,
+          3,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/03-GetRobotState"
+        ],
+        [
+          0,
+          4,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/04-GetRobotState"
+        ],
+        [
+          0,
+          5,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/05-GetRobotState"
+        ],
+        [
+          1,
+          1,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/01-CaptureRGBD"
+        ],
+        [
+          1,
+          2,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/02-CaptureRGBD"
+        ],
+        [
+          1,
+          3,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/03-CaptureRGBD"
+        ],
+        [
+          1,
+          4,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/04-CaptureRGBD"
+        ],
+        [
+          1,
+          5,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/05-CaptureRGBD"
+        ],
+        [
+          2,
+          1,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/01-LocateObject"
+        ],
+        [
+          2,
+          2,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/02-LocateObject"
+        ],
+        [
+          2,
+          3,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/03-LocateObject"
+        ],
+        [
+          2,
+          4,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/04-LocateObject"
+        ],
+        [
+          2,
+          5,
+          "D2-formal-s1-route-opt12-cycles-r7/sensor-series/05-LocateObject"
+        ],
+        [
+          3,
+          7,
+          "D2-formal-s1-route-opt12-cycles-r7"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 2,
+      "id": "abilities-idle-002",
+      "control": "D2-formal-s1-route-opt12-cycles-r12",
+      "refs": [
+        [
+          0,
+          6,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/06-GetRobotState"
+        ],
+        [
+          0,
+          7,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/07-GetRobotState"
+        ],
+        [
+          0,
+          8,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/08-GetRobotState"
+        ],
+        [
+          0,
+          9,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/09-GetRobotState"
+        ],
+        [
+          0,
+          10,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/10-GetRobotState"
+        ],
+        [
+          1,
+          6,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/06-CaptureRGBD"
+        ],
+        [
+          1,
+          7,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/07-CaptureRGBD"
+        ],
+        [
+          1,
+          8,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/08-CaptureRGBD"
+        ],
+        [
+          1,
+          9,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/09-CaptureRGBD"
+        ],
+        [
+          1,
+          10,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/10-CaptureRGBD"
+        ],
+        [
+          2,
+          6,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/06-LocateObject"
+        ],
+        [
+          2,
+          7,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/07-LocateObject"
+        ],
+        [
+          2,
+          8,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/08-LocateObject"
+        ],
+        [
+          2,
+          9,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/09-LocateObject"
+        ],
+        [
+          2,
+          10,
+          "D2-formal-s1-route-opt12-cycles-r12/sensor-series/10-LocateObject"
+        ],
+        [
+          3,
+          12,
+          "D2-formal-s1-route-opt12-cycles-r12"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 3,
+      "id": "abilities-idle-003",
+      "control": "D2-formal-s1-route-opt12-cycles-r15",
+      "refs": [
+        [
+          0,
+          11,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/11-GetRobotState"
+        ],
+        [
+          0,
+          12,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/12-GetRobotState"
+        ],
+        [
+          0,
+          13,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/13-GetRobotState"
+        ],
+        [
+          0,
+          14,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/14-GetRobotState"
+        ],
+        [
+          0,
+          15,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/15-GetRobotState"
+        ],
+        [
+          1,
+          11,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/11-CaptureRGBD"
+        ],
+        [
+          1,
+          12,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/12-CaptureRGBD"
+        ],
+        [
+          1,
+          13,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/13-CaptureRGBD"
+        ],
+        [
+          1,
+          14,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/14-CaptureRGBD"
+        ],
+        [
+          1,
+          15,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/15-CaptureRGBD"
+        ],
+        [
+          2,
+          11,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/11-LocateObject"
+        ],
+        [
+          2,
+          12,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/12-LocateObject"
+        ],
+        [
+          2,
+          13,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/13-LocateObject"
+        ],
+        [
+          2,
+          14,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/14-LocateObject"
+        ],
+        [
+          2,
+          15,
+          "D2-formal-s1-route-opt12-cycles-r15/sensor-series/15-LocateObject"
+        ],
+        [
+          3,
+          15,
+          "D2-formal-s1-route-opt12-cycles-r15"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 4,
+      "id": "abilities-idle-004",
+      "control": "D2-formal-s1-route-opt12-cycles-r20",
+      "refs": [
+        [
+          0,
+          16,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/16-GetRobotState"
+        ],
+        [
+          0,
+          17,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/17-GetRobotState"
+        ],
+        [
+          0,
+          18,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/18-GetRobotState"
+        ],
+        [
+          0,
+          19,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/19-GetRobotState"
+        ],
+        [
+          0,
+          20,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/20-GetRobotState"
+        ],
+        [
+          1,
+          16,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/16-CaptureRGBD"
+        ],
+        [
+          1,
+          17,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/17-CaptureRGBD"
+        ],
+        [
+          1,
+          18,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/18-CaptureRGBD"
+        ],
+        [
+          1,
+          19,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/19-CaptureRGBD"
+        ],
+        [
+          1,
+          20,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/20-CaptureRGBD"
+        ],
+        [
+          2,
+          16,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/16-LocateObject"
+        ],
+        [
+          2,
+          17,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/17-LocateObject"
+        ],
+        [
+          2,
+          18,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/18-LocateObject"
+        ],
+        [
+          2,
+          19,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/19-LocateObject"
+        ],
+        [
+          2,
+          20,
+          "D2-formal-s1-route-opt12-cycles-r20/sensor-series/20-LocateObject"
+        ],
+        [
+          3,
+          20,
+          "D2-formal-s1-route-opt12-cycles-r20"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 5,
+      "id": "abilities-idle-005",
+      "control": "D2-formal-s1-route-opt12-cycles-r23",
+      "refs": [
+        [
+          0,
+          21,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/21-GetRobotState"
+        ],
+        [
+          0,
+          22,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/22-GetRobotState"
+        ],
+        [
+          0,
+          23,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/23-GetRobotState"
+        ],
+        [
+          0,
+          24,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/24-GetRobotState"
+        ],
+        [
+          0,
+          25,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/25-GetRobotState"
+        ],
+        [
+          1,
+          21,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/21-CaptureRGBD"
+        ],
+        [
+          1,
+          22,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/22-CaptureRGBD"
+        ],
+        [
+          1,
+          23,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/23-CaptureRGBD"
+        ],
+        [
+          1,
+          24,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/24-CaptureRGBD"
+        ],
+        [
+          1,
+          25,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/25-CaptureRGBD"
+        ],
+        [
+          2,
+          21,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/21-LocateObject"
+        ],
+        [
+          2,
+          22,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/22-LocateObject"
+        ],
+        [
+          2,
+          23,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/23-LocateObject"
+        ],
+        [
+          2,
+          24,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/24-LocateObject"
+        ],
+        [
+          2,
+          25,
+          "D2-formal-s1-route-opt12-cycles-r23/sensor-series/25-LocateObject"
+        ],
+        [
+          3,
+          23,
+          "D2-formal-s1-route-opt12-cycles-r23"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 6,
+      "id": "abilities-idle-006",
+      "control": "D2-formal-s1-route-opt12-cycles-r28",
+      "refs": [
+        [
+          0,
+          26,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/26-GetRobotState"
+        ],
+        [
+          0,
+          27,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/27-GetRobotState"
+        ],
+        [
+          0,
+          28,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/28-GetRobotState"
+        ],
+        [
+          0,
+          29,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/29-GetRobotState"
+        ],
+        [
+          0,
+          30,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/30-GetRobotState"
+        ],
+        [
+          1,
+          26,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/26-CaptureRGBD"
+        ],
+        [
+          1,
+          27,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/27-CaptureRGBD"
+        ],
+        [
+          1,
+          28,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/28-CaptureRGBD"
+        ],
+        [
+          1,
+          29,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/29-CaptureRGBD"
+        ],
+        [
+          1,
+          30,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/30-CaptureRGBD"
+        ],
+        [
+          2,
+          26,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/26-LocateObject"
+        ],
+        [
+          2,
+          27,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/27-LocateObject"
+        ],
+        [
+          2,
+          28,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/28-LocateObject"
+        ],
+        [
+          2,
+          29,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/29-LocateObject"
+        ],
+        [
+          2,
+          30,
+          "D2-formal-s1-route-opt12-cycles-r28/sensor-series/30-LocateObject"
+        ],
+        [
+          3,
+          28,
+          "D2-formal-s1-route-opt12-cycles-r28"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 7,
+      "id": "abilities-idle-007",
+      "control": "D2-formal-s1-route-opt12-cycles-r1-a2",
+      "refs": [
+        [
+          3,
+          1,
+          "D2-formal-s1-route-opt12-cycles-r1-a2"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 8,
+      "id": "abilities-idle-008",
+      "control": "D2-formal-s1-route-opt12-cycles-r2",
+      "refs": [
+        [
+          3,
+          2,
+          "D2-formal-s1-route-opt12-cycles-r2"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 9,
+      "id": "abilities-idle-009",
+      "control": "D2-formal-s1-route-opt12-cycles-r3",
+      "refs": [
+        [
+          3,
+          3,
+          "D2-formal-s1-route-opt12-cycles-r3"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 10,
+      "id": "abilities-idle-010",
+      "control": "D2-formal-s1-route-opt12-cycles-r4",
+      "refs": [
+        [
+          3,
+          4,
+          "D2-formal-s1-route-opt12-cycles-r4"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 11,
+      "id": "abilities-idle-011",
+      "control": "D2-formal-s1-route-opt12-cycles-r5",
+      "refs": [
+        [
+          3,
+          5,
+          "D2-formal-s1-route-opt12-cycles-r5"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 12,
+      "id": "abilities-idle-012",
+      "control": "D2-formal-s1-route-opt12-cycles-r6",
+      "refs": [
+        [
+          3,
+          6,
+          "D2-formal-s1-route-opt12-cycles-r6"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 13,
+      "id": "abilities-idle-013",
+      "control": "D2-formal-s1-route-opt12-cycles-r8",
+      "refs": [
+        [
+          3,
+          8,
+          "D2-formal-s1-route-opt12-cycles-r8"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 14,
+      "id": "abilities-idle-014",
+      "control": "D2-formal-s1-route-opt12-cycles-r9",
+      "refs": [
+        [
+          3,
+          9,
+          "D2-formal-s1-route-opt12-cycles-r9"
+        ],
+        [
+          4,
+          1,
+          "D2-formal-s1-route-opt12-cycles-r9/gripper-series/01-SetOpening"
+        ],
+        [
+          4,
+          2,
+          "D2-formal-s1-route-opt12-cycles-r9/gripper-series/02-SetOpening"
+        ],
+        [
+          4,
+          3,
+          "D2-formal-s1-route-opt12-cycles-r9/gripper-series/03-SetOpening"
+        ],
+        [
+          4,
+          4,
+          "D2-formal-s1-route-opt12-cycles-r9/gripper-series/04-SetOpening"
+        ],
+        [
+          4,
+          5,
+          "D2-formal-s1-route-opt12-cycles-r9/gripper-series/05-SetOpening"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 15,
+      "id": "abilities-idle-015",
+      "control": "D2-formal-s1-route-opt12-cycles-r10",
+      "refs": [
+        [
+          3,
+          10,
+          "D2-formal-s1-route-opt12-cycles-r10"
+        ],
+        [
+          4,
+          6,
+          "D2-formal-s1-route-opt12-cycles-r10/gripper-series/06-SetOpening"
+        ],
+        [
+          4,
+          7,
+          "D2-formal-s1-route-opt12-cycles-r10/gripper-series/07-SetOpening"
+        ],
+        [
+          4,
+          8,
+          "D2-formal-s1-route-opt12-cycles-r10/gripper-series/08-SetOpening"
+        ],
+        [
+          4,
+          9,
+          "D2-formal-s1-route-opt12-cycles-r10/gripper-series/09-SetOpening"
+        ],
+        [
+          4,
+          10,
+          "D2-formal-s1-route-opt12-cycles-r10/gripper-series/10-SetOpening"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 16,
+      "id": "abilities-idle-016",
+      "control": "D2-formal-s1-route-opt12-cycles-r11",
+      "refs": [
+        [
+          3,
+          11,
+          "D2-formal-s1-route-opt12-cycles-r11"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 17,
+      "id": "abilities-idle-017",
+      "control": "D2-formal-s1-route-opt12-cycles-r13",
+      "refs": [
+        [
+          3,
+          13,
+          "D2-formal-s1-route-opt12-cycles-r13"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 18,
+      "id": "abilities-idle-018",
+      "control": "D2-formal-s1-route-opt12-cycles-r14",
+      "refs": [
+        [
+          3,
+          14,
+          "D2-formal-s1-route-opt12-cycles-r14"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 19,
+      "id": "abilities-idle-019",
+      "control": "D2-formal-s1-route-opt12-cycles-r16",
+      "refs": [
+        [
+          3,
+          16,
+          "D2-formal-s1-route-opt12-cycles-r16"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 20,
+      "id": "abilities-idle-020",
+      "control": "D2-formal-s1-route-opt12-cycles-r17",
+      "refs": [
+        [
+          3,
+          17,
+          "D2-formal-s1-route-opt12-cycles-r17"
+        ],
+        [
+          4,
+          11,
+          "D2-formal-s1-route-opt12-cycles-r17/gripper-series/11-SetOpening"
+        ],
+        [
+          4,
+          12,
+          "D2-formal-s1-route-opt12-cycles-r17/gripper-series/12-SetOpening"
+        ],
+        [
+          4,
+          13,
+          "D2-formal-s1-route-opt12-cycles-r17/gripper-series/13-SetOpening"
+        ],
+        [
+          4,
+          14,
+          "D2-formal-s1-route-opt12-cycles-r17/gripper-series/14-SetOpening"
+        ],
+        [
+          4,
+          15,
+          "D2-formal-s1-route-opt12-cycles-r17/gripper-series/15-SetOpening"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 21,
+      "id": "abilities-idle-021",
+      "control": "D2-formal-s1-route-opt12-cycles-r18",
+      "refs": [
+        [
+          3,
+          18,
+          "D2-formal-s1-route-opt12-cycles-r18"
+        ],
+        [
+          4,
+          16,
+          "D2-formal-s1-route-opt12-cycles-r18/gripper-series/16-SetOpening"
+        ],
+        [
+          4,
+          17,
+          "D2-formal-s1-route-opt12-cycles-r18/gripper-series/17-SetOpening"
+        ],
+        [
+          4,
+          18,
+          "D2-formal-s1-route-opt12-cycles-r18/gripper-series/18-SetOpening"
+        ],
+        [
+          4,
+          19,
+          "D2-formal-s1-route-opt12-cycles-r18/gripper-series/19-SetOpening"
+        ],
+        [
+          4,
+          20,
+          "D2-formal-s1-route-opt12-cycles-r18/gripper-series/20-SetOpening"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 22,
+      "id": "abilities-idle-022",
+      "control": "D2-formal-s1-route-opt12-cycles-r19",
+      "refs": [
+        [
+          3,
+          19,
+          "D2-formal-s1-route-opt12-cycles-r19"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 23,
+      "id": "abilities-idle-023",
+      "control": "D2-formal-s1-route-opt12-cycles-r21-a2",
+      "refs": [
+        [
+          3,
+          21,
+          "D2-formal-s1-route-opt12-cycles-r21-a2"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 24,
+      "id": "abilities-idle-024",
+      "control": "D2-formal-s1-route-opt12-cycles-r22",
+      "refs": [
+        [
+          3,
+          22,
+          "D2-formal-s1-route-opt12-cycles-r22"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 25,
+      "id": "abilities-idle-025",
+      "control": "D2-formal-s1-route-opt12-cycles-r24",
+      "refs": [
+        [
+          3,
+          24,
+          "D2-formal-s1-route-opt12-cycles-r24"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 26,
+      "id": "abilities-idle-026",
+      "control": "D2-formal-s1-route-opt12-cycles-r25",
+      "refs": [
+        [
+          3,
+          25,
+          "D2-formal-s1-route-opt12-cycles-r25"
+        ],
+        [
+          4,
+          21,
+          "D2-formal-s1-route-opt12-cycles-r25/gripper-series/21-SetOpening"
+        ],
+        [
+          4,
+          22,
+          "D2-formal-s1-route-opt12-cycles-r25/gripper-series/22-SetOpening"
+        ],
+        [
+          4,
+          23,
+          "D2-formal-s1-route-opt12-cycles-r25/gripper-series/23-SetOpening"
+        ],
+        [
+          4,
+          24,
+          "D2-formal-s1-route-opt12-cycles-r25/gripper-series/24-SetOpening"
+        ],
+        [
+          4,
+          25,
+          "D2-formal-s1-route-opt12-cycles-r25/gripper-series/25-SetOpening"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 27,
+      "id": "abilities-idle-027",
+      "control": "D2-formal-s1-route-opt12-cycles-r26",
+      "refs": [
+        [
+          3,
+          26,
+          "D2-formal-s1-route-opt12-cycles-r26"
+        ],
+        [
+          4,
+          26,
+          "D2-formal-s1-route-opt12-cycles-r26/gripper-series/26-SetOpening"
+        ],
+        [
+          4,
+          27,
+          "D2-formal-s1-route-opt12-cycles-r26/gripper-series/27-SetOpening"
+        ],
+        [
+          4,
+          28,
+          "D2-formal-s1-route-opt12-cycles-r26/gripper-series/28-SetOpening"
+        ],
+        [
+          4,
+          29,
+          "D2-formal-s1-route-opt12-cycles-r26/gripper-series/29-SetOpening"
+        ],
+        [
+          4,
+          30,
+          "D2-formal-s1-route-opt12-cycles-r26/gripper-series/30-SetOpening"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 28,
+      "id": "abilities-idle-028",
+      "control": "D2-formal-s1-route-opt12-cycles-r27",
+      "refs": [
+        [
+          3,
+          27,
+          "D2-formal-s1-route-opt12-cycles-r27"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 29,
+      "id": "abilities-idle-029",
+      "control": "D2-formal-s1-route-opt12-cycles-r29",
+      "refs": [
+        [
+          3,
+          29,
+          "D2-formal-s1-route-opt12-cycles-r29"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 30,
+      "id": "abilities-idle-030",
+      "control": "D2-formal-s1-route-opt12-cycles-r30",
+      "refs": [
+        [
+          3,
+          30,
+          "D2-formal-s1-route-opt12-cycles-r30"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 31,
+      "id": "abilities-idle-031",
+      "control": "D2-formal-s1-workers-opt12-cycles-r1",
+      "refs": [
+        [
+          5,
+          1,
+          "D2-formal-s1-workers-opt12-cycles-r1/01-GenerateCandidates"
+        ],
+        [
+          5,
+          2,
+          "D2-formal-s1-workers-opt12-cycles-r1/02-GenerateCandidates"
+        ],
+        [
+          5,
+          3,
+          "D2-formal-s1-workers-opt12-cycles-r1/03-GenerateCandidates"
+        ],
+        [
+          5,
+          4,
+          "D2-formal-s1-workers-opt12-cycles-r1/04-GenerateCandidates"
+        ],
+        [
+          5,
+          5,
+          "D2-formal-s1-workers-opt12-cycles-r1/05-GenerateCandidates"
+        ],
+        [
+          6,
+          1,
+          "D2-formal-s1-workers-opt12-cycles-r1/01-MoveToPosture"
+        ],
+        [
+          6,
+          2,
+          "D2-formal-s1-workers-opt12-cycles-r1/02-MoveToPosture"
+        ],
+        [
+          6,
+          3,
+          "D2-formal-s1-workers-opt12-cycles-r1/03-MoveToPosture"
+        ],
+        [
+          6,
+          4,
+          "D2-formal-s1-workers-opt12-cycles-r1/04-MoveToPosture"
+        ],
+        [
+          6,
+          5,
+          "D2-formal-s1-workers-opt12-cycles-r1/05-MoveToPosture"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 32,
+      "id": "abilities-idle-032",
+      "control": "D2-formal-s1-workers-opt12-cycles-r2",
+      "refs": [
+        [
+          5,
+          6,
+          "D2-formal-s1-workers-opt12-cycles-r2/06-GenerateCandidates"
+        ],
+        [
+          5,
+          7,
+          "D2-formal-s1-workers-opt12-cycles-r2/07-GenerateCandidates"
+        ],
+        [
+          5,
+          8,
+          "D2-formal-s1-workers-opt12-cycles-r2/08-GenerateCandidates"
+        ],
+        [
+          5,
+          9,
+          "D2-formal-s1-workers-opt12-cycles-r2/09-GenerateCandidates"
+        ],
+        [
+          5,
+          10,
+          "D2-formal-s1-workers-opt12-cycles-r2/10-GenerateCandidates"
+        ],
+        [
+          6,
+          6,
+          "D2-formal-s1-workers-opt12-cycles-r2/06-MoveToPosture"
+        ],
+        [
+          6,
+          7,
+          "D2-formal-s1-workers-opt12-cycles-r2/07-MoveToPosture"
+        ],
+        [
+          6,
+          8,
+          "D2-formal-s1-workers-opt12-cycles-r2/08-MoveToPosture"
+        ],
+        [
+          6,
+          9,
+          "D2-formal-s1-workers-opt12-cycles-r2/09-MoveToPosture"
+        ],
+        [
+          6,
+          10,
+          "D2-formal-s1-workers-opt12-cycles-r2/10-MoveToPosture"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 33,
+      "id": "abilities-idle-033",
+      "control": "D2-formal-s1-workers-opt12-cycles-r3",
+      "refs": [
+        [
+          5,
+          11,
+          "D2-formal-s1-workers-opt12-cycles-r3/11-GenerateCandidates"
+        ],
+        [
+          5,
+          12,
+          "D2-formal-s1-workers-opt12-cycles-r3/12-GenerateCandidates"
+        ],
+        [
+          5,
+          13,
+          "D2-formal-s1-workers-opt12-cycles-r3/13-GenerateCandidates"
+        ],
+        [
+          5,
+          14,
+          "D2-formal-s1-workers-opt12-cycles-r3/14-GenerateCandidates"
+        ],
+        [
+          5,
+          15,
+          "D2-formal-s1-workers-opt12-cycles-r3/15-GenerateCandidates"
+        ],
+        [
+          6,
+          11,
+          "D2-formal-s1-workers-opt12-cycles-r3/11-MoveToPosture"
+        ],
+        [
+          6,
+          12,
+          "D2-formal-s1-workers-opt12-cycles-r3/12-MoveToPosture"
+        ],
+        [
+          6,
+          13,
+          "D2-formal-s1-workers-opt12-cycles-r3/13-MoveToPosture"
+        ],
+        [
+          6,
+          14,
+          "D2-formal-s1-workers-opt12-cycles-r3/14-MoveToPosture"
+        ],
+        [
+          6,
+          15,
+          "D2-formal-s1-workers-opt12-cycles-r3/15-MoveToPosture"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 34,
+      "id": "abilities-idle-034",
+      "control": "D2-formal-s1-workers-opt12-cycles-r4",
+      "refs": [
+        [
+          5,
+          16,
+          "D2-formal-s1-workers-opt12-cycles-r4/16-GenerateCandidates"
+        ],
+        [
+          5,
+          17,
+          "D2-formal-s1-workers-opt12-cycles-r4/17-GenerateCandidates"
+        ],
+        [
+          5,
+          18,
+          "D2-formal-s1-workers-opt12-cycles-r4/18-GenerateCandidates"
+        ],
+        [
+          5,
+          19,
+          "D2-formal-s1-workers-opt12-cycles-r4/19-GenerateCandidates"
+        ],
+        [
+          5,
+          20,
+          "D2-formal-s1-workers-opt12-cycles-r4/20-GenerateCandidates"
+        ],
+        [
+          6,
+          16,
+          "D2-formal-s1-workers-opt12-cycles-r4/16-MoveToPosture"
+        ],
+        [
+          6,
+          17,
+          "D2-formal-s1-workers-opt12-cycles-r4/17-MoveToPosture"
+        ],
+        [
+          6,
+          18,
+          "D2-formal-s1-workers-opt12-cycles-r4/18-MoveToPosture"
+        ],
+        [
+          6,
+          19,
+          "D2-formal-s1-workers-opt12-cycles-r4/19-MoveToPosture"
+        ],
+        [
+          6,
+          20,
+          "D2-formal-s1-workers-opt12-cycles-r4/20-MoveToPosture"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 35,
+      "id": "abilities-idle-035",
+      "control": "D2-formal-s1-workers-opt12-cycles-r5",
+      "refs": [
+        [
+          5,
+          21,
+          "D2-formal-s1-workers-opt12-cycles-r5/21-GenerateCandidates"
+        ],
+        [
+          5,
+          22,
+          "D2-formal-s1-workers-opt12-cycles-r5/22-GenerateCandidates"
+        ],
+        [
+          5,
+          23,
+          "D2-formal-s1-workers-opt12-cycles-r5/23-GenerateCandidates"
+        ],
+        [
+          5,
+          24,
+          "D2-formal-s1-workers-opt12-cycles-r5/24-GenerateCandidates"
+        ],
+        [
+          5,
+          25,
+          "D2-formal-s1-workers-opt12-cycles-r5/25-GenerateCandidates"
+        ],
+        [
+          6,
+          21,
+          "D2-formal-s1-workers-opt12-cycles-r5/21-MoveToPosture"
+        ],
+        [
+          6,
+          22,
+          "D2-formal-s1-workers-opt12-cycles-r5/22-MoveToPosture"
+        ],
+        [
+          6,
+          23,
+          "D2-formal-s1-workers-opt12-cycles-r5/23-MoveToPosture"
+        ],
+        [
+          6,
+          24,
+          "D2-formal-s1-workers-opt12-cycles-r5/24-MoveToPosture"
+        ],
+        [
+          6,
+          25,
+          "D2-formal-s1-workers-opt12-cycles-r5/25-MoveToPosture"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-idle",
+      "n": 36,
+      "id": "abilities-idle-036",
+      "control": "D2-formal-s1-workers-opt12-cycles-r6",
+      "refs": [
+        [
+          5,
+          26,
+          "D2-formal-s1-workers-opt12-cycles-r6/26-GenerateCandidates"
+        ],
+        [
+          5,
+          27,
+          "D2-formal-s1-workers-opt12-cycles-r6/27-GenerateCandidates"
+        ],
+        [
+          5,
+          28,
+          "D2-formal-s1-workers-opt12-cycles-r6/28-GenerateCandidates"
+        ],
+        [
+          5,
+          29,
+          "D2-formal-s1-workers-opt12-cycles-r6/29-GenerateCandidates"
+        ],
+        [
+          5,
+          30,
+          "D2-formal-s1-workers-opt12-cycles-r6/30-GenerateCandidates"
+        ],
+        [
+          6,
+          26,
+          "D2-formal-s1-workers-opt12-cycles-r6/26-MoveToPosture"
+        ],
+        [
+          6,
+          27,
+          "D2-formal-s1-workers-opt12-cycles-r6/27-MoveToPosture"
+        ],
+        [
+          6,
+          28,
+          "D2-formal-s1-workers-opt12-cycles-r6/28-MoveToPosture"
+        ],
+        [
+          6,
+          29,
+          "D2-formal-s1-workers-opt12-cycles-r6/29-MoveToPosture"
+        ],
+        [
+          6,
+          30,
+          "D2-formal-s1-workers-opt12-cycles-r6/30-MoveToPosture"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-s4",
+      "n": 1,
+      "id": "abilities-s4-001",
+      "control": "D2-formal-s4-s1-robot-state-opt12-cycles-b1",
+      "refs": [
+        [
+          16,
+          1,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          2,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          3,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          4,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          5,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          6,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          7,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          8,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          9,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          10,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          11,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          12,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          13,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          14,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          15,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          16,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          17,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          18,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          19,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          20,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          21,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          22,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          23,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          24,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          25,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          26,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          27,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          28,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          29,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ],
+        [
+          16,
+          30,
+          "D2-formal-s4-s1-robot-state-opt12-cycles-b1"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-s4",
+      "n": 2,
+      "id": "abilities-s4-002",
+      "control": "D2-formal-s4-s1-capture-opt12-cycles-b1",
+      "refs": [
+        [
+          17,
+          1,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          2,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          3,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          4,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          5,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          6,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          7,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          8,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          9,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          10,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          11,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          12,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          13,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          14,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          15,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          16,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          17,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          18,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          19,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          20,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          21,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          22,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          23,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          24,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          25,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          26,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          27,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          28,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          29,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ],
+        [
+          17,
+          30,
+          "D2-formal-s4-s1-capture-opt12-cycles-b1"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-s4",
+      "n": 3,
+      "id": "abilities-s4-003",
+      "control": "D2-formal-s4-s1-locate-opt12-cycles-b1",
+      "refs": [
+        [
+          18,
+          1,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          2,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          3,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          4,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          5,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          6,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          7,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          8,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          9,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          10,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          11,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          12,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          13,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          14,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          15,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          16,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          17,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          18,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          19,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          20,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          21,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          22,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          23,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          24,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          25,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          26,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          27,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          28,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          29,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ],
+        [
+          18,
+          30,
+          "D2-formal-s4-s1-locate-opt12-cycles-b1"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-s4",
+      "n": 4,
+      "id": "abilities-s4-004",
+      "control": "D2-formal-s4-s1-planroute-opt12-cycles-b1",
+      "refs": [
+        [
+          19,
+          1,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          2,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          3,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          4,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          5,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          6,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          7,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          8,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          9,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          10,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          11,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          12,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          13,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          14,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          15,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          16,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          17,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          18,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          19,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          20,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          21,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          22,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          23,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          24,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          25,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          26,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          27,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          28,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          29,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ],
+        [
+          19,
+          30,
+          "D2-formal-s4-s1-planroute-opt12-cycles-b1"
+        ]
+      ]
+    },
+    {
+      "stage": "abilities-s4",
+      "n": 5,
+      "id": "abilities-s4-005",
+      "control": "D2-formal-s4-supplement-opt12-cycles-r1",
+      "refs": [
+        [
+          20,
+          1,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          2,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          3,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          4,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          5,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          6,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          7,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          8,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          9,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          10,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          11,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          12,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          13,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          14,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          15,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          16,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          17,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          18,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          19,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          20,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          21,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          22,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          23,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          24,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          25,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          26,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          27,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          28,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          29,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          20,
+          30,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          1,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          2,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          3,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          4,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          5,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          6,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          7,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          8,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          9,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          10,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          11,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          12,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          13,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          14,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          15,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          16,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          17,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          18,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          19,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          20,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          21,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          22,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          23,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          24,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          25,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          26,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          27,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          28,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          29,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          21,
+          30,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          1,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          2,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          3,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          4,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          5,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          6,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          7,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          8,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          9,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          10,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          11,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          12,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          13,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          14,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          15,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          16,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          17,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          18,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          19,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          20,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          21,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          22,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          23,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          24,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          25,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          26,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          27,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          28,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          29,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ],
+        [
+          22,
+          30,
+          "D2-formal-s4-supplement-opt12-cycles-r1"
+        ]
+      ]
+    }
+  ]
+}

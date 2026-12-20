@@ -1,0 +1,45 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -22,6 +22,33 @@
+ from __future__ import annotations
+ 
+ from importlib import import_module
++from contextlib import contextmanager
++
++
++@contextmanager
++def _dispatch_boost(task, phase):
++    # Only ordinary, read-only ability calls. Keep managed sensor budgets intact.
++    if task not in ("PlanRoute", "GetRobotState"):
++        yield
++        return
++    import os
++    from threading import get_native_id
++    old = os.getpriority(os.PRIO_PROCESS, 0)
++    if old == 0:
++        os.setpriority(os.PRIO_PROCESS, 0, -5)
++    try:
++        if phase is not None:
++            phase.update(boost_before=old, boost_during=os.getpriority(os.PRIO_PROCESS, 0),
++                         boost_tid=get_native_id())
++        yield
++    finally:
++        if old == 0:
++            os.setpriority(os.PRIO_PROCESS, 0, old)
++        if phase is not None:
++            phase["boost_after"] = os.getpriority(os.PRIO_PROCESS, 0)
++
++
++
+ from pathlib import Path
+ from threading import RLock
+ from typing import TYPE_CHECKING, Any, Mapping
+@@ -203,7 +230,7 @@
+         phase=getattr(_mark,"measure",None)
+         if phase is not None:
+             phase.update(lock_request_ns=_ns(),task=task_name,invocation=invocation)
+-        with self._start_lock:
++        with self._start_lock, _dispatch_boost(task_name, phase):
+             if phase is not None:
+                 phase["locked_ns"]=_ns()
+             existing = self.executions.find(invocation)

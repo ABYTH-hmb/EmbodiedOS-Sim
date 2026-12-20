@@ -8,9 +8,9 @@
 
 | 阶段 | 关键问题与进展 | 阶段资料 | 代表提交 |
 |---|---|---|---|
-| 11 月 14 至 18 日 · 建立基线 | 固定 TGOSKits 上游版本，跑通 QEMU 启动和基础负载采集，明确上游组件与团队改动的边界。 | [基础版本与增量贡献](开发记录/基础版本与增量贡献.md) | [1070b8b8](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/1070b8b81d4a8fedfb74361bc2ca5b9708910fa1)、[89a46ca8](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/89a46ca89cf121fc999aa527c55ef54f4c204a8d) |
-| 11 月 23 至 30 日 · 动作桥接与内核实验 | 让执行进程常驻，减少重复启动。分别验证线程准入、缓冲区配额与软件作业仲裁，记录响应尾延迟和超期次数。 | [早期基线](开发记录/runtime-baseline.md) · [对照记录](开发记录/与类似项目对比分析.md) · [11 月原方案](开发记录/2026-11-29-内核赛道初版方案.pdf) | [3ea705d4](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/3ea705d4bcad36ecc7b93d2cbdb85dab7697539b)、[d6daf7a6](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/d6daf7a64f358c41d06e4645997a6e20eb1222b6)、[5520dbb0](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/5520dbb0c9c65434b2aefc2f5a2bda17957badd0) |
-| 12 月 4 至 6 日 · 平台移植 | 分步检查网页、服务、Pilot 和能力进程，解决启动争用，核对原生固定四步搬运的执行回执与落点。 | [接入与验收](开发记录/模块接入与验收.md) · [问题与修复](开发记录/问题与解决记录.md) | [6030626c](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/6030626c992ab0c9f70581229f65117e6700ecf1)、[ab1d0fe0](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/ab1d0fe0ac04ccc4f8f39f30c76f87c9743d4bf2)、[5a306d97](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/5a306d977dba076bee17e56b3ffc0b1612bd3a16) |
+| 11 月 14 至 18 日 · 建立基线 | 固定 TGOSKits 上游版本，跑通 QEMU 启动和基础负载采集，明确上游组件与团队改动的边界。 | [基础版本与增量贡献](../设计文档.md#ch2) | [1070b8b8](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/1070b8b81d4a8fedfb74361bc2ca5b9708910fa1)、[89a46ca8](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/89a46ca89cf121fc999aa527c55ef54f4c204a8d) |
+| 11 月 23 至 30 日 · 动作桥接与内核实验 | 让执行进程常驻，减少重复启动。分别验证线程准入、缓冲区配额与软件作业仲裁，记录响应尾延迟和超期次数。 | [动作路径与调度对照](../设计文档.md#ch8) | [3ea705d4](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/3ea705d4bcad36ecc7b93d2cbdb85dab7697539b)、[d6daf7a6](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/d6daf7a64f358c41d06e4645997a6e20eb1222b6)、[5520dbb0](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/5520dbb0c9c65434b2aefc2f5a2bda17957badd0) |
+| 12 月 4 至 6 日 · 平台移植 | 分步检查网页、服务、Pilot 和能力进程，解决启动争用，核对原生固定四步搬运的执行回执与落点。 | [模块实现](../设计文档.md#ch4) · [问题与修复](开发记录/问题与解决记录.md) | [6030626c](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/6030626c992ab0c9f70581229f65117e6700ecf1)、[ab1d0fe0](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/ab1d0fe0ac04ccc4f8f39f30c76f87c9743d4bf2)、[5a306d97](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/5a306d977dba076bee17e56b3ffc0b1612bd3a16) |
 | 12 月 6 至 10 日 · 性能定位 | 建立六类实验，分别记录模型等待、控制响应与物理完成时间。验证 KVM 启动和双臂求解改动。 | [运行与分析指南](实验记录/D2实验运行与分析指南.md) · [自然语言复验](实验记录/D2_DeepSeek三组自然语言搬运复验报告_20261209.md) | [dcfaa87f](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/dcfaa87f487632692ea12355f2817ca35cc7dd67)、[56db45b5](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/56db45b5b6e8a02732efa5ab65277e6d4616d867)、[2aad363d](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
 | 12 月 11 至 16 日 · 五组对照 | 先归档 Linux、Fair、Opt1，再核对 Opt2 与联合组。保留未通过的轮次，区分单箱、连续双箱和并发调用。 | [前三组结果](实验记录/D2_前三组实验结果与对比分析.md) · [五组汇总](实验数据/d2-opt2-matched/README.md) · [断线重连](实验数据/d2-opt2-matched/F2.md) | [120f980c](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/120f980c864dbd099b5b00d1dc4908cf5e037aca)、[ed50f4d7](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/ed50f4d7bc1f761a0c6c66c92c1785ad3658b7ed)、[6c6a367c](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/6c6a367ca84205c645bc3a9a1a79f1c8f3772f3d) |
 | 12 月 18 至 20 日 · 设计与验收整理 | 按九个模块说明调用关系，补充同类项目对照、逐箱验收和内核检查路径。 | [系统架构](../设计文档.md#ch3) · [同类项目比较](../设计文档.md#ch8) · [逐箱验收](../设计文档.md#ch9) | [1d9a5a88](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/1d9a5a882b387336d4e5642779de0b8e09f56bde)、[252db55b](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/252db55be5a496aa0279e30e2313f1baea2525ba)、[e334e1a1](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/e334e1a12c9081528df7b686f48a2026f0357b8d) |
@@ -32,7 +32,7 @@ python3 -B docs/过程性资料/实验数据/D2/verify_d2.py docs/过程性资�
 
 | 目录 | 内容与使用范围 |
 |---|---|
-| [开发记录](开发记录/) | 早期方案、移植依据、运行手册、模块验收、问题记录、[第三方来源](开发记录/THIRD_PARTY.md)及 [AI 使用与交互记录](开发记录/AI使用说明.md)。11 月的 PDF 保留最初的内核赛道方向，应用开发赛道以当前设计文档为准。 |
+| [开发记录](开发记录/) | [问题与解决记录](开发记录/问题与解决记录.md) · [AI 使用说明](开发记录/AI使用说明.md) |
 | [实验记录](实验记录/) | 按日期保留阶段进度、轮次清单和耗时分析。早期清单反映当时状态，正式计数以 12 月 16 日封存数据为准。标注“本机”的路径指向实验机上未入库的文件。较长的原路径保留在 Markdown 源码的对应注释里。 |
 | [专项测试](实验记录/专项测试/) | 视觉帧龄、并发与安全停止。断线重连的逐轮记录见[故障试验](实验数据/d2-opt2-matched/F2.md)。 |
 | [实验数据](实验数据/README.md) | [首批三组原件](实验数据/d2-first-three/README.md)、[补充两组原件](实验数据/d2-opt2-matched/README.md)、[首批复算表与程序](实验数据/D2/)。 |
@@ -56,4 +56,4 @@ python3 -B docs/过程性资料/实验数据/D2/verify_d2.py docs/过程性资�
 
 首轮选择 x86_64，便于验证原版 CPython 与模型依赖。RV64 历史桥接版用于回归。内核效果比较使用同架构、同核数、同场景和同任务，并记录模型、审批等待、规划与仿真分段耗时。
 
-具体操作和通过条件见 [模块接入与验收](开发记录/模块接入与验收.md)。
+具体操作见[平台装配与启动核查](../设计文档.md#a)，验收条件见[连续作业可靠性与验收分析](../设计文档.md#ch9)。

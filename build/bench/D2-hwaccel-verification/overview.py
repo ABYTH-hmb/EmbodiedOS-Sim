@@ -2,7 +2,7 @@
 from pathlib import Path
 import datetime,json,statistics
 bench=Path("build/bench")
-doc=next(Path("docs").glob("D2_StarryOS*.md"))
+doc=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
 s=doc.read_text()
 top,rest=s.split("## 实验问题和判据",1)
 title=top.splitlines()[0]
@@ -22,7 +22,7 @@ def group(label,wording,pattern):
     ref=paths[0] if len(paths)==1 else paths[0].parent.parent
     t=f"{statistics.median(times):.2f}" if times else "缺测";e=f"{statistics.median(errors):.3f}" if errors else "缺测"
     span=f"{min(errors):.3f}–{max(errors):.3f}" if errors else "缺测"
-    refs=" · ".join(f"[{p.parent.parent.name.split('-')[-1]}](../{p})" for p in paths) if len(paths)>1 and all(p.parent.name=="exp_a" for p in paths) else f"[记录](../{ref})"
+    refs=" · ".join(f"[{p.parent.parent.name.split('-')[-1]}](../../../{p})" for p in paths) if len(paths)>1 and all(p.parent.name=="exp_a" for p in paths) else f"[记录](../../../{ref})"
     lines.append(f"| {label} | {wording} | {goods}/{len(paths)} | {t} | {e} | {span} | {refs} |")
 group("Opt1，硬件加速，原求解器，24 秒预算","编号提示","D2-opt1-KVM-S3-r1/exp_a/result.json")
 group("Opt1，硬件加速，路点补丁，24 秒预算","编号提示","D2-opt1-KVM-waypoint24-r1/exp_a/result.json")

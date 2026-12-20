@@ -13,7 +13,7 @@ for i in range(int(sys.argv[1]),61):
         row=prepare(i)
         execute(row)
         result=finish(row)
-        f=Path('docs/D2_单关节正式结果.md')
+        f=Path('docs/过程性资料/实验记录/D2_单关节正式结果.md')
         head='# 满载单关节连续定位\n\n各组目标 30 次，顺序号对应正式登记。反馈超时以 20 毫秒为限。\n\n| 序号 | 组别 | 轮次 | 回位秒数 | 终点误差（弧度） | 超时/反馈 | 四路重叠秒数 |\n|---|---|---|---|---|---|---|\n'
         body=f.read_text() if f.exists() else head
         raw=result['raw'];p=result['periods']

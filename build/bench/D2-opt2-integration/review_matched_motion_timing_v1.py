@@ -63,7 +63,7 @@ def timing(nr):
   record=read(file)
   assert record['trial']==td and record['sha']==digest(source)and record['execution']==proof['execution']
   all_stats[(record['design'],record['load'],record['group'])].append(record)
- tf=next(Path('docs').glob('D2_Opt2*.md'))
+ tf=next(Path('docs/过程性资料/实验记录').glob('D2_Opt2*.md'))
  t=tf.read_text()
  head='#### 正式导航线程的反馈时序'
  last='#### 首对空闲导航与满载资格的反馈耗时'
@@ -78,7 +78,7 @@ def timing(nr):
   def med(field):return stat.median(x[field]for x in xx)
   def count(field):return sum(x[field]for x in xx)
   k=xx[-1]['index']
-  docs.append(f"| {kind} | {'空闲' if cond=='idle' else 'S4'} | {g} | {len(xx)} | {count('late')}/{count('n')} | {count('io_gt20')} | {med('wakeup'):.2f} | {med('total'):.2f} | {med('io_pct'):.2f}% | [第 {k} 项](../{dest}/delay-{k:02d}.json) |")
+  docs.append(f"| {kind} | {'空闲' if cond=='idle' else 'S4'} | {g} | {len(xx)} | {count('late')}/{count('n')} | {count('io_gt20')} | {med('wakeup'):.2f} | {med('total'):.2f} | {med('io_pct'):.2f}% | [第 {k} 项](../../../{dest}/delay-{k:02d}.json) |")
  docs+=['','各轮原始数据来自试次目录的 `motion-after.json`。统计目录中的 `delay-NN.json` 按两位顺序号 NN 保存，带执行编号和原文件摘要。读写时间含等待，不能直接推断处理器算力或磁盘带宽。','']
  t=t.replace(last,'\n'.join(docs)+'\n'+last,1)
  tmp=tf.with_suffix('.delay-audit')

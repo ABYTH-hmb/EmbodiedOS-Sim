@@ -91,7 +91,7 @@ def report(nr,dry):
     record=dict(index=nr,profile=mat['profile'],formal=True,coverage=coverage,latest=now,next_trial=rows[nr]['directory']if nr<80 else None,order=digest(order))
     latest=evidence[-1]
 
-    sf=next(Path('docs').glob('D2_五组*.md'));tf=next(Path('docs').glob('D2_Opt2*.md'))
+    sf=Path('docs/过程性资料/实验记录/D2_五组实验完成情况与效果_20261213.md');tf=next(Path('docs/过程性资料/实验记录').glob('D2_Opt2*.md'))
     s=sf.read_text();t=tf.read_text()
     def repl(body,prefix,line):
      old,=[l for l in body.splitlines()if l.startswith(prefix)]
@@ -112,18 +112,18 @@ def report(nr,dry):
      s=re.sub(r'(?m)^\| '+re.escape(g)+r' \| \d+/25 \|','| '+g+' | '+str(c['complete'])+'/25 |',s,count=1)
     info='，'.join(f"{g} 测满 {r['complete']} 项、部分完成 {r['partial']} 项、未测 {r['unmeasured']} 项"for g,r in coverage.items())
 
-    ref='../'+str(source)
+    ref='../../../'+str(source)
     s=repl(s,'[按旧组轮数逐项复算的记录]',f"[按旧组轮数逐项复算的记录]({ref})覆盖 25 个工况。{info}。另列的 5 次原句单箱均已测满，失败计入已测数。")
     s=repl(s,'同一负载下七项单能力','同一负载下七项单能力各达到 30 次才算一个完整工况。空闲与 S4 各有单能力、固定四步、原句双箱三个工况，加上含糊指令共七个工况。另列单箱在 25 项之外。成功率按调用、整箱或整对分别计算。')
-    s=repl(s,'| A 单段导航，2 项 |',f"| A 单段导航，2 项 | 按空闲、满载顺序，独立余 {remaining('Opt2','A')} 次，联合余 {remaining('Opt1+Opt2','A')} 次 | [前三组的单段试验](../build/bench/D2-opt2-integration/ce-validation/reviews/matched-navigation-control-history-v1.json)要求另行复位，单独计首次运动与到达时间。 |")
+    s=repl(s,'| A 单段导航，2 项 |',f"| A 单段导航，2 项 | 按空闲、满载顺序，独立余 {remaining('Opt2','A')} 次，联合余 {remaining('Opt1+Opt2','A')} 次 | [前三组的单段试验](../../../build/bench/D2-opt2-integration/ce-validation/reviews/matched-navigation-control-history-v1.json)要求另行复位，单独计首次运动与到达时间。 |")
     s=repl(s,'| E 运动控制，3 项 |',f"| E 运动控制，3 项 | 按空闲、满载顺序，独立余 {remaining('Opt2','E')} 次，联合余 {remaining('Opt1+Opt2','E')} 次。两组另各余满载关节连续定位 30 次 | 导航、双侧开合及行驶姿态均须有执行和物理证据。反馈超过 20 毫秒单列。 |")
-    s=repl(s,'单段导航、视觉、并发、运动控制和三类故障',f"单段导航、视觉、并发、运动控制和三类故障合计 18 个工况。[单段导航与运动控制正式顺序](../build/bench/D2-opt2-integration/matched-motion-formal-order.json)中已归档 {nr}/80 次。两组各有四次资格核验通过，均未转成正式轮次。下表新两组的导航和运动控制时间为已通过轮次的中位数。")
+    s=repl(s,'单段导航、视觉、并发、运动控制和三类故障',f"单段导航、视觉、并发、运动控制和三类故障合计 18 个工况。[单段导航与运动控制正式顺序](../../../build/bench/D2-opt2-integration/matched-motion-formal-order.json)中已归档 {nr}/80 次。两组各有四次资格核验通过，均未转成正式轮次。下表新两组的导航和运动控制时间为已通过轮次的中位数。")
     s=repl(s,'独立组已占用 ','独立组已占用 45/45 个计划箱位，联合组也已占用 45/45。各实际发起 43 箱，因首箱停止而未发起的第二箱仍占计划位置。两组正式搬运均已封存，保留原始失败。其余项目的缺口见上表。')
     s=re.sub('北京时间 [0-9 :-]+ 核对。','北京时间 '+datetime.datetime.now().strftime('%Y-%m-%d %H:%M')+' 核对。',s,count=1)
     leader,=[l.split('**　')[0]+'**' for l in t.splitlines()if re.match(r'^\*\*\d+ 月 \d+ 日进度\*\*　',l)]
     date=datetime.datetime.now()
     new_leader=f'**{date.month} 月 {date.day} 日进度**'
-    t=repl(t,leader,new_leader+f"　按[同轮次清单](D2_同轮次执行清单_20261213.md)核对，{info}。单段导航与运动控制共登记 80 次，已归档 {nr} 次。两组均已用满 45 个计划箱位，实际各发起 43 箱。两组固定四步均为 16/20，满载原句双箱通过 4/5、2/5 对。保留失败和[分版本统计](../build/bench/D2-opt2-integration/ce-validation/reviews/carry-reaction-v1-candidate/status-after-10.json)。")
+    t=repl(t,leader,new_leader+f"　按[同轮次清单](D2_同轮次执行清单_20261213.md)核对，{info}。单段导航与运动控制共登记 80 次，已归档 {nr} 次。两组均已用满 45 个计划箱位，实际各发起 43 箱。两组固定四步均为 16/20，满载原句双箱通过 4/5、2/5 对。保留失败和[分版本统计](../../../build/bench/D2-opt2-integration/ce-validation/reviews/carry-reaction-v1-candidate/status-after-10.json)。")
     begin='### 单段导航与运动控制正式记录'
     end='### 联合组满载抓取的逐次负载复核'
     assert t.count(end)==1
@@ -135,10 +135,10 @@ def report(nr,dry):
      overlap=f"{p['pressure']['duration']:.2f}" if 'pressure'in p else '—'
      key='导航' if p['design']=='A' else '运动控制'
      l='空闲' if p['load']=='idle' else 'S4'
-     lines2.append(f"| [{p['index']}](../{dest}/{p['name']}-reviewed.json) | {p['group']} | {l} | {key} 第 {p['group_round']} 次 | {tm:.2f} | {metric['ttfm_s']:.2f} | {p['elapsed']:.2f} | {p['endpoint']:.4f} | {p['sampled']} | {per['over_20ms']}/{per['samples']} | {per['jobs']} | {cnt['accel_worker_grants']}/{cnt['accel_worker_finishes']} | {overlap} |")
+     lines2.append(f"| [{p['index']}](../../../{dest}/{p['name']}-reviewed.json) | {p['group']} | {l} | {key} 第 {p['group_round']} 次 | {tm:.2f} | {metric['ttfm_s']:.2f} | {p['elapsed']:.2f} | {p['endpoint']:.4f} | {p['sampled']} | {per['over_20ms']}/{per['samples']} | {per['jobs']} | {cnt['accel_worker_grants']}/{cnt['accel_worker_finishes']} | {overlap} |")
     lines2+=['','当前表中已完成动作、轨迹与内核记录核验。反馈的 20 毫秒时限须单独评价。执行编号见每项记录的 `execution`，运动控制另有两条 `debug_ids`。原始时间在试次目录的 `motion-raw.json`，轨迹文件名见 `measurement.json` 的 `trace` 字段。','']
     t=t.replace(end,'\n'.join(lines2)+'\n'+end,1)
-    progress='【已验证】依据 docs/D2_同轮次执行清单_20261213.md。'+info+'。两组均占用 45/45 个箱位，实际各发起 43 箱。固定四步 16/20、16/20，空闲单箱 5/5、4/5，双箱空闲 4/5、5/5，满载 4/5、2/5。单能力 418/420、420/420，含糊指令 9/10、8/10。空闲逐次受力、部分首案引用缺测。联合单箱 r2 睡眠与 r2-a2 网络失败分列。'
+    progress='【已验证】依据 docs/过程性资料/实验记录/D2_同轮次执行清单_20261213.md。'+info+'。两组均占用 45/45 个箱位，实际各发起 43 箱。固定四步 16/20、16/20，空闲单箱 5/5、4/5，双箱空闲 4/5、5/5，满载 4/5、2/5。单能力 418/420、420/420，含糊指令 9/10、8/10。空闲逐次受力、部分首案引用缺测。联合单箱 r2 睡眠与 r2-a2 网络失败分列。'
     short='，'.join(f"{g} A {total(g,'A')}/20、E {total(g,'E')}/20" for g in groups)
     per=latest['periods'];tm=latest['metric'].get('t_local_s')or latest['metric']['total_s']
     issue=f"【当前问题】nav-v5 两组空闲及 S4 的 A 单段导航、E 运动控制 8 项资格通过，未计正式。已核对正式 {nr}/80 次，{short}。最近第 {nr} 项 {latest['group']} {latest['load']} {latest['design']} 第 {latest['group_round']} 次通过，{tm:.2f} 秒，{per['over_20ms']}/{per['samples']} 次反馈超过 20 毫秒，内核周期 {per['jobs']} 条。动作通过不代表实时达标。"

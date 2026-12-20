@@ -129,7 +129,7 @@ for x in seen:
         duration = j.get("elapsed_s")
     match = str(x["matched"]) + "/4" if j.get("tasks") else "—"
     calls = f"{m['calls']} / {m.get('total_tokens', '—')}" if "calls" in m else "—"
-    lines.append(f"| [{x['group']} {x['profile']}](../{x['file']}) | {text} | {match} | "
+    lines.append(f"| [{x['group']} {x['profile']}](../../../{x['file']}) | {text} | {match} | "
                  f"{scalar(j.get('ttfp_s'))} | {scalar(j.get('ttfm_s'))} | {scalar(duration)} | "
                  f"{scalar(h.get('max_tote_lift_m'),1000)} | {scalar(h.get('end_place_err_xy_mm'))} | "
                  f"{calls} | {'通过' if x['passed'] else '未通过'} |")
@@ -143,7 +143,7 @@ if supplements:
         r = s["data"]
         m = r["metrics"]
         gate = "通过" if s["passed"] else "未通过"
-        lines.append(f"| [{s['trial']['group']}](../{s['path']}) | {r['workflow_status']} | {s['count']}/4 | "
+        lines.append(f"| [{s['trial']['group']}](../../../{s['path']}) | {r['workflow_status']} | {s['count']}/4 | "
                      f"{scalar(s['duration'])} | {scalar(m.get('max_tote_lift_m'), 1000)} | "
                      f"{scalar(m.get('end_place_err_xy_mm'))} | {gate} |")
     lines += ["", "时长从 Workflow 创建到终态。MuJoCo 补充采样为 5 Hz，原窗口的提案、首动和 Token 统计仍保留在上表。", ""]
@@ -151,7 +151,7 @@ supplement = work / "report-findings-draft.md"
 if supplement.is_file():
     lines += [supplement.read_text().strip(), ""]
 lines.append((work / "report-runbook-draft.md").read_text().strip())
-report = args.output or Path("docs/D2_DeepSeek三组自然语言搬运复验报告_20261209.md")
+report = args.output or Path("docs/过程性资料/实验记录/D2_DeepSeek三组自然语言搬运复验报告_20261209.md")
 text = "\n".join(lines) + "\n"
 assert not re.search(r"\bsk-[A-Za-z0-9_-]{16,}",text)
 with report.open("x", encoding="utf-8") as destination:

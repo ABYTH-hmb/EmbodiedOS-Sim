@@ -3,14 +3,14 @@ import json
 from pathlib import Path
 import sys
 root=Path("build/bench")
-report=next(Path("docs").glob("D2_StarryOS*.md"))
+report=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
 marker="## 六项实验的实测记录"
 head=report.read_text().split(marker)[0].rstrip()
 ls=[head,"",marker,"","每个结果链接指向独立试次目录。空载表示不另加干扰，脚本的 s4 表示在评测进程所在的宿主添加计算、内存和网页轮询负载。设计 S4 还要求客户机内部争用处理器、后台规划排队及模型下载。以下把实际负载写为“脚本加压”。脚本沿用原版，实验 D 的按期率从每条调用的截止期和实测延迟重新核对。",""]
 def fmt(x,d=2):
     return "缺测" if x is None else f"{x:.{d}f}"
 def link(stage,l):
-    return f"[原始数据](../build/bench/{stage}/exp_{l}/result.json)"
+    return f"[原始数据](../../../build/bench/{stage}/exp_{l}/result.json)"
 for stage in sys.argv[1:]:
     d=root/stage
     if not d.is_dir():continue
@@ -18,7 +18,7 @@ for stage in sys.argv[1:]:
     for letter in "abcdef":
         f=d/f"exp_{letter}/result.json"
         if not f.exists():
-            if (d/(letter+"-audit.json")).exists():ls.append(f"| {letter.upper()} | 本次尝试 | 脚本未产生结果 | [运行日志](../build/bench/{stage}/{letter}.log) |")
+            if (d/(letter+"-audit.json")).exists():ls.append(f"| {letter.upper()} | 本次尝试 | 脚本未产生结果 | [运行日志](../../../build/bench/{stage}/{letter}.log) |")
             continue
         j=json.loads(f.read_text()); ref=link(stage,letter)
         def row(cond,m):

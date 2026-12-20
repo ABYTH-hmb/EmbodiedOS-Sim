@@ -7,17 +7,17 @@ import subprocess
 import sys
 work=Path(__file__).parent
 base=Path("build/bench")
-doc=next(Path("docs").glob("D2_StarryOS*.md"))
+doc=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
 tags=[("原生 Linux","L0-formal","L0-S3-pairs"),("Opt1，3 秒","D2-opt1-formal","D2-opt1-formal-pairs"),("Fair，3 秒","D2-fair-formal","D2-fair-formal-pairs")]
 def read(p):return json.loads(p.read_text())
-def link(p):return f"[记录](../{p})"
+def link(p):return f"[记录](../../../{p})"
 def number(v,digits=2):return "缺测" if v is None else f"{v:.{digits}f}"
 def totals(values):return f"{sum(x['ok'] for x in values)}/{sum(x['n'] for x in values)}"
 marker="## 按设计稿轮数复核"
 following="## 六项实验的实测记录"
 lines=[marker,"","原脚本六类功能试验与按设计稿重复采样分别计数。下表只汇总已写入结果文件并能核对测试条件的数据。空白指标不记作零。正式强干扰的被测程序使用原脚本的空载入口，外层在同一操作系统产生干扰并保存并发活动记录，防止从宿主和客户机重复施压。","",
-       "进度分母按本次基线采集清单计数。Linux 与 Fair 各有 23 个工况单元，分别为能力与导航 4 项、搬运 4 项、视觉 6 项、并发 2 项、运动控制 3 项、异常与恢复 4 项。单元采满表示已取得计划试次数，动作是否成功另按原始结果判断。Opt1 增加空载与强干扰两项内核过期帧检查，分母为 25。独立单箱的自然语言重复试次另表统计。设计稿还规定了完整优化组、逐项关闭机制的对照、同规格系统对比和统计检验，23 项进度不承担这些验收结论。[采集清单](../build/bench/D2-hwaccel-verification/cohort_coverage.py)","",
-       "搬运中的连续两箱通过 Studio 会话接口发出设计原句，DeepSeek Flash 返回方案后由脚本审批，平台随后执行空载导航、双臂抓箱、携箱导航和放置。端到端计时从创建会话前开始，到观测到工作流终态或本轮观测结束为止。成功箱还需核对物理轨迹。固定参数四步搬运走技能接口，单独计算。[自然语言测量实现](../scripts/bench/exp_a_latency.py)","",
+       "进度分母按本次基线采集清单计数。Linux 与 Fair 各有 23 个工况单元，分别为能力与导航 4 项、搬运 4 项、视觉 6 项、并发 2 项、运动控制 3 项、异常与恢复 4 项。单元采满表示已取得计划试次数，动作是否成功另按原始结果判断。Opt1 增加空载与强干扰两项内核过期帧检查，分母为 25。独立单箱的自然语言重复试次另表统计。设计稿还规定了完整优化组、逐项关闭机制的对照、同规格系统对比和统计检验，23 项进度不承担这些验收结论。[采集清单](../../../build/bench/D2-hwaccel-verification/cohort_coverage.py)","",
+       "搬运中的连续两箱通过 Studio 会话接口发出设计原句，DeepSeek Flash 返回方案后由脚本审批，平台随后执行空载导航、双臂抓箱、携箱导航和放置。端到端计时从创建会话前开始，到观测到工作流终态或本轮观测结束为止。成功箱还需核对物理轨迹。固定参数四步搬运走技能接口，单独计算。[自然语言测量实现](../../../scripts/bench/exp_a_latency.py)","",
        "| 平台 | 实验与工况 | 已取得的指标 | 原始记录 |","|---|---|---|---|"]
 ability_rows=[]
 transfer_rows=[]
@@ -172,7 +172,7 @@ for title,dirname in [("原生 Linux","L0-stock014-pilot-reconnect"),("Opt1，�
         counts_known=[r for r in rows if r.get("duplicate_violations") is not None]
         dups=sum(r["duplicate_violations"] for r in counts_known)
         lines.append(f"| {title} | F 抓箱中断开代理连接 | 实际断开 {injected}/{len(rows)}，同一执行在重连后完成 {sum(bool(r.get('same_execution_completed')) for r in rows)}/{len(rows)}，同代地图修订推进 {sum(bool(r.get('map_revision_advanced')) for r in rows)}/{len(rows)}。另有 {sum(bool(r.get('map_tote_within_5mm')) for r in valid)}/{len(valid)} 次测得地图箱心与物理快照相距不超过 5 毫米且地图更新，{sum(bool(r.get('grasp_checkpoint_correlated')) for r in rows)}/{len(rows)} 次在该地图观测时刻同时核实原抓取完成、抬升至少 80 毫米且双爪接触。可查询执行记录的 {len(counts_known)} 轮合计产生 {dups} 条重复执行 | {sources} |")
-if len(lines)==6:lines.append("| 三组 | 正式重复测量 | 当前可读的六项功能试验及实际时间列在下节。 | [运行时间线](../build/bench/D2-hwaccel-verification/matrix-events.jsonl) |")
+if len(lines)==6:lines.append("| 三组 | 正式重复测量 | 当前可读的六项功能试验及实际时间列在下节。 | [运行时间线](../../../build/bench/D2-hwaccel-verification/matrix-events.jsonl) |")
 lines.extend(["","S1 至 S5 分别指七项单能力标定、固定四步搬运、自然语言搬运、强干扰和故障注入。S3 连续两箱在同一平台寿命内逐箱重置场景，每对最多计八步。未取得真实全栈资源接入计数时，Opt1 数据只代表启用具身设备的配置。设计稿的 Opt2 指缓冲、推理仲裁与视觉门控均已接入的配置。Board 指同规格 Linux 与 Opt2 的对决，操作系统直接胜负需两端都满足该定义。",""])
 from fixed_failures import collect as failed_fixed_transports
 failed=failed_fixed_transports()
@@ -208,7 +208,7 @@ for c in coverage:
         v=cells[key]
         return f"{v['observed']}/{v['planned']}"
     counts.append(f"| {c['group']} | {c['complete_cells']}/{c['planned_cells']} | {count('B 固定搬运 空载')} · {count('B 固定搬运 强干扰')} | {count('B 连续两箱 空载')} · {count('B 连续两箱 强干扰')} |")
-counts.extend(["","这里仅统计按指定重复次数重新取证的正式对照。一次核验过工况的失败也进入实测分母。连续两箱须两条指令均已实际提交且有工况回执，才计为一对已测。各箱是否达标、进程是否连续另列。各项目耗时相差很大，项目数只表示数据覆盖范围。各组此前完成的自然语言和六类功能试验见首页与下节。[逐项分母与数据覆盖](../build/bench/D2-hwaccel-verification/cohort-coverage.json)",""])
+counts.extend(["","这里仅统计按指定重复次数重新取证的正式对照。一次核验过工况的失败也进入实测分母。连续两箱须两条指令均已实际提交且有工况回执，才计为一对已测。各箱是否达标、进程是否连续另列。各项目耗时相差很大，项目数只表示数据覆盖范围。各组此前完成的自然语言和六类功能试验见首页与下节。[逐项分母与数据覆盖](../../../build/bench/D2-hwaccel-verification/cohort-coverage.json)",""])
 
 body=doc.read_text()
 i=body.index(marker) if marker in body else body.index(following)

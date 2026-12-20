@@ -10,7 +10,7 @@ W=Path("build/bench/D2-opt2-integration")
 B=W.parent
 OUT=W/"ce-validation/reviews/matched-vision-v1"
 F=OUT/"formal-none-v1"
-DOC=Path("docs/StarryOS_Exp-C_过期帧无门控对照_20261215.md")
+DOC=Path("docs/过程性资料/实验记录/专项测试/StarryOS_Exp-C_过期帧无门控对照_20261215.md")
 def read(f):
     return json.loads(f.read_text())
 def digest(f):

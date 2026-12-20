@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="710" viewBox="0 0 1200 710" role="img" aria-labelledby="t5-2 d5-2" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<title id="t5-2">图 5-2　正式采样前如何确认机器人就绪</title>
+<desc id="d5-2">原生 Linux 和单虚拟处理器的 StarryOS 各自在宿主仿真环境中核对设备和物理初态。</desc>
+<rect x="0" y="0" width="1200" height="710" rx="0" fill="#FFFFFF" stroke="none" stroke-width="2"/>
+<rect x="16" y="13" width="86" height="46" rx="9" fill="#112F47" stroke="none" stroke-width="2"/>
+<text x="59" y="46" fill="#FFFFFF" font-size="24" font-weight="700" text-anchor="middle">5-2</text>
+<text x="124" y="49" fill="#112F47" font-size="36" font-weight="700" text-anchor="start">正式采样前如何确认机器人就绪</text>
+<text x="1184" y="45" fill="#425C71" font-size="23" font-weight="500" text-anchor="end">D2  ·  环境核查</text>
+<path d="M16 81H1184" fill="none" stroke="#D5E2EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="16" y="105" width="1168" height="581" rx="22" fill="#F3F8FD" stroke="#C6D6E2" stroke-width="2"/>
+<g transform="translate(48.96 132.96) scale(1.42)">
+<path d="M2 3h20v7H2ZM2 14h20v7H2ZM6 6.5h.1M6 17.5h.1M11 6.5h7M11 17.5h7" fill="none" stroke="#185FA3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="100" y="160" fill="#112F47" font-size="28" font-weight="700" text-anchor="start">Ubuntu 宿主环境</text>
+<text x="1147" y="158" fill="#425C71" font-size="23" font-weight="600" text-anchor="end">MuJoCo 3.4.0   /   R1 Pro   /   相同场景配置</text>
+<rect x="44" y="187" width="550" height="104" rx="14" fill="#FFFFFF" stroke="#A8C7E5" stroke-width="2"/>
+<text x="319" y="226" fill="#184F83" font-size="28" font-weight="700" text-anchor="middle">原生 Linux</text>
+<text x="319" y="265" fill="#425C71" font-size="22" font-weight="500" text-anchor="middle">直接运行 Semantic 0.1.4</text>
+<path d="M319 292V314H600" fill="none" stroke="#185FA3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="604" y="187" width="550" height="104" rx="14" fill="#FFFFFF" stroke="#A8C7E5" stroke-width="2"/>
+<text x="879" y="226" fill="#184F83" font-size="28" font-weight="700" text-anchor="middle">StarryOS 客户机</text>
+<text x="879" y="265" fill="#425C71" font-size="22" font-weight="500" text-anchor="middle">KVM　·　1 vCPU　·　4 GiB</text>
+<path d="M879 292V314H600" fill="none" stroke="#185FA3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M600 314 L600 332" fill="none" stroke="#185FA3" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M600 342l6 -13l-12 0Z" fill="#185FA3" stroke="#185FA3" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="44" y="345" width="1110" height="313" rx="15" fill="#FFFFFF" stroke="#98CFC0" stroke-width="2"/>
+<path d="M99 392V608" fill="none" stroke="#98CFC0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="99" cy="393" r="21" fill="#067165" stroke="#FFFFFF" stroke-width="3"/>
+<text x="99" y="402" fill="#FFFFFF" font-size="25" font-weight="700" text-anchor="middle">1</text>
+<text x="143" y="402" fill="#067165" font-size="25" font-weight="700" text-anchor="start">场景一致</text>
+<text x="281" y="401" fill="#14324B" font-size="22" font-weight="500" text-anchor="start">核对实例与代次</text>
+<text x="1124" y="401" fill="#425C71" font-size="21" font-weight="500" text-anchor="end">/api/v1/scene-instances/{id}</text>
+<path d="M144 430H1124" fill="none" stroke="#D5E2EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="99" cy="465" r="21" fill="#067165" stroke="#FFFFFF" stroke-width="3"/>
+<text x="99" y="474" fill="#FFFFFF" font-size="25" font-weight="700" text-anchor="middle">2</text>
+<text x="143" y="474" fill="#067165" font-size="25" font-weight="700" text-anchor="start">代理在线</text>
+<text x="281" y="473" fill="#14324B" font-size="22" font-weight="500" text-anchor="start">核对设备占用与 Pilot 心跳</text>
+<text x="1124" y="473" fill="#425C71" font-size="21" font-weight="500" text-anchor="end">/api/v1/devices/snapshot</text>
+<path d="M144 502H1124" fill="none" stroke="#D5E2EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="99" cy="537" r="21" fill="#067165" stroke="#FFFFFF" stroke-width="3"/>
+<text x="99" y="546" fill="#FFFFFF" font-size="25" font-weight="700" text-anchor="middle">3</text>
+<text x="143" y="546" fill="#067165" font-size="25" font-weight="700" text-anchor="start">能力可用</text>
+<text x="281" y="545" fill="#14324B" font-size="22" font-weight="500" text-anchor="start">核对七类能力与技能安装</text>
+<text x="1124" y="545" fill="#425C71" font-size="21" font-weight="500" text-anchor="end">/api/instance  +  /api/ability-heartbeat</text>
+<path d="M144 574H1124" fill="none" stroke="#D5E2EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="99" cy="609" r="21" fill="#067165" stroke="#FFFFFF" stroke-width="3"/>
+<text x="99" y="618" fill="#FFFFFF" font-size="25" font-weight="700" text-anchor="middle">4</text>
+<text x="143" y="618" fill="#067165" font-size="25" font-weight="700" text-anchor="start">保存初态</text>
+<text x="281" y="617" fill="#14324B" font-size="22" font-weight="500" text-anchor="start">完成预热并记录箱心、目标格与位姿</text>
+<text x="1124" y="617" fill="#425C71" font-size="21" font-weight="500" text-anchor="end">实验计时起点见各分项定义</text>
+</svg>

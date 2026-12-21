@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 from settling import calculate
-base=Path("build/bench");doc=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
+base=Path("build/bench");doc=next(Path("experiments/d2-history/实验记录").glob("D2_StarryOS*.md"))
 title="## 三组设计原句逐次结果"
 next_title="## 按设计稿轮数复核"
 rows=[title,"","每个单元格依次给出是否达标、提示发送至终态或持续暂停的秒数，以及成功放置后的水平误差（毫米）。同一行是各组的试次编号，三个平台依次测量，未使用配对随机化。","",

@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCHIVE = ROOT / "docs/过程性资料/实验数据"
+ARCHIVE = ROOT / "experiments/d2-history/实验数据"
 FIRST = ARCHIVE / "d2-first-three"
 NEW = ARCHIVE / "d2-opt2-matched"
 W = NEW / "D2-opt2-integration"

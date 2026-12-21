@@ -151,7 +151,7 @@ supplement = work / "report-findings-draft.md"
 if supplement.is_file():
     lines += [supplement.read_text().strip(), ""]
 lines.append((work / "report-runbook-draft.md").read_text().strip())
-report = args.output or Path("docs/过程性资料/实验记录/D2_DeepSeek三组自然语言搬运复验报告_20261209.md")
+report = args.output or Path("experiments/d2-history/实验记录/D2_DeepSeek三组自然语言搬运复验报告_20261209.md")
 text = "\n".join(lines) + "\n"
 assert not re.search(r"\bsk-[A-Za-z0-9_-]{16,}",text)
 with report.open("x", encoding="utf-8") as destination:

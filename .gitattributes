@@ -1,3 +1,8 @@
 /scripts/democtl.sh text eol=lf
 /platform/guest/*.sh text eol=lf
 /platform/guest/patches/**/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
+# Preserve archived evidence and published CSV bytes on Windows checkouts.
+/experiments/d2-history/实验数据/**/*.json -text
+/experiments/d2-history/实验数据/**/*.csv -text
+/experiments/d2-history/实验记录/*20261219* -text
+/docs/过程性资料/实验数据/*.csv -text

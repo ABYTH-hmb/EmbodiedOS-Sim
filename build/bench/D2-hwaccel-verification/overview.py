@@ -2,7 +2,7 @@
 from pathlib import Path
 import datetime,json,statistics
 bench=Path("build/bench")
-doc=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
+doc=next(Path("experiments/d2-history/实验记录").glob("D2_StarryOS*.md"))
 s=doc.read_text()
 top,rest=s.split("## 实验问题和判据",1)
 title=top.splitlines()[0]

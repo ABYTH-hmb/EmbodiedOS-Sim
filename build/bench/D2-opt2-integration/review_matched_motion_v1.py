@@ -91,7 +91,7 @@ def report(nr,dry):
     record=dict(index=nr,profile=mat['profile'],formal=True,coverage=coverage,latest=now,next_trial=rows[nr]['directory']if nr<80 else None,order=digest(order))
     latest=evidence[-1]
 
-    sf=Path('docs/过程性资料/实验记录/D2_五组实验完成情况与效果_20261213.md');tf=next(Path('docs/过程性资料/实验记录').glob('D2_Opt2*.md'))
+    sf=Path('experiments/d2-history/实验记录/D2_五组实验完成情况与效果_20261213.md');tf=next(Path('experiments/d2-history/实验记录').glob('D2_Opt2*.md'))
     s=sf.read_text();t=tf.read_text()
     def repl(body,prefix,line):
      old,=[l for l in body.splitlines()if l.startswith(prefix)]
@@ -138,7 +138,7 @@ def report(nr,dry):
      lines2.append(f"| [{p['index']}](../../../{dest}/{p['name']}-reviewed.json) | {p['group']} | {l} | {key} 第 {p['group_round']} 次 | {tm:.2f} | {metric['ttfm_s']:.2f} | {p['elapsed']:.2f} | {p['endpoint']:.4f} | {p['sampled']} | {per['over_20ms']}/{per['samples']} | {per['jobs']} | {cnt['accel_worker_grants']}/{cnt['accel_worker_finishes']} | {overlap} |")
     lines2+=['','当前表中已完成动作、轨迹与内核记录核验。反馈的 20 毫秒时限须单独评价。执行编号见每项记录的 `execution`，运动控制另有两条 `debug_ids`。原始时间在试次目录的 `motion-raw.json`，轨迹文件名见 `measurement.json` 的 `trace` 字段。','']
     t=t.replace(end,'\n'.join(lines2)+'\n'+end,1)
-    progress='【已验证】依据 docs/过程性资料/实验记录/D2_同轮次执行清单_20261213.md。'+info+'。两组均占用 45/45 个箱位，实际各发起 43 箱。固定四步 16/20、16/20，空闲单箱 5/5、4/5，双箱空闲 4/5、5/5，满载 4/5、2/5。单能力 418/420、420/420，含糊指令 9/10、8/10。空闲逐次受力、部分首案引用缺测。联合单箱 r2 睡眠与 r2-a2 网络失败分列。'
+    progress='【已验证】依据 experiments/d2-history/实验记录/D2_同轮次执行清单_20261213.md。'+info+'。两组均占用 45/45 个箱位，实际各发起 43 箱。固定四步 16/20、16/20，空闲单箱 5/5、4/5，双箱空闲 4/5、5/5，满载 4/5、2/5。单能力 418/420、420/420，含糊指令 9/10、8/10。空闲逐次受力、部分首案引用缺测。联合单箱 r2 睡眠与 r2-a2 网络失败分列。'
     short='，'.join(f"{g} A {total(g,'A')}/20、E {total(g,'E')}/20" for g in groups)
     per=latest['periods'];tm=latest['metric'].get('t_local_s')or latest['metric']['total_s']
     issue=f"【当前问题】nav-v5 两组空闲及 S4 的 A 单段导航、E 运动控制 8 项资格通过，未计正式。已核对正式 {nr}/80 次，{short}。最近第 {nr} 项 {latest['group']} {latest['load']} {latest['design']} 第 {latest['group_round']} 次通过，{tm:.2f} 秒，{per['over_20ms']}/{per['samples']} 次反馈超过 20 毫秒，内核周期 {per['jobs']} 条。动作通过不代表实时达标。"

@@ -63,7 +63,7 @@ def timing(nr):
   record=read(file)
   assert record['trial']==td and record['sha']==digest(source)and record['execution']==proof['execution']
   all_stats[(record['design'],record['load'],record['group'])].append(record)
- tf=next(Path('docs/过程性资料/实验记录').glob('D2_Opt2*.md'))
+ tf=next(Path('experiments/d2-history/实验记录').glob('D2_Opt2*.md'))
  t=tf.read_text()
  head='#### 正式导航线程的反馈时序'
  last='#### 首对空闲导航与满载资格的反馈耗时'

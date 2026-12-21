@@ -1,4 +1,4 @@
-"""Python 3.9+   python3 verify_d2.py <path/to/docs/过程性资料/实验数据/d2-first-three> <output directory>"""
+"""Python 3.9+   python3 verify_d2.py <path/to/experiments/d2-history/实验数据/d2-first-three> <output directory>"""
 from pathlib import Path
 import sys, csv, hashlib, json, statistics as st
 D=Path(sys.argv[1])

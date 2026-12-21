@@ -1,7 +1,7 @@
 """Validate the Markdown's local evidence pointers and shell examples without running the examples."""
 import hashlib,json,re,subprocess
 from pathlib import Path
-doc=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
+doc=next(Path("experiments/d2-history/实验记录").glob("D2_StarryOS*.md"))
 body=doc.read_text();assert not re.search(r"sk-[A-Za-z0-9]{16,}",body)
 links=re.findall(r"\]\((<[^>]+>|[^)\s]+)\)",body)
 missing=[]

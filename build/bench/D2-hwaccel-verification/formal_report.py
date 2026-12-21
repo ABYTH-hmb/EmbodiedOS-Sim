@@ -7,7 +7,7 @@ import subprocess
 import sys
 work=Path(__file__).parent
 base=Path("build/bench")
-doc=next(Path("docs/过程性资料/实验记录").glob("D2_StarryOS*.md"))
+doc=next(Path("experiments/d2-history/实验记录").glob("D2_StarryOS*.md"))
 tags=[("原生 Linux","L0-formal","L0-S3-pairs"),("Opt1，3 秒","D2-opt1-formal","D2-opt1-formal-pairs"),("Fair，3 秒","D2-fair-formal","D2-fair-formal-pairs")]
 def read(p):return json.loads(p.read_text())
 def link(p):return f"[记录](../../../{p})"

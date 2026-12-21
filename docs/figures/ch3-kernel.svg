@@ -1,101 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1120" viewBox="0 0 1200 1120" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
-<title id="title">图 3-4　抓取任务的内核服务与动作检查</title>
-<desc id="desc">能力进程通过 /dev/embodied 提交两类独立请求。左侧显示内核在过载时如何调整缓冲配额与作业准入，以及如何按两个连续窗口恢复。右侧显示同帧检查如何根据最早采集时刻判断帧龄，由应用处理许可和拒绝。</desc>
-<rect x="0" y="0" width="1200" height="1120" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1100" viewBox="0 0 1200 1100" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<title id="title">图 3-4　线程调度、资源管理与双核协同的内核架构</title>
+<desc id="desc">控制反馈、图像采集和规划计算通过设备接口接入内核。调度器对控制周期计时，过载时联动缓冲池及作业队列。双核版在登记感知线程和提交计算作业时选择起始核，随后恢复原可用核集合。</desc>
+<rect x="0" y="0" width="1200" height="1100" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
 <rect x="16" y="13" width="86" height="46" rx="9" fill="#112F47" stroke="none" stroke-width="1.8"/>
 <text x="59" y="46" font-size="24" fill="#FFFFFF" font-weight="700" text-anchor="middle">3-4</text>
-<text x="124" y="49" font-size="36" fill="#112F47" font-weight="700" text-anchor="start">抓取任务的内核服务与动作检查</text>
-<text x="1183" y="45" font-size="23" fill="#425C71" font-weight="500" text-anchor="end">StarryOS  /  受管路径</text>
+<text x="124" y="49" font-size="36" fill="#112F47" font-weight="700" text-anchor="start">线程调度、资源管理与双核协同</text>
+<text x="1184" y="45" font-size="23" fill="#425C71" font-weight="500" text-anchor="end">StarryOS  /  内核架构</text>
 <path d="M16 81 H1184" fill="none" stroke="#CCDCEA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="16" y="104" width="1168" height="146" rx="18" fill="#EEF5FD" stroke="#ACCDEE" stroke-width="1.8"/>
-<rect x="37" y="122" width="128" height="35" rx="7" fill="#D6E8FA" stroke="none" stroke-width="1.8"/>
-<text x="101.0" y="147" font-size="22" fill="#165D9E" font-weight="700" text-anchor="middle">用户态</text>
-<text x="183" y="149" font-size="25" fill="#112F47" font-weight="700" text-anchor="start">能力进程</text>
-<text x="1158" y="148" font-size="22" fill="#165D9E" font-weight="600" text-anchor="end">通过 ioctl 访问 /dev/embodied</text>
-<path d="M38 167 H1160" fill="none" stroke="#C8DBEE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M642 179 V233" fill="none" stroke="#B7CFE5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="329" y="200" font-size="24" fill="#112F47" font-weight="700" text-anchor="middle">控制反馈、图像缓冲与抓取规划</text>
-<text x="329" y="232" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">登记线程预算，申请缓冲区和计算执行槽</text>
-<text x="912" y="200" font-size="24" fill="#112F47" font-weight="700" text-anchor="middle">动作下发前复核深度帧</text>
-<text x="912" y="232" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">提交帧代次、序号与采集时间区间</text>
-<path d="M329 251 V279" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(329 289) rotate(0)" fill="#165D9E"/>
-<path d="M912 251 V279" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(912 289) rotate(0)" fill="#165D9E"/>
-<rect x="16" y="290" width="1168" height="568" rx="19" fill="#112F47" stroke="none" stroke-width="1.8"/>
-<text x="42" y="333" font-size="28" fill="#FFFFFF" font-weight="700" text-anchor="start">StarryOS 内核</text>
-<text x="1158" y="330" font-size="22" fill="#CBE3F5" font-weight="500" text-anchor="end">资源准入与动作许可分别判定</text>
-<rect x="34" y="356" width="596" height="482" rx="13" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
-<rect x="650" y="356" width="516" height="482" rx="13" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
-<text x="332" y="399" font-size="27" fill="#165D9E" font-weight="700" text-anchor="middle">过载联动与分级恢复</text>
-<text x="332" y="433" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">按过载状态调整缓冲配额与作业准入</text>
-<rect x="188" y="456" width="288" height="81" rx="11" fill="#EAF3FF" stroke="#9CBFE8" stroke-width="1.8"/>
-<text x="207" y="489" font-size="24" fill="#165D9E" font-weight="700" text-anchor="start">正常</text>
-<text x="455" y="489" font-size="25" fill="#165D9E" font-weight="700" text-anchor="end">100%</text>
-<text x="332" y="521" font-size="21" fill="#112F47" font-weight="550" text-anchor="middle">HC、SC、AI、BE</text>
-<rect x="188" y="592" width="288" height="81" rx="11" fill="#FFF0EC" stroke="#E4AD9E" stroke-width="1.8"/>
-<text x="207" y="625" font-size="24" fill="#AD3D2A" font-weight="700" text-anchor="start">高关键</text>
-<text x="455" y="625" font-size="25" fill="#AD3D2A" font-weight="700" text-anchor="end">50%</text>
-<text x="332" y="657" font-size="21" fill="#112F47" font-weight="550" text-anchor="middle">HC、SC</text>
-<rect x="188" y="728" width="288" height="81" rx="11" fill="#FFF7E6" stroke="#E7C389" stroke-width="1.8"/>
-<text x="207" y="761" font-size="24" fill="#8A5316" font-weight="700" text-anchor="start">恢复中</text>
-<text x="455" y="761" font-size="25" fill="#8A5316" font-weight="700" text-anchor="end">75%</text>
-<text x="332" y="793" font-size="21" fill="#112F47" font-weight="550" text-anchor="middle">HC、SC、AI</text>
-<path d="M332 538 V580" fill="none" stroke="#AD3D2A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(332 591) rotate(0)" fill="#AD3D2A"/>
-<text x="351" y="572" font-size="21" fill="#AD3D2A" font-weight="650" text-anchor="start">发生过载</text>
-<path d="M332 674 V715" fill="none" stroke="#066B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(332 727) rotate(0)" fill="#066B62"/>
-<text x="350" y="708" font-size="20" fill="#066B62" font-weight="600" text-anchor="start">连续 4 次未过载</text>
-<path d="M187 768 H108 Q96 768 96 756 V645 Q96 633 108 633 H175" fill="none" stroke="#AD3D2A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(187 633) rotate(-90)" fill="#AD3D2A"/>
-<rect x="43" y="670" width="113" height="61" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
-<text x="96" y="693" font-size="21" fill="#AD3D2A" font-weight="600" text-anchor="middle">再次</text>
-<text x="96" y="721" font-size="21" fill="#AD3D2A" font-weight="600" text-anchor="middle">过载</text>
-<path d="M477 768 H549 Q561 768 561 756 V509 Q561 497 549 497 H489" fill="none" stroke="#066B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(477 497) rotate(90)" fill="#066B62"/>
-<rect x="494" y="575" width="123" height="97" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1.8"/>
-<text x="557" y="599" font-size="21" fill="#066B62" font-weight="600" text-anchor="middle">再连续</text>
-<text x="557" y="628" font-size="22" fill="#066B62" font-weight="700" text-anchor="middle">4 次</text>
-<text x="557" y="657" font-size="21" fill="#066B62" font-weight="600" text-anchor="middle">未过载</text>
-<text x="908" y="399" font-size="27" fill="#165D9E" font-weight="700" text-anchor="middle">视觉时效检查</text>
-<text x="908" y="433" font-size="20" fill="#425C71" font-weight="600" text-anchor="middle">VISION_FRAME_CHECK  ·  命令 49</text>
-<rect x="673" y="456" width="470" height="89" rx="10" fill="#F0F5FC" stroke="#CCDEEE" stroke-width="1.8"/>
-<rect x="690" y="472" width="38" height="34" rx="8" fill="#D9E8F8" stroke="none" stroke-width="1.8"/>
-<text x="709" y="497" font-size="20" fill="#165D9E" font-weight="700" text-anchor="middle">01</text>
-<text x="744" y="496" font-size="23" fill="#112F47" font-weight="700" text-anchor="start">核验帧信息</text>
-<text x="744" y="528" font-size="20" fill="#425C71" font-weight="500" text-anchor="start">核对代次、序号与时间区间</text>
-<path d="M908 546 V576" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(908 586) rotate(0)" fill="#165D9E"/>
-<rect x="673" y="587" width="470" height="89" rx="10" fill="#F0F5FC" stroke="#CCDEEE" stroke-width="1.8"/>
-<rect x="690" y="603" width="38" height="34" rx="8" fill="#D9E8F8" stroke="none" stroke-width="1.8"/>
-<text x="709" y="628" font-size="20" fill="#165D9E" font-weight="700" text-anchor="middle">02</text>
-<text x="744" y="627" font-size="23" fill="#112F47" font-weight="700" text-anchor="start">计算帧龄上界</text>
-<text x="744" y="659" font-size="20" fill="#425C71" font-weight="500" text-anchor="start">检查时刻 − 最早可能的采集时刻</text>
-<path d="M908 677 V706" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(908 716) rotate(0)" fill="#165D9E"/>
-<rect x="673" y="717" width="470" height="92" rx="10" fill="#E2F6F1" stroke="#94CFC3" stroke-width="1.8"/>
-<text x="908" y="754" font-size="23" fill="#066B62" font-weight="700" text-anchor="middle">许可条件</text>
-<text x="908" y="789" font-size="23" fill="#112F47" font-weight="600" text-anchor="middle">帧信息有效且帧龄上界 ≤ 1.5 s</text>
-<rect x="16" y="900" width="1168" height="198" rx="18" fill="#F2F7FB" stroke="#C4D8EA" stroke-width="1.8"/>
-<path d="M908 810 V916" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(908 928) rotate(0)" fill="#165D9E"/>
-<rect x="37" y="919" width="128" height="35" rx="7" fill="#D6E8FA" stroke="none" stroke-width="1.8"/>
-<text x="101.0" y="944" font-size="22" fill="#165D9E" font-weight="700" text-anchor="middle">用户态</text>
-<text x="184" y="945" font-size="25" fill="#112F47" font-weight="700" text-anchor="start">处理回执</text>
-<text x="928" y="884" font-size="21" fill="#165D9E" font-weight="650" text-anchor="start">返回许可或拒绝</text>
-<path d="M338 967 V951 Q338 941 348 941 H908" fill="none" stroke="#066B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M908 928 V941" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M908 941 V965" fill="none" stroke="#AD3D2A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="908" cy="941" r="6" fill="#112F47"/>
-<path d="M338 954 V964" fill="none" stroke="#066B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(338 976) rotate(0)" fill="#066B62"/>
-<path d="M908 954 V964" fill="none" stroke="#AD3D2A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M0 0 L-7 -14 H7 Z" transform="translate(908 976) rotate(0)" fill="#AD3D2A"/>
-<rect x="36" y="977" width="588" height="99" rx="12" fill="#FFFFFF" stroke="#8EC9BF" stroke-width="1.8"/>
-<rect x="644" y="977" width="520" height="99" rx="12" fill="#FFFFFF" stroke="#E2B4A9" stroke-width="1.8"/>
-<text x="330" y="1017" font-size="25" fill="#066B62" font-weight="700" text-anchor="middle">通过检查</text>
-<text x="330" y="1052" font-size="22" fill="#112F47" font-weight="500" text-anchor="middle">满足抓取条件后，由 SDK 下发动作命令</text>
-<text x="904" y="1017" font-size="25" fill="#AD3D2A" font-weight="700" text-anchor="middle">拒绝或检查失败</text>
-<text x="904" y="1052" font-size="22" fill="#112F47" font-weight="500" text-anchor="middle">跳过本次动作，请求保持并核对状态</text>
+<rect x="16" y="104" width="1168" height="208" rx="18" fill="#EDF5FF" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="42" y="148" font-size="27" fill="#165D9E" font-weight="700" text-anchor="start">能力进程</text>
+<text x="1156" y="146" font-size="22" fill="#425C71" font-weight="500" text-anchor="end">StarryOS 用户态</text>
+<rect x="40" y="170" width="352" height="111" rx="12" fill="#FFFFFF" stroke="#A9C8E6" stroke-width="1.8"/>
+<g transform="translate(143 205)" fill="none" stroke="#165D9E" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<circle cx="0" cy="0" r="14"/><path d="M0 -9V0L7 4"/>
+</g>
+<text x="234" y="215" font-size="26" fill="#112F47" font-weight="700" text-anchor="middle">控制反馈</text>
+<text x="216" y="256" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">路线跟踪与关节控制</text>
+<path d="M216 282 V317" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(216 330) rotate(0)" fill="#165D9E"/>
+<rect x="424" y="170" width="352" height="111" rx="12" fill="#FFFFFF" stroke="#A9C8E6" stroke-width="1.8"/>
+<g transform="translate(527 205)" fill="none" stroke="#165D9E" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<rect x="-16" y="-10" width="32" height="23" rx="4"/><path d="M-9 -10L-6 -15H6L9 -10"/><circle cy="1" r="7"/>
+</g>
+<text x="618" y="215" font-size="26" fill="#112F47" font-weight="700" text-anchor="middle">图像采集</text>
+<text x="600" y="256" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">深度帧导入与跨进程读取</text>
+<path d="M600 282 V317" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(600 330) rotate(0)" fill="#165D9E"/>
+<rect x="808" y="170" width="352" height="111" rx="12" fill="#FFFFFF" stroke="#A9C8E6" stroke-width="1.8"/>
+<g transform="translate(911 205)" fill="none" stroke="#165D9E" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-10 10L-2 -7L11 6"/><circle cx="-12" cy="12" r="4"/><circle cx="-1" cy="-10" r="4"/><circle cx="12" cy="9" r="4"/>
+</g>
+<text x="1002" y="215" font-size="26" fill="#112F47" font-weight="700" text-anchor="middle">规划计算</text>
+<text x="984" y="256" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">路径搜索与抓取候选生成</text>
+<path d="M984 282 V317" fill="none" stroke="#165D9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(984 330) rotate(0)" fill="#165D9E"/>
+<rect x="16" y="331" width="1168" height="751" rx="19" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<g transform="translate(61 372)" fill="none" stroke="#88E1D3" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<rect x="-13" y="-13" width="26" height="26" rx="4"/><rect x="-6" y="-6" width="12" height="12" rx="1"/><path d="M-6 -18V-13M6 -18V-13M-6 13V18M6 13V18M-18 -6H-13M-18 6H-13M13 -6H18M13 6H18"/>
+</g>
+<text x="98" y="382" font-size="28" fill="#FFFFFF" font-weight="700" text-anchor="start">StarryOS 内核</text>
+<text x="1151" y="379" font-size="23" fill="#CDE5F7" font-weight="600" text-anchor="end">设备接口    /dev/embodied   ·   ioctl</text>
+<rect x="38" y="410" width="356" height="238" rx="13" fill="#F2F7FF" stroke="none" stroke-width="1.8"/>
+<rect x="422" y="410" width="740" height="238" rx="13" fill="#EFFAF7" stroke="none" stroke-width="1.8"/>
+<text x="216" y="453" font-size="25" fill="#165D9E" font-weight="700" text-anchor="middle">线程调度与周期管理</text>
+<text x="792" y="453" font-size="25" fill="#066B62" font-weight="700" text-anchor="middle">缓冲区与计算资源管理</text>
+<path d="M60 474H372" fill="none" stroke="#C3DAED" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M444 474H1140" fill="none" stroke="#BCDDD7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M792 493V624" fill="none" stroke="#BCDDD7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="216" y="515" font-size="20" fill="#165D9E" font-weight="700" text-anchor="middle">REGISTER</text>
+<text x="216" y="560" font-size="26" fill="#112F47" font-weight="700" text-anchor="middle">控制线程</text>
+<text x="216" y="600" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">登记周期、截止期与预算</text>
+<text x="600" y="515" font-size="20" fill="#066B62" font-weight="700" text-anchor="middle">BUF_IMPORT / BUF_ATTACH</text>
+<text x="600" y="560" font-size="26" fill="#112F47" font-weight="700" text-anchor="middle">分级缓冲池</text>
+<text x="600" y="600" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">校验配额与对象代次</text>
+<text x="984" y="515" font-size="20" fill="#066B62" font-weight="700" text-anchor="middle">ACC_WORKER_SUBMIT</text>
+<text x="984" y="560" font-size="26" fill="#112F47" font-weight="700" text-anchor="middle">软件作业队列</text>
+<text x="984" y="600" font-size="21" fill="#425C71" font-weight="500" text-anchor="middle">按关键级和截止期分配执行槽</text>
+<path d="M216 649V686" fill="none" stroke="#97E3D3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600 649V686" fill="none" stroke="#97E3D3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600 686V662" fill="none" stroke="#97E3D3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(600 649) rotate(180)" fill="#97E3D3"/>
+<path d="M984 649V686" fill="none" stroke="#97E3D3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M984 686V662" fill="none" stroke="#97E3D3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(984 649) rotate(180)" fill="#97E3D3"/>
+<path d="M216 686H984" fill="none" stroke="#97E3D3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="600" cy="686" r="5" fill="#97E3D3"/>
+<rect x="266" y="663" width="283" height="43" rx="5" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="408" y="694" font-size="22" fill="#AEF1E5" font-weight="650" text-anchor="middle">过载时收紧缓冲配额</text>
+<rect x="644" y="663" width="305" height="43" rx="5" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="796" y="694" font-size="22" fill="#AEF1E5" font-weight="650" text-anchor="middle">过载时限制后台作业</text>
+<path d="M39 722 H1161" fill="none" stroke="#42617A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="48" y="771" font-size="28" fill="#FFDA93" font-weight="700" text-anchor="start">双核协同</text>
+<text x="1153" y="769" font-size="22" fill="#DBE9F2" font-weight="500" text-anchor="end">仅对原本可使用两颗核、采用普通调度的线程选择起始核</text>
+<rect x="39" y="798" width="550" height="145" rx="12" fill="#193F5C" stroke="#53758C" stroke-width="1.8"/>
+<text x="66" y="849" font-size="25" fill="#FFFFFF" font-weight="700" text-anchor="start">登记感知线程</text>
+<text x="66" y="895" font-size="21" fill="#BBDAEF" font-weight="550" text-anchor="start">stage_sensor</text>
+<path d="M266 869 H357" fill="none" stroke="#FAD48A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(368 869) rotate(-90)" fill="#FAD48A"/>
+<text x="315" y="851" font-size="20" fill="#FFDB97" font-weight="600" text-anchor="middle">优先</text>
+<rect x="382" y="821" width="181" height="98" rx="12" fill="#FFF0CF" stroke="none" stroke-width="1.8"/>
+<g transform="translate(417 870)" fill="none" stroke="#805115" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<rect x="-13" y="-13" width="26" height="26" rx="4"/><rect x="-6" y="-6" width="12" height="12" rx="1"/><path d="M-6 -18V-13M6 -18V-13M-6 13V18M6 13V18M-18 -6H-13M-18 6H-13M13 -6H18M13 6H18"/>
+</g>
+<text x="495" y="877" font-size="26" fill="#633C0A" font-weight="700" text-anchor="middle">vCPU 0</text>
+<rect x="612" y="798" width="550" height="145" rx="12" fill="#193F5C" stroke="#53758C" stroke-width="1.8"/>
+<text x="639" y="849" font-size="25" fill="#FFFFFF" font-weight="700" text-anchor="start">提交计算作业</text>
+<text x="639" y="895" font-size="21" fill="#BBDAEF" font-weight="550" text-anchor="start">stage_compute</text>
+<path d="M839 869 H930" fill="none" stroke="#FAD48A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(941 869) rotate(-90)" fill="#FAD48A"/>
+<text x="888" y="851" font-size="20" fill="#FFDB97" font-weight="600" text-anchor="middle">优先</text>
+<rect x="955" y="821" width="181" height="98" rx="12" fill="#FFF0CF" stroke="none" stroke-width="1.8"/>
+<g transform="translate(990 870)" fill="none" stroke="#805115" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<rect x="-13" y="-13" width="26" height="26" rx="4"/><rect x="-6" y="-6" width="12" height="12" rx="1"/><path d="M-6 -18V-13M6 -18V-13M-6 13V18M6 13V18M-18 -6H-13M-18 6H-13M13 -6H18M13 6H18"/>
+</g>
+<text x="1068" y="877" font-size="26" fill="#633C0A" font-weight="700" text-anchor="middle">vCPU 1</text>
+<path d="M314 944V966" fill="none" stroke="#B0CEE2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(314 978) rotate(0)" fill="#B0CEE2"/>
+<path d="M887 944V966" fill="none" stroke="#B0CEE2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-7 -14 H7 Z" transform="translate(887 978) rotate(0)" fill="#B0CEE2"/>
+<rect x="39" y="980" width="1123" height="76" rx="11" fill="#E0EDF6" stroke="none" stroke-width="1.8"/>
+<text x="600" y="1028" font-size="24" fill="#112F47" font-weight="650" text-anchor="middle">迁移完成后恢复原可用核范围，后续唤醒由调度器选择处理器</text>
 </svg>

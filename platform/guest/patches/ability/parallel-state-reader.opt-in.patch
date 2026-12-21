@@ -1,0 +1,84 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -123,7 +123,80 @@
+ 
+     def state(self, robot_id: str) -> RobotState:
+         self._check_robot(robot_id)
+-        return self._decode_robot_state(self._json("GET", self._robot_path("state")))
++        return self._decode_robot_state(self._state_read())
++
++    def _state_read(self):
++        """Reuse a single idle connection; issue a new state request every time."""
++        import os, select, sys, time
++        mod = sys.modules.get("r1pro_abilities.managed_gate")
++        task, invocation = mod.SCOPE.get() if mod is not None and hasattr(mod, "SCOPE") else ("", "")
++        path = self._robot_path("state")
++        endpoint = urllib.parse.urlsplit(self.endpoint)
++        if (task not in ("PlanRoute", "GetRobotState") or not invocation
++                or endpoint.scheme != "http" or not endpoint.hostname
++                or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment):
++            return self._json("GET", path)
++        stamp = time.monotonic_ns
++        e = dict(task=task, invocation=invocation, begin_ns=stamp(),
++                 tid=threading.get_native_id(), pid=os.getpid(), reused=False)
++        # Remove the socket before using it. Simultaneous readers never share it.
++        with self._scene_lock:
++            link, self._state_link = getattr(self, "_state_link", None), None
++        conn = None
++        if link:
++            endpoint_key, c = link
++            try:
++                if (self.endpoint == endpoint_key and c.sock is not None
++                        and not select.select([c.sock], [], [], 0)[0]):
++                    conn = c
++                    e["reused"] = True
++            except (OSError, ValueError):
++                pass
++            if conn is None:
++                c.close()
++        if conn is None:
++            conn = http.client.HTTPConnection(endpoint.hostname, endpoint.port, timeout=self.timeout_seconds)
++        try:
++            if not e["reused"]:
++                conn.connect()
++            e.update(connected_ns=stamp(), port=conn.sock.getsockname()[1])
++            conn.request("GET", endpoint.path.rstrip("/") + path,
++                         headers={"Content-Type": "application/json", "Accept": "application/json"})
++            e["sent_ns"] = stamp()
++            response = conn.getresponse()
++            e.update(headers_ns=stamp(), status=response.status)
++            payload = response.read()
++            e.update(body_ns=stamp(), size=len(payload))
++            if not 200 <= response.status < 300:
++                if response.status == 409:
++                    raise GenerationMismatch("Runtime rejected stale generation")
++                raise BackendRequestError(f"State read rejected ({response.status})")
++            data = json.loads(payload)
++            if not isinstance(data, dict):
++                raise BackendRequestError("Missing state object")
++            e.update(decoded_ns=stamp(), generation=data.get("generation"))
++            if not response.will_close and conn.sock is not None:
++                with self._scene_lock:
++                    if self._state_link is None:
++                        self._state_link = (self.endpoint, conn)
++                        conn = None
++            return data
++        except (OSError, http.client.HTTPException) as exc:
++            raise BackendUnavailable("State transport unavailable") from exc
++        except json.JSONDecodeError as exc:
++            raise BackendRequestError("State decode failed") from exc
++        finally:
++            if conn is not None:
++                conn.close()
++            e["end_ns"] = stamp()
++            buf = (json.dumps(e, separators=(",", ":")) + "\n").encode()
++            fd = os.open("/tmp/embodied-ability-state-read.jsonl",
++                         os.O_APPEND | os.O_WRONLY | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
++            try:
++                if os.write(fd, buf) != len(buf):
++                    raise OSError("Incomplete state receipt")
++            finally:
++                os.close(fd)
+ 
+     def _decode_robot_state(self, raw: dict[str, Any]) -> RobotState:
+         """把 Runtime 原始状态转换为公共模型；HTTP 与 WS 必须走同一映射。"""

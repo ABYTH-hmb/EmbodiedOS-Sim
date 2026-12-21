@@ -1,0 +1,499 @@
+import os,sys,subprocess,json,hashlib,re,datetime,shutil,stat,collections,math,fcntl,contextlib,statistics,csv
+from pathlib import Path
+B=Path('build/bench'); W=B/'D2-opt2-integration'; pc=W/'postcompare';s=Path('scripts/bench');dc=Path('docs')
+def read(p):return json.loads(Path(p).read_text())
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+sys.path[:0]=[str(s),str(W),str(pc)]
+import run_formal_motion as fm
+def stamp():return datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+def write_once(p,t):
+ data=(t if isinstance(t,str)else json.dumps(t,ensure_ascii=False,indent=2)+'\n').encode()
+ if not p.exists():
+  with p.open('xb')as f:f.write(data)
+ assert p.read_bytes()==data
+def atomic(p,t):
+ import tempfile
+ with tempfile.NamedTemporaryFile(dir=p.parent,mode='w',encoding='utf8',delete=False)as file:
+  json.dump(t,file,indent=2,ensure_ascii=False);file.write('\n')
+ Path(file.name).replace(p)
+def lines(p,begin=0,end=None):
+ return '\n'.join(f'{i} {l}'for i,l in enumerate(p.read_text().splitlines(),1)if i>=begin and (not end or i<=end)and not re.search('(?i)token|api_key|auth|sk-|secret|password',l))
+seal=read(W/'ce-validation/reviews/matched-pilot-drop-v1/reports-verified-v1.json')
+def sel(d,keys):return {k:d[k]for k in keys.split() if k in d}
+def est(g='Opt1+Opt2'):return next(c['trials']for c in read(W/'formal-matrix.json')['formal_cells']if c['group']==g and c['case'].startswith('空载停止'))
+def state():
+ st=read(pc/'state.json');print(stamp(),st['status'],st['candidate']['tag'],st['candidate']['stage'],st.get('current_trial'));return st
+V=pc/'round2'
+Q=W/'ce-validation'
+st=read(pc/'state.json')
+def safecheck():
+ assert not st['current_trial'] and sha(W/'formal-matrix.json')==seal['matrix']==sha(pc/'baseline-ed50f4d/formal-matrix.json') and not list(fm.qemu_pids())
+def lock(scope):
+ fcntl.flock(scope.enter_context((pc/'postcompare.lock').open('r')),fcntl.LOCK_EX|fcntl.LOCK_NB)
+ fm.full_lock(scope);safecheck()
+def change(txt,src,dst):
+ assert txt.count(src)==1,(src[:90],txt.count(src))
+ return txt.replace(src,dst)
+def advance(tag,parent,ver,builder,runner,desc):
+ with contextlib.ExitStack()as scope:
+  lock(scope)
+  assert st['candidate']['stage'] in ('failed_reviewed','diagnosed','reviewed','complete','build_failed','observed','preflight_failed')
+  assert not (W/('postcompare-empty-stop-order-'+tag+'.json')).exists()
+  st['retired_candidates'].append(st['candidate'])
+  st['candidate']=dict(tag=tag,version=ver,parent=parent,stage='building',change=desc,builder=str(builder),runner=str(runner))
+  st.update(status='building',updated=stamp(),next_step=desc,stage='safety_round2')
+  atomic(pc/'state.json',st)
+def script(p,txt):
+ compile(txt,str(p),'exec');write_once(p,txt)
+def build_pilot(tag,builder):
+ mod=__import__(builder.stem)
+ assert st['candidate']['version']==mod.REV
+ dest=Q/mod.REV
+ dest.mkdir(mode=0o700,exist_ok=False)
+ mod.build(W.resolve(),(dest/'pilot').resolve())
+ mod.stage(W.resolve(),'joint')
+ checkbuilt(tag,mod)
+def checkbuilt(tag,mod):
+ with contextlib.ExitStack() as scope:
+  lock(scope)
+  assert st['candidate']['tag']==tag and st['candidate']['version']==mod.REV
+  version=mod.verify(W.resolve(),'joint',read(Q/'stop-atomic-v1/joint/seal.json'))
+  st['candidate'].update(seed=version['top_sha256'],stage='verified',validation=str(pc/('validate_'+tag+'.py')),validation_sha256=sha(pc/('validate_'+tag+'.py')))
+  st.update(updated=stamp(),status='built',next_step='隔离镜像已核验，准备原生工作流。')
+  atomic(pc/'state.json',st);print(stamp(),'built',tag,version['top_sha256'][:16],flush=True)
+import run_matched_loaded_stop_v11 as ll
+import stage_stop_budget_read_v77 as pair
+H=pc/'loaded-v77a'
+co=W/'postcompare-loaded-v77a-order.json'
+control=W/'matched-loaded-stop-order-v11.json'
+xclock=W/'postcompare_loaded_v77a_clock.py'
+xprep=W/'postcompare_loaded_v77a_prepare.py'
+entry=H/'run.py'
+ll.OUT=H.resolve()
+ll.STATE=(H/'trial-state.json').resolve()
+ll.ORDER=co.resolve()
+ll.pair_stage=pair
+def acquire(scope):
+ lock(scope)
+ for lease in (W/'loaded-stop-section.lock',pc/'stop-v77a/validation.lock',H/'validation.lock',pc/'loaded-v73a/validation.lock',pc/'loaded-v74a/validation.lock',pc/'stop-v74a/validation.lock',pc/'stop-v75a/validation.lock',pc/'stop-v76a/validation.lock',Q/'reviews/matched-pilot-drop-v1/pilot-drop-section.lock'):
+  fcntl.flock(scope.enter_context(lease.open('a')),fcntl.LOCK_EX|fcntl.LOCK_NB)
+ assert st['candidate']['tag']=='v77a' and st['candidate']['stage']=='empty_verified' and st['empty_qualification']['result_count']==10
+ assert read(V/'empty-qualified-v77a.json')==st['empty_qualification']
+ assert not st['current_trial']
+ assert all(sha(B/a['directory']/'result.json')==a['sha256'] for a in st['empty_qualification']['results'])
+D=pc/'s4-v77a'
+def clear4(scope):
+ acquire(scope)
+ assert st['matched77']['phase']=='complete_reviewed'
+ assert all(sha(B/r['directory']/'result.json')==r['result'] for r in st['matched77']['records'])
+ for p in [D/'validation.lock',*pc.glob('*/validation.lock')]:
+  if p.exists() and p not in [pc/(x+'/validation.lock')for x in ['loaded-v77a','stop-v77a','loaded-v73a','loaded-v74a','stop-v74a','stop-v75a','stop-v76a']]:
+   if p==D/'validation.lock' and D.exists() and any(z==p for z in pc.glob('*/validation.lock')):continue
+   fcntl.flock(scope.enter_context(p.open('r')),fcntl.LOCK_EX|fcntl.LOCK_NB)
+ if (D/'validation.lock').exists():fcntl.flock(scope.enter_context((D/'validation.lock').open('r')),fcntl.LOCK_EX|fcntl.LOCK_NB)
+ assert not st['current_trial']
+E=pc/'s4-v78a'; stage=s/'stage_fixed_port_v78.py'
+def lease78(g):
+ clear4(g)
+ for p in (W/'s4-priority.lock',):
+  if p.is_file():fcntl.flock(g.enter_context(p.open('r')),fcntl.LOCK_EX|fcntl.LOCK_NB)
+ assert not (Q/'priority.active').exists()
+F=pc/'s4-v79a'
+stage79=s/'stage_fixed_close_v79.py'
+def lease79(g):
+ lease78(g)
+ assert st['fixed78']['phase']=='failed_reviewed'
+ assert all(sha(B/r['directory']/'v78-reviewed.json')==r['review_sha256']for r in st['fixed78']['records'])
+G=pc/'s4-v80a'
+def lease80(g):
+ lease79(g)
+ assert st['fixed79']['phase']=='failed_reviewed'
+ assert all(sha(B/r['directory']/'v79-reviewed.json')==r['review_sha256']for r in st['fixed79']['records'])
+J=pc/'s4-v81a'
+def lease81(g):
+ lease80(g)
+ assert st['fixed80']['phase']=='complete_reviewed'
+ assert all(sha(B/r['directory']/'v80-reviewed.json')==r['review_sha256']for r in st['fixed80']['records'])
+a78=Q/'fixed-v77-port-v78/joint'
+a79=Q/'fixed-close-reader-v79/joint'
+K0=pc/'kernel-net-v37a'
+K=pc/'kernel-net-v82a'
+T=K/'tgoskits'
+R=Path('source/tgoskits')
+Y=pc/'s4-v82a'
+def lease82(g):
+ lease81(g)
+ assert st['fixed81']['phase']=='qualification_reviewed'
+ assert all(sha(B/r['directory']/'v81-reviewed.json')==r['review_sha256']for r in st['fixed81']['records'])
+Z=pc/'s4-v83a'
+a81=Q/'fixed-depth-wire-v81/joint'
+def lease83(g):
+ lease82(g)
+ assert st['fixed82']['phase']=='qualification_reviewed' and st['net82']['phase']=='archived'
+ assert all(sha(B/r['directory']/'v82-reviewed.json')==r['review_sha256']for r in st['fixed82']['records'])
+def prior(v,n=1):return B/st['fixed'+str(v)]['records'][n]['directory']
+old=prior(81)
+t=old
+
+X=pc/'s4-v83b'
+probe83=W/'postcompare_probe_v83b.cjs'
+def lease83b(g):
+ lease83(g)
+ prev=st['fixed83']
+ assert prev['phase']=='failed_reviewed' and len(prev['records'])==9 and prev['records'][-1]['passed']==False
+ for r in prev['records']:
+  base=B/r['directory']
+  assert sha(base/'v83-reviewed.json')==r['review_sha256'] and sha(base/'fixed-result.json')==r['result']
+  assert read(base/'priority-verdict.json')['released']
+ assert all(sha(Path(p))==d for p,d in prev['sealed'].items())
+ assert not any((B/r['directory']).exists()for r in read(Z/'registration.json')['runs'][9:])
+
+D84=pc/'s4-v84a'
+def lease84(g):
+ lease83b(g)
+ a=st['fixed83b']
+ assert a['phase']==st['series83']['phase']=='complete_reviewed' and sha(Path(a['summary']))==a['summary_sha']==st['series83']['sha256']
+ assert all(sha(Path(p))==d for p,d in a['sealed'].items())
+ assert all(sha(B/r['directory']/'v83-reviewed.json')==r['review_sha256']and sha(B/r['directory']/'fixed-result.json')==r['result'] for r in a['records'])
+
+D85=pc/'s4-v85a'
+def lease85(g):
+ lease84(g)
+ a=st['fixed84']
+ assert a['phase']=='qualification_reviewed' and sha(Path(a['summary']))==a['summary_sha']
+ assert all(sha(Path(p))==d for p,d in a['sealed'].items())
+ assert all(r['passed'] and sha(B/r['directory']/'v84-reviewed.json')==r['review_sha256'] and sha(B/r['directory']/'fixed-result.json')==r['result']and sha(B/r['directory']/'loaded-joint-reference.jsonl')==r['joint_raw'] for r in a['records'])
+
+Y85=pc/'s4-v85b'
+def lease85b(g):
+ lease85(g)
+ f=st['fixed85']
+ assert f['phase']=='failed_reviewed' and all(sha(Path(p))==d for p,d in f['sealed'].items())
+ r,=f['records']
+ assert sha(B/r['directory']/'v85-reviewed.json')==r['review_sha256'] and sha(B/r['directory']/'fixed-result.json')==r['result']
+ assert not r['passed'] and read(B/r['directory']/'priority-verdict.json')['released']
+def decompose83(t):
+ sched=read(t/'scheduler-during-transport.json')
+ arms=sorted([r for r in sched if r['scope']=='reservation' and r['task']=='MoveEndEffector'],key=lambda r:r['start_ns'])
+ gates=read(t/'gate-during-transport.json')
+ detail=read(t/'ik-stop-during-transport.json')
+ assert detail['budget_s']==3 and detail['source_sha256']==read(a81/'seal.json')['original_solver_sha256']
+ rows=detail['rows'];out=[]
+ for i,a in enumerate(arms):
+  start,end=a['start_ns'],a['end_ns'];inv=a['invocation']
+  assert a['registered'] and a['unregistered']
+  if i:assert arms[i-1]['end_ns']<=start
+  hit=sorted([k for k in rows if k['pid']==a['pid']and start<=k['begin_ns']<end],key=lambda k:k['begin_ns'])
+  ticks=[(k['begin_ns'],k['begin_ns']+k['elapsed_ns'])for k in hit]
+  assert all(k['budget_s']==3 for k in hit)
+  assert all(x[1]<=y[0]for x,y in zip(ticks,ticks[1:]))
+  assert not ticks or ticks[-1][1]<=end
+  gs=[k for k in gates if k['invocation']==inv and k['task']=='MoveEndEffector']
+  main=[g for g in gs if g['boundary']=='motion']
+  assert len(main)<=1
+  spans=[]
+  for e in gs:
+   for left,right in [('upload_begin_ns','upload_ack_ns'),('guest_request_ns','guest_receive_ns')]:
+    if e.get(left) and e.get(right):spans.append((e[left],e[right]))
+  def union(spans):
+   h=start;length=0
+   for u,v in sorted(spans):
+    length+=max(0,min(v,end)-max(u,h))
+    h=max(h,v)
+   return length
+  calc=union(ticks);io=union(spans);both=union(ticks+spans)
+  assert calc+io==both
+  cpu=a['after_cpu_ns']-a['before_cpu_ns']
+  ikcpu=sum(k['thread_cpu_ns'] for k in hit)
+  out.append(dict(index=i+1,invocation=inv,pid=a['pid'],tid=a['tid'],calls=len(hit),wall_s=(end-start)/1e9,cpu_s=cpu/1e9,
+   ik_s=calc/1e9,ik_cpu_s=ikcpu/1e9,noncpu_s=(end-start-cpu)/1e9,ik_non_cpu_s=(calc-ikcpu)/1e9,
+   upload_depth_s=io/1e9,rest_s=(end-start-both)/1e9,exhaustions=a['after_cbs_exhaustions']-a['before_cbs_exhaustions'],
+   deadline_stops=sum(k['deadline_stops']for k in hit),iterations=sum(k['numeric_iterations']for k in hit),
+   gate=bool(main and main[0]['allowed'])))
+ return out
+
+def audit_poll(t):
+ import urllib.parse
+ from collections import Counter, defaultdict
+ a=read(t/'poll-read-during-transport.json')
+ meta=read(t/'motion-terminals.json')
+ cmds={k['command']:k for k in meta['host_commands']}
+ assert len(cmds)==24 and all(k['status']=='succeeded' for k in cmds.values())
+ access=defaultdict(list)
+ pattern=re.compile(r'127\.0\.0\.1:(\d+) - "GET /api/v1/robots/[^/]+/commands/([^ ?/]+) HTTP/1\.[01]" 200')
+ for l in (t/'physics.log').read_text(errors='replace').splitlines():
+  found=pattern.search(l)
+  if found:
+   ident=urllib.parse.unquote(found[2])
+   if ident in cmds:access[ident].append(int(found[1]))
+ assert all(x['command'] in cmds and x['status']==200 and x['generation']==meta['generation'] for x in a)
+ assert Counter(x['command']for x in a)==Counter({k:len(access[k])-1 for k in cmds})
+ sockets=defaultdict(list);bycommand=defaultdict(list)
+ for row in a:
+  assert row['start_ns']<=row['sent_ns']<=row['headers_ns']<=row['body_ns']<=row['received_ns']<=row['end_ns']
+  assert row['size']>0
+  sockets[row['pid'],row['socket_id']].append(row)
+  bycommand[row['command']].append(row)
+ for key,rs in sockets.items():
+  rs.sort(key=lambda z:z['serial'])
+  assert len(set(z['command']for z in rs))==1
+  assert rs[0]['mode']!='reuse' and rs[0]['serial']==key[1]
+  assert all(x['mode']=='reuse' and x['start_ns']>=prev['received_ns'] for prev,x in zip(rs,rs[1:]))
+ assert set(bycommand)==set(cmds)
+ assert len(a)>len(sockets)
+ details=[]
+ for key,arr in bycommand.items():
+  assert 'succeeded' in {z['state'] for z in arr}
+  assert len(set(access[key][:-1]))<=len(set((r['pid'],r['socket_id'])for r in arr))
+  details.append(dict(command=key,guest=len(arr),host=len(access[key]),ports=len(set(access[key][:-1])),reuse=sum(x['mode']=='reuse'for x in arr)))
+ def stats(rs):
+  def one(start,end):
+   ns=sorted([(r[end]-r[start])/1e6 for r in rs])
+   return [statistics.median(ns),ns[math.ceil(.99*len(ns))-1],sum(ns)]
+  return dict(n=len(rs),wall=one('start_ns','received_ns'),tx=one('start_ns','sent_ns'),rx=one('sent_ns','headers_ns'),body=one('headers_ns','body_ns'))
+ return dict(verified=True,n=len(a),unique=len(sockets),fresh=stats([r for r in a if r['mode']!='reuse']),reuse=stats([r for r in a if r['mode']=='reuse']),by_command=details,all=stats(a))
+def result83(x):
+ t=x['poll']; a=x['arms']
+ z=x['summary'];idx=x['verdict']['index']
+ full=idx>=2
+ def show(d):
+  return ' / '.join(f'{n:.3f}'for n in d['wall'][:2])
+ out=[f"命令状态读取 {t['n']} 次，其中 {t['reuse']['n']} 次沿用同一条指令的连接。每次都从宿主重新获取响应，按编号核对宿主的请求计数，另有 24 次终态复核。新连接和已复用连接的读耗时中位数 / 第 99 百分位数分别为 {show(t['fresh'])}、{show(t['reuse'])} 毫秒。逐次时长合计 {t['all']['wall'][2]/1000:.3f} 秒，存在重叠时不能视作整箱可节省的时间。"]
+ out.append(f"末端移动 {len(a)} 次，登记区间合计 {sum(i['wall_s']for i in a):.3f} 秒，逆运动学求解 {sum(i['ik_s']for i in a):.3f} 秒，上传及取帧 {sum(i['upload_depth_s']for i in a):.3f} 秒，其他 {sum(i['rest_s']for i in a):.3f} 秒。原 3 秒预算截止 {sum(i['deadline_stops']for i in a)} 次。")
+ if not full:
+  for v in (81,82):
+   r=st['fixed'+str(v)]['records'][idx]
+   out.append(f"相对 v{v}a 同负载资格，整箱 {z['elapsed_s']-r['elapsed_s']:+.3f} 秒，首动 {z['ttfm_s']-r['ttfm_s']:+.3f} 秒，落点误差 {z['final_xy_mm']-r['final_xy_mm']:+.3f} 毫米。")
+ return '\n\n'.join(out)
+def examine_wire(t):
+ items=[u for u in read(t/'gate-during-transport.json') if u['boundary']=='placement-alignment']
+ assert len(items)==1
+ x=items[0]
+ d=x['alignment_wire']
+ marks=[x['guest_request_ns']]+[d[k+'_ns'] for k in ('begin','connected','sent','headers','body','end')]+[x['guest_receive_ns'],x['check_ns'],x['alignment_final_check_ns']]
+ assert marks==sorted(marks) and d['tid']==d['end_tid']
+ assert d['payload']==x['size']==d['content_length']==sum(r[1] for r in d['chunks'])
+ assert x['mode']=='kernel' and x['post_request_motion'] and x['alignment_final_allowed'] and x['buffer_released']
+ assert x['alignment_http'][0]['sent_ns']==d['sent_ns'] and x['alignment_http'][0]['body_ns']==d['body_ns']
+ assert not x['alignment_http'][0]['reused'] and x['alignment_http'][1]['reused']
+ times=[d['headers_ns']]+[r[0] for r in d['chunks']]
+ assert times==sorted(times) and times[-1]<=d['body_ns'] and all(r[1]>0 for r in d['chunks'])
+ return dict(tid=d['tid'],payload=d['payload'],parts=len(d['chunks']),connect=(marks[2]-marks[1])/1e6,send=(marks[3]-marks[2])/1e6,
+  headers=(marks[4]-marks[3])/1e6,body=(marks[5]-marks[4])/1e6,cpu=(d['cpu1_ns']-d['cpu0_ns'])/1e6,total=(marks[7]-marks[0])/1e6,
+  host=(x['host_serve_ns']-x['host_request_ns'])/1e6,slowest=max(b-a for a,b in zip(times,times[1:]))/1e6,age=x['age_upper_ns']/1e6,final_age=(marks[-1]-x['capture_earliest_ns'])/1e6)
+def wire_note(x):
+ d=x['wire']
+ orig=st['fixed80']['records'][x['verdict']['index']]
+ z=x['summary']
+ note=f"放置对齐在线程 {d['tid']} 上读取 {d['payload']} 字节，分 {d['parts']} 段，以下单位为毫秒。建连 {d['connect']:.3f}，发送 {d['send']:.3f}，等响应头 {d['headers']:.3f}，读数据 {d['body']:.3f}，最长一次读取间隔 {d['slowest']:.3f}。客机取帧总计 {d['total']:.3f}，线程占用处理器 {d['cpu']:.3f}，其中宿主处理窗口为 {d['host']:.3f}，窗口与客机等待重叠。初次和最终帧龄上界为 {d['age']:.3f} 和 {d['final_age']:.3f}，限制 1500。分段统计的是应用读取，不能按网络包数解释。"
+ if orig['passed']:
+  note+=f" 与 v80a 同一位置的试次比，整箱 {z['elapsed_s']-orig['elapsed_s']:+.3f} 秒，首动 {z['ttfm_s']-orig['ttfm_s']:+.3f} 秒，落点 {z['final_xy_mm']-orig['final_xy_mm']:+.3f} 毫米。"
+ return note
+def close_receipts(t):
+ gates=read(t/'gate-during-transport.json')
+ rows=[]
+ for g in gates:
+  if g['task']!='CloseUntilContact':
+   assert not g.get('close_wire')
+   continue
+  a=g['close_wire']
+  phase=[g['guest_request_ns']]+[a[k+'_ns']for k in ('begin','start','sent','headers','body','end')]+[g['guest_receive_ns']]
+  assert phase==sorted(phase)
+  proof=a['before']==0 and a['during']==-5 and a['after']==0 and a['tid']==a['end_tid'] and a['cpu1_ns']>=a['cpu0_ns']
+  rows.append(dict(id=g['reference'],tid=a['tid'],nice=[a[k]for k in ['before','during','after']],verified=proof,frame=g['sequence'],allowed=g['allowed'],ack=g.get('runtime_ack',False),hold=g.get('hold_confirmed',False),age_ms=g['age_upper_ns']/1e6,send_ms=(a['sent_ns']-a['start_ns'])/1e6,header_ms=(a['headers_ns']-a['sent_ns'])/1e6,body_ms=(a['body_ns']-a['headers_ns'])/1e6,cpu_ms=(a['cpu1_ns']-a['cpu0_ns'])/1e6,wall_ms=(a['end_ns']-a['begin_ns'])/1e6,ready_ns=g['host_serve_ns'],receive_ns=g['guest_receive_ns']))
+ return rows
+import audit_jaw_transport as jaw,audit_load_preflight as lpf,audit_lift_stream as lift,audit_trajectory_clock as clock78,audit_carry_windows as win78
+from stage_invariant_tsc_v74 import launch_identity,ratio_bounds
+import tempfile
+def jsonlines(p):return [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+def fixedExtra(t):
+ z=read(t/'fixed-result.json');load=z['load']
+ trace=read(t/'result.json')['loads'][load]['rounds'][0]
+ steps=trace['steps'];ids=[x['execution_id'] for x in steps]
+ assert ids==z['executions'] and len(set(ids))==len(ids)
+ data=read(t/'transport-mechanisms.json'); before=data['before'];after=data['after']
+ control=read(t/'control-period-verification.json')
+ feed=read(t/'feedback-during-transport.json');jobs=read(t/'scheduler-during-transport.json')
+ act=jsonlines(t/'ability-invocations.jsonl')
+ terms=[r for r in act if r['event']=='action.terminal']
+ assert len(terms)>0 and all(r['execution']in ids and r.get('workflow') is None for r in terms)
+ ev=read(t/'motion-terminals.json')
+ assert ev['generation']==trace['generation'] and ev['scene']==z['scene']
+ for r,a in zip(terms,ev['actions']):
+  assert (a['execution'],a['invocation'],a['task'],a['action'])==(r['execution'],r['invocation_id'],r['ability_task'],r['action_id'])
+  r.update(status=a['status'],error_code=a['error_code'])
+ assert len(terms)==len(ev['actions'])
+ period=win78.fixed_trace_verified(t,load,control,feed,jobs,before,after)
+ timings=[]
+ for r in feed:
+  for k in ('lift_state_reads','grasp_state_reads','verify_state_reads'):
+   for i,x in enumerate(r.get(k,[])):
+    ts=[x[j]for j in ['request_ns','sent_ns','headers_ns','body_ns','received_ns']]
+    assert ts==sorted(ts)
+    timings.append(dict(task=r['task'],invocation=r['invocation'],index=i,reused=x['same_connection'],total_ms=(ts[-1]-ts[0])/1e6,send_ms=(ts[1]-ts[0])/1e6,wait_header_ms=(ts[2]-ts[1])/1e6,body_ms=(ts[3]-ts[2])/1e6))
+ extra={}
+ with tempfile.TemporaryDirectory()as tmp:
+  root=Path(tmp);box=root/'fixed';box.mkdir()
+  for name in ['formal-start.json','clearance-commit-receipts.jsonl','host-command-receipts.jsonl']:(root/name).symlink_to((t/name).resolve())
+  # Same on-disk schema as carry audits, only fixed calls have no surrounding workflow.
+  for k in ['gate','feedback','scheduler']:(box/(k+'-window.json')).symlink_to((t/(k+'-during-transport.json')).resolve())
+  write_once(box/'before.json',dict(generation=trace['generation'],counters=before))
+  write_once(box/'design-qualification.json',dict(execution_ids=ids,workflow=None,generations=[trace['generation']],scene_ids=[z['scene']]))
+  write_once(box/'ability-invocations.jsonl',''.join(json.dumps(x)+'\n'for x in terms))
+  extra['load']=lpf.audit(box)
+  extra['lift']=lift.audit(box)
+  for name in ('SetOpening','CloseUntilContact','LiftHeldObject','Release'):extra[name]=jaw.audit(box,name)
+ for item in extra.values():item['trial']=t.name
+ ct=clock78.inspect(Path(trace['trajectory_file']))
+ samples=jsonlines(Path(trace['trajectory_file']))
+ assert all(v["generation"]==trace["generation"] and v['instance_id']==z['scene'] for v in samples)
+ sensor=[e for e in samples if e['tote_observed'] and e.get('tote_pos')]
+ both=sum(bool(e['left_contact'] and e['right_contact'])for e in sensor)
+ counts={k:after[k]-before[k] for k in before if k.startswith(('jobs_','accel_worker_','vision_frame_','buffer_imported','submissions','completions')) and type(after.get(k))==int}
+ checks={k:bool(v.get('verified',v.get('transport_verified')))for k,v in extra.items()if k!='load'}
+ checks.update(jobs=period,load=extra['load']['checked'] and bool(extra['load']['preflights']) and all(r.get('safe_admission') for r in extra['load']['preflights']),clock=not ct['requires_review'])
+ return dict(checks=checks,timing=timings,clock=ct,matched=control['matched'],counts=counts,extra=extra,both=both,trajectory_sha=sha(Path(trace['trajectory_file'])),steps=[sel(r,'skill_name execution_id status elapsed_s')for r in steps],raw=sel(trace,'end_grippers_released carry_hold_stable ttfm_s nav_error_mm_max rms_jerk_mps3 wct_s lift_height_mm gc_stage end_in_hold'))
+
+def check_reference(t):
+ src=t/'loaded-joint-reference.jsonl'
+ rows=[json.loads(l) for l in src.read_text().splitlines()]
+ place=read(t/'placement-timeline.json')
+ second=place['place_commands'][1]
+ down=[r for r in rows if r['command']==second['command']]
+ assert any(g['boundary']=='placement-alignment'and g['invocation']+':command'==second['command'] for g in read(t/'gate-during-transport.json'))
+ host=set(r['command'] for r in read(t/'motion-terminals.json')['host_commands'])
+ assert all(r['command'] in host and len(r['actual'])>=23 and set(r['reference']).issubset(r['actual']) for r in rows)
+ assert all(b['t_ns']>a['t_ns'] for a,b in zip(rows,rows[1:]))
+ assert second['host_ns']<=down[0]['t_ns']<down[-1]['t_ns']<=place['release_commands'][0]['host_ns']
+ gaps=[(b['sim']-a['sim'])*1e3 for a,b in zip(down,down[1:])]
+ hits={side:down[-1]['shoulder'][side]-down[0]['shoulder'][side] for side in ('left','right')}
+ assert all(n>0 for n in hits.values())
+ return dict(hits=hits,verified=len(down)>=10 and down[-1]['finished'] and any(not r['finished']for r in down),command=second['command'],sha256=sha(src),n=len(rows),samples=len(down),duration=down[-1]['sim']-down[0]['sim'],max_gap_ms=max(gaps))
+
+def evaluate(t):
+ z=read(t/'fixed-result.json');r=read(t/'priority-verdict.json')
+ spec=read(Y85/'registration.json')['runs'][r['index']]
+ assert all(z[k]==v for k,v in spec.items())
+ assert z['submitted'] and r['released'] and not list(fm.qemu_pids())
+ assert r==read(Y85/(t.name+'.end.json'))
+ assert not (Path('/proc')/str(r['owner'])).exists()
+ for p,d in st['fixed85b']['sealed'].items():assert sha(Path(p))==d
+ a=read(t/'formal-start.json')
+ launch_identity(read(t/'fixed-virtualization.json'))
+ assert read(t/'trace-binding.json')['path']==str(t.resolve()/'host-stop-timing.jsonl')
+ assert a['kernel']==st['fixed85b']['kernel'] and read(t/'seed-storage.json')['top_sha256']==st['fixed85b']['seed']
+ for k in ('gate','delay_ms','mechanisms','scene_key','layout','seed','resources','kernel','ablation','start_mode'):assert a[k]==read(B/spec['reference_trial']/'formal-start.json')[k],k
+ for p in t.glob('step-*-response.json'):
+  x=read(p)
+  assert x['status']==202 and x['execution']==z['executions'][int(p.name.split('-')[1])-1]
+ x=fixedExtra(t)
+ p=read(t/'physical-outcome.json')
+ x['physical']=p
+ x['ratio']=ratio_bounds(read(t/'vision-during-transport.json'),read(t/'gate-during-transport.json'))
+ x['checks'].update(physical=p['strict_pass'],same_judge=p['strict_pass']==z['physical_pass'],native=r['passed'],time_consistent=x['ratio']['consistent'])
+ x['summary']=sel(z,'group_round formal load physical_pass submitted mechanism_pass elapsed_s ttfm_s lift_mm goal_completion final_xy_mm terminal_xy_distance_mm worker_jobs buffer_imports matched_periods reservations physical_host_commands held_s settled_s spl executions')
+ if z['load']=='S4' and z['physical_pass']:
+  from audit_full_s4 import audit as full
+  overlap=full(t)
+  x['checks'].update(overlap=overlap['verified'] and json.loads(json.dumps(overlap))==read(t/'s4-overlap.json'))
+  x['overlap']=overlap
+ x['close']=close_receipts(t)
+ cfg=read(t/'runtime-clearance-version.json')
+ previous=read(B/st['fixed79']['records'][0]['directory']/'runtime-clearance-version.json')
+ assert cfg==dict(previous,arm_reaction=st['fixed85b']['controller'])
+ runtime=read(t/'private-runtime.json')
+ path=Path(runtime['overlay'])/'plugin_mujoco/native/backend.py'
+ assert sha(path)==cfg['arm_reaction']['after']
+ assert Path(runtime['imported']).resolve()==path.resolve()
+ x['controller']=cfg['arm_reaction']
+ fb=read(t/'feedback-during-transport.json')
+ support=[]
+ for r in fb:
+  if r['loop']!='tool_load': continue
+  series=r['load_samples']
+  hooks=[t['hook_force_n'] for u in series for t in u['tools'].values()]
+  support.append(dict(task=r['task'],invocation=r['invocation'],n=len(series),accepted=sum(u['accepted']for u in series),missing=sum(any(not e['hook_contact']for e in u['tools'].values())for u in series),hook_min_n=min(hooks),hook_max_n=max(hooks),confirmed_ms=r.get('load_confirmed_ms'),remaining_ms=(r['load_deadline_ns']-r['last_load_read_ns'])/1e6))
+ x['support']=support
+ r=read(t/'priority-verdict.json')
+ x['checks']['receiver_priority']=len(x['close'])==2 and all(a['verified'] and a['allowed'] and a['ack'] for a in x['close'])
+ x['poll']=audit_poll(t)
+ x['arms']=decompose83(t)
+ x['checks']['command_poll']=x['poll']['verified'] and len(x['arms'])==13 and all(a['gate']for a in x['arms'])
+ x['wire']=examine_wire(t)
+ x['checks']['alignment_wire']=x['wire']['final_age']<=1500
+ if z['load']=='S4':
+  end=read(t/'background-browser/end.json')
+  sample=end['sample']; diag=sample['diag']
+  x['web_observed']=sample
+  observed=sum(diag['attempts'].values())
+  accounted=sum(sample[k] for k in ['glb','snapshot','status','aborted'])+sum(sample['errors'].values())
+  x['checks']['browser_trace']=end['closed'] and end['process_exit']==0 and observed==accounted and not diag['failures'] and not diag['network']
+ x['reference']=check_reference(t)
+ x['checks']['reference_trace']=x['reference']['verified']
+ x.update(passed=all(x['checks'].values()),directory=t.name,digests={f.name:sha(f) for f in t.glob('*.json')if f.name!='v85-reviewed.json'},verdict=r)
+ return x
+def show78(x):
+ print('checks',x['checks'])
+ print('summary',x['summary'])
+ print('counters',x['counts'],'both',x['both'],'clock',x['clock'])
+ print('stages',[(r['skill_name'],r['status'],round(r['elapsed_s'],2)) for r in x['steps']])
+ print('initial',[(r['task'],*[round(r[k],3) for k in ('total_ms','send_ms','wait_header_ms','body_ms')]) for r in x['timing']if r['index']==0])
+ print('failed audits',[k for k,v in x['verdict']['audits'].items() if not v])
+with (dc/'Opt1+Opt2_五组完整差距表.csv').open(encoding='utf-8-sig')as src:
+ refs={int(r['行号']):r for r in csv.DictReader(src) if r['实验']=='B·S2'}
+groups=['Linux','Fair','Opt1','Opt2','Opt1+Opt2']
+def values78(i):return [float(refs[i][k]) if re.match('^-?[0-9]+(\.[0-9]+)?$',refs[i][k]) else refs[i][k] for k in groups]
+def compare78(x):
+ z=x['summary'];s4=z['load']=='S4';n=185 if s4 else 70
+ # The fixed bench template for formal rounds is a known failed box. It has no placement.
+ # The comparison column refers to the old qualification, not the registration template.
+ qualification=read(Y85/'registration.json')['runs'][int(s4)]['reference_trial']
+ comp=read(B/qualification/'fixed-result.json')
+ assert not comp['formal'] and comp['load']==z['load'] and comp['passed']
+ cols=['|指标|本轮|Linux|Fair|Opt1|Opt2|原联合组|同条件旧资格|','|---|---:|---:|---:|---:|---:|---:|---:|']
+ for d,k in [(4,'elapsed_s'),(6,'ttfm_s'),(12,'final_xy_mm')]:
+  y=z.get(k)
+  if y is None:continue
+  cells=values78(n+d)+[comp[k]]
+  cols.append('|'+refs[n+d]['指标']+'（'+refs[n+d]['单位']+'）|'+f'{y:.3f}|'+'|'.join(f'{v:.3f}（{y-v:+.3f}）'for v in cells)+'|')
+ return '\n'.join(cols)
+def writeup(x):
+ z=x['summary'];load=z['load'];idx=x['verdict']['index'];s4=load=='S4';n=185 if s4 else 70
+ d=x['directory'];c=x['counts'];tm=x['timing']
+ report=[f"## v85b · 原 v83a 客机，宿主承载双臂首关节阻尼调整 · {'满载' if s4 else '空闲'}固定四步"+(f"正式第 {z['group_round']} 轮"if z['formal']else"资格")+("通过" if x['passed'] else "未通过"),'']
+ if idx==0:
+  report+=['[v85b 变更](../scripts/bench/stage_fixed_poll_v83.py)仅为同一命令编号的只读状态查询保留一个空闲连接。最长复用间隔为 2 秒。每次仍发送独立的 GET 请求，即只读取数据的网络请求。检查机器人、指令和场景代号。连接不跨指令复用，异常不重放。动作提交、停车专用通道、承载采样及视觉门控未改。沿用 v81a 的原内核、观测和 v80a 的关节补偿。记录每次请求存在额外开销，不能以单轮判定因果。','']
+ first=x['support'][0];total=sum(r['n']for r in x['support']);missing=sum(r['missing']for r in x['support'])
+ report+=[f"闭合后首次承载检查合格样本 {first['accepted']}/{first['n']}，至少一侧失去钩接触 {first['missing']} 次。左右钩力范围 {first['hook_min_n']:.3f} 至 {first['hook_max_n']:.3f} 牛顿。全程 {total} 个承载采样中，至少一侧没有挂钩接触 {missing} 次。下表为闭合时的读取线程计时，ms 表示毫秒，调度值为读取前、读取中和恢复后的 nice 值。数值越小，普通调度优先级越高。",'']
+ report+=['|闭合线程|调度值变化|帧号|读区间 ms|处理器 ms|发送 ms|等响应头 ms|读响应体 ms|帧龄上界 ms|','|---:|---|---:|---:|---:|---:|---:|---:|---:|']
+ for w in x['close']:
+  report.append('|'+str(w['tid'])+'|'+' → '.join(map(str,w['nice']))+'|'+str(w['frame'])+'|'+'|'.join(f"{w[k]:.3f}"for k in ('wall_ms','cpu_ms','send_ms','header_ms','body_ms','age_ms'))+'|')
+ report+=['']
+ if s4:
+  report.append('四类负载共同覆盖的秒数与其中后台完成的规划作业数分别为 '+'、'.join(f"{r['common_window_s']:.3f} 秒 / {r['background_planning_jobs']} 项"for r in x['overlap']['steps'])+'。同版空闲对照、各负载及整轮覆盖均经原始程序复核。')
+  report.append('')
+ report+=[f"[原始记录](../build/bench/{d}/fixed-result.json)与[逐项复核](../build/bench/{d}/v85-reviewed.json)　试次 {x['verdict']['started']} 至 {x['verdict']['ended']}。分步耗时 "+'、'.join(f"{a['elapsed_s']:.3f}"for a in x['steps'])+" 秒。执行编号按接近、抓取、携物导航、放置顺序为 "+'、'.join(z['executions'])+"。",'',
+ f"通过 {sum(x['verdict']['audits'].values())}/{len(x['verdict']['audits'])} 项登记审计。现场轨迹 {x['clock']['samples']} 帧，双侧接触 {x['both']} 帧，抬升 {z['lift_mm']:.3f} 毫米，抬升状态的连续双侧持物 {z['held_s']:.3f} 秒，释放后静置 {z['settled_s']:.3f} 秒。轨迹速率 {x['clock']['actual_hz']:.3f} 帧/秒。物理指令 {z['physical_host_commands']} 条。内核匹配周期 {x['matched']}，其中超预算 {c['jobs_over_budget']}，加速授权/完成 {c['accel_worker_grants']}/{c['accel_worker_finishes']}，导入缓冲 {c['buffer_imported_objects']} 个，图像通过/拒绝 {c['vision_frame_accepts']}/{c['vision_frame_rejects']}。周期超预算与整箱物理完成分别判定。",'',
+ '每次抬升的首个状态请求以毫秒计，列为总耗时、发送完成、等待响应头、读取响应体。发送阶段含新建连接，不能将其全部归为网络耗时。'+'，'.join(' / '.join(f"{r[k]:.3f}"for k in ('total_ms','send_ms','wait_header_ms','body_ms'))for r in tm if not r['index'] and r['task']=='LiftHeldObject')+'。','',
+ '本轮为单次观察。表内为封存组中位数（P50）和本轮减去该值的差，秒记作 s，毫米记作 mm。右列取旧工作流最后一次同负载资格。旧组尾部第 99 百分位数（P99）按同一列顺序，整箱为 '+'、'.join(f'{v:.3f}'for v in values78(n+5))+' 秒，首动为 '+'、'.join(f'{v:.3f}'for v in values78(n+7))+' 秒，严格通过箱落点为 '+'、'.join(f'{v:.3f}'for v in values78(n+13))+' 毫米。历史严格通过率依次为 '+'、'.join(f'{v:.0f}%'for v in values78(n))+'。单轮不能估计尾部或给出同轮次成功率差。不同镜像的分组比较仅作描述。','',compare78(x),'']
+ return '\n'.join(report+[wire_note(x),"",result83(x)])
+def archive83(note):
+ t=B/st['current_trial'];f=st['fixed85b']
+ assert f['phase']=='audit_pending' and f['last']['directory']==t.name
+ x=evaluate(t)
+ assert x['passed']
+ st['current_trial']=None
+ with contextlib.ExitStack()as g:
+  lease85b(g)
+  assert read(pc/'state.json')['current_trial']==t.name
+  write_once(t/'v85-reviewed.json',x)
+  key=x['verdict']['index']
+  write_once(V/f'result-85b-{key:02d}.md',writeup(x)+'\n'+note+'\n')
+  f['records'].append(dict(x['summary'],directory=t.name,passed=x['passed'],review_sha256=sha(t/'v85-reviewed.json'),result=sha(t/'fixed-result.json')))
+  f.update(phase='reviewed',pending='s4_qualification'if key==0 else 'review_diagnostic_pair')
+  st.update(status='fixed_reviewed',updated=stamp(),next_step=note)
+  st['second_round'].update(active_version='v85b',outcome=note)
+  subprocess.run([sys.executable,'-B',str(V/'report.py')],check=True)
+  st['second_round'].update(sha256=sha(Path(st['second_round']['report'])))
+  atomic(pc/'state.json',st)
+  print(stamp(),key,len(f['records']),f['pending'])

@@ -1,0 +1,146 @@
+--- a/os/StarryOS/kernel/src/embodied/sched/registry.rs
++++ b/os/StarryOS/kernel/src/embodied/sched/registry.rs
+@@ -436,8 +436,8 @@
+ // sensor costs. Each has one producer. No scheduler state is modified.
+ static DIAG_NEXT: AtomicU64 = AtomicU64::new(0);
+ static ACTIVE: [AtomicU64; 4] = [const {AtomicU64::new(0)}; 4];
+-pub(crate) static DIAG: [[AtomicU64; 14]; 4] =
+-    [const { [const {AtomicU64::new(0)}; 14] }; 4];
++pub(crate) static DIAG: [[AtomicU64; 16]; 4] =
++    [const { [const {AtomicU64::new(0)}; 16] }; 4];
+ 
+ fn diag_register(tid: u64, task_class: u32) {
+     if task_class != crate::embodied::abi::TASK_CLASS_SC || tid == 0 {return;}
+@@ -467,7 +467,10 @@
+     let wall=ax_runtime::hal::time::monotonic_time_nanos().saturating_sub(t);
+     let Ok(b)=super::apply::current_job_budget() else {return};
+     if group == 0 {
+-        PF_THROTTLES.fetch_add(b.cbs_exhaustions.saturating_sub(overruns), Ordering::Relaxed);
++        let waits = b.cbs_exhaustions.saturating_sub(overruns);
++        PF_THROTTLES.fetch_add(waits, Ordering::Relaxed);
++        DIAG[i][14].fetch_add(waits, Ordering::Relaxed);
++        DIAG[i][15].fetch_max(wall, Ordering::Relaxed);
+     }
+     let r=&DIAG[i];
+     let j=1+3*group;
+@@ -477,7 +480,8 @@
+ 
+ }
+ 
+-pub(crate) const SENSOR_BATCH: usize = 7;
++pub(crate) const SENSOR_BATCH: usize = 15;
++pub(crate) static PF_LARGE: AtomicU64 = AtomicU64::new(0);
+ pub(crate) static PF_WRITES: AtomicU64 = AtomicU64::new(0);
+ pub(crate) static PF_ADJ: AtomicU64 = AtomicU64::new(0);
+ pub(crate) static PF_MAPS: AtomicU64 = AtomicU64::new(0);
+@@ -489,14 +493,14 @@
+ 
+ /// Cache is a cheap negative filter only. Validate the active registration
+ /// and its quota under TABLE, then release TABLE before touching the MM.
+-pub(crate) fn sensor_write_fault(tid: u64, page: usize) -> bool {
++pub(crate) fn sensor_write_fault(tid: u64, page: usize) -> Option<usize> {
+     use ax_memory_addr::PAGE_SIZE_4K;
+     if READ_AHEAD[tid as usize % MAX_REGISTRATIONS].load(Ordering::Relaxed)!=tid || tid==0 {
+-        return false;
++        return None;
+     }
+     let mut table=TABLE.lock();
+     let Some(entry)=table.iter_mut().flatten().find(|e| e.tid==tid && e.profile.task_class==crate::embodied::abi::TASK_CLASS_SC) else {
+-        return false;
++        return None;
+     };
+     PF_WRITES.fetch_add(1,Ordering::Relaxed);
+     let previous=entry.last_write.replace(page);
+@@ -504,21 +508,27 @@
+     // past a successfully populated run may continue that run.
+     let continued = entry.batch_tail.take().and_then(|p| p.checked_add(PAGE_SIZE_4K)) == Some(page);
+     let adjacent = previous.and_then(|p| p.checked_add(PAGE_SIZE_4K)) == Some(page);
+-    if !(adjacent || continued) || entry.remaining_pages < SENSOR_BATCH {
+-        return false;
++    if !(adjacent || continued) || entry.remaining_pages == 0 {
++        return None;
+     }
+     if continued {
+         PF_CONTINUED.fetch_add(1, Ordering::Relaxed);
+     }
+-    entry.remaining_pages-=SENSOR_BATCH;
++    // Keep the original short run for a new stream. Only grow the
++    // window after it crossed a full mapped region. Bound each reservation.
++    let count = entry.remaining_pages.min(if continued { SENSOR_BATCH } else { 7 });
++    entry.remaining_pages -= count;
+     drop(table);
+     PF_ADJ.fetch_add(1,Ordering::Relaxed);
+-    ax_alloc::global_allocator().available_bytes()>ax_runtime::hal::mem::total_ram_size()/4
++    (ax_alloc::global_allocator().available_bytes()>ax_runtime::hal::mem::total_ram_size()/4).then_some(count)
+ }
+ pub(crate) fn sensor_map_result(pages:usize) {
+     if pages==0 {
+         PF_ERRORS.fetch_add(1,Ordering::Relaxed);
+     } else {
++        if pages > 7 {
++            PF_LARGE.fetch_add(1, Ordering::Relaxed);
++        }
+         PF_MAPS.fetch_add(1,Ordering::Relaxed);
+         PF_PAGES.fetch_add(pages as u64,Ordering::Relaxed);
+     }
+--- a/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs
++++ b/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs
+@@ -104,7 +104,7 @@
+              buffer_reject_owner {}\nbuffer_reject_capacity {}\nbuffer_rollbacks {}\n\
+              jobs_over_suppressed {}\n\
+              accel_terminal {}\naccel_worker_grants {}\naccel_worker_finishes {}\naccel_used_slots {}\nvision_frame_accepts {}\nvision_frame_rejects {}\n\
+-             smp_sensor_imports {}\nsmp_sensor_frames {}\nsmp_sensor_samples {}\nsmp_sensor_cpu_ns {}\nsmp_sensor_wall_ns {}\nsmp_sensor_cbs {}\nsmp_sensor_cpu_changes {}\nsmp_sensor_eligible {}\nsmp_sensor_already {}\nsmp_sensor_skipped {}\nsmp_sensor_restored {}\nsmp_sensor_relocated {}\nsmp_sensor_primary {}\nsmp_sensor_futex_calls {}\nsmp_sensor_futex_ns {}\nsmp_sensor_vm_calls {}\nsmp_sensor_vm_ns {}\nsmp_sensor_clock_calls {}\nsmp_sensor_clock_ns {}\nsmp_sensor_other_calls {}\nsmp_sensor_other_ns {}\nsmp_sensor_secondary {}\nsmp_sensor_failures {}\nsmp_sensor_slow_frames {}\nsmp_ai_eligible {}\nsmp_ai_local {}\nsmp_ai_moved {}\nsmp_ai_restored {}\nsmp_ai_failed {}\nsc_pf_writes {}\nsc_pf_adj {}\nsc_pf_maps {}\nsc_pf_pages {}\nsc_pf_errors {}\nsc_pf_continued {}\nsc_pf_throttles {}\n",
++             smp_sensor_imports {}\nsmp_sensor_frames {}\nsmp_sensor_samples {}\nsmp_sensor_cpu_ns {}\nsmp_sensor_wall_ns {}\nsmp_sensor_cbs {}\nsmp_sensor_cpu_changes {}\nsmp_sensor_eligible {}\nsmp_sensor_already {}\nsmp_sensor_skipped {}\nsmp_sensor_restored {}\nsmp_sensor_relocated {}\nsmp_sensor_primary {}\nsmp_sensor_futex_calls {}\nsmp_sensor_futex_ns {}\nsmp_sensor_vm_calls {}\nsmp_sensor_vm_ns {}\nsmp_sensor_clock_calls {}\nsmp_sensor_clock_ns {}\nsmp_sensor_other_calls {}\nsmp_sensor_other_ns {}\nsmp_sensor_secondary {}\nsmp_sensor_failures {}\nsmp_sensor_slow_frames {}\nsmp_ai_eligible {}\nsmp_ai_local {}\nsmp_ai_moved {}\nsmp_ai_restored {}\nsmp_ai_failed {}\nsc_pf_writes {}\nsc_pf_adj {}\nsc_pf_maps {}\nsc_pf_pages {}\nsc_pf_errors {}\nsc_pf_continued {}\nsc_pf_throttles {}\nsc_pf_large {}\n",
+             info.abi_version,
+             info.submissions,
+             info.submission_bytes,
+@@ -183,12 +183,13 @@
+             registry::PF_ERRORS.load(Ordering::Relaxed),
+             registry::PF_CONTINUED.load(Ordering::Relaxed),
+             registry::PF_THROTTLES.load(Ordering::Relaxed),
++            registry::PF_LARGE.load(Ordering::Relaxed),
+         );
+         let mut text = text;
+         {
+             use core::fmt::Write as _;
+             for (i,row) in registry::DIAG.iter().enumerate() {
+-                for (k,val) in ["tid","pf","pf_ns","pf_cpu","sync","sync_ns","sync_cpu","rw","rw_ns","rw_cpu","fut","fut_ns","fut_cpu","pf_gate"].iter().zip(row.iter()) {
++                for (k,val) in ["tid","pf","pf_ns","pf_cpu","sync","sync_ns","sync_cpu","rw","rw_ns","rw_cpu","fut","fut_ns","fut_cpu","pf_gate","pf_waits","pf_max_ns"].iter().zip(row.iter()) {
+                     let _=writeln!(text,"diag{}_{} {}",i,k,val.load(Ordering::Relaxed));
+                 }
+             }
+--- a/os/StarryOS/kernel/src/task/user.rs
++++ b/os/StarryOS/kernel/src/task/user.rs
+@@ -46,10 +46,10 @@
+             FaultResult::Handled => {
+                 #[cfg(all(feature="embodied",target_arch="x86_64"))]
+                 if flags.contains(PageFaultFlags::WRITE | PageFaultFlags::USER)
+-                    && crate::embodied::sched::registry::sensor_write_fault(
++                    && let Some(count) = crate::embodied::sched::registry::sensor_write_fault(
+                         current_user_task().id().as_u64(),address.align_down_4k().as_usize())
+                 {
+-                    let pages = aspace.lock().prepare_sensor_neighbors(address);
++                    let pages = aspace.lock().prepare_sensor_neighbors(address, count);
+                     crate::embodied::sched::registry::sensor_batch_complete(
+                         current_user_task().id().as_u64(), address.align_down_4k().as_usize(), pages,
+                     );
+--- a/os/StarryOS/kernel/src/mm/aspace/mod.rs
++++ b/os/StarryOS/kernel/src/mm/aspace/mod.rs
+@@ -809,7 +809,7 @@
+     /// Existing PTEs, swap entries, pending shootdowns and COW sources are
+     /// never replaced. The normal population transaction owns rollback.
+     #[cfg(feature = "embodied")]
+-    pub(crate) fn prepare_sensor_neighbors(&mut self, address: VirtAddr) -> usize {
++    pub(crate) fn prepare_sensor_neighbors(&mut self, address: VirtAddr, count: usize) -> usize {
+         use crate::embodied::sched::registry::{SENSOR_BATCH, sensor_map_result};
+ 
+         if self.mutation_gate.needs_repair() || self.pending_tlb_obligations() != 0 {
+@@ -838,7 +838,7 @@
+         let Some(start) = page.checked_add(PAGE_SIZE_4K) else {
+             return 0;
+         };
+-        let Some(limit) = start.checked_add(SENSOR_BATCH * PAGE_SIZE_4K) else {
++        let Some(limit) = start.checked_add(count.min(SENSOR_BATCH) * PAGE_SIZE_4K) else {
+             return 0;
+         };
+         let end = limit.min(vma.range.end);

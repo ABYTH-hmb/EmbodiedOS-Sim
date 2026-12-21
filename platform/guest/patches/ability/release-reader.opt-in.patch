@@ -1,0 +1,11 @@
+--- a/r1pro_abilities/managed_clearance_transport.py
++++ b/r1pro_abilities/managed_clearance_transport.py
+@@ -93,7 +93,7 @@
+             finally:
+                 stamp.update(cpu1_ns=time.thread_time_ns(),end_ns=monotonic_ns(),
+                              end_tid=threading.get_native_id())
+-        if SCOPE.get()[0] != "CloseUntilContact":
++        if SCOPE.get()[0] not in ("CloseUntilContact", "Release"):
+             return self.request("GET",path,None,{"X-Clearance-Receipt":self.receipt})
+         import os, threading, time
+         first = os.getpriority(os.PRIO_PROCESS,0)

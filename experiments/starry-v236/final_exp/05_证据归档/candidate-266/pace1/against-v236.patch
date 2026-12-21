@@ -1,0 +1,40 @@
+--- a/plugin_mujoco/api/app.py
++++ b/plugin_mujoco/api/app.py
+@@ -429,6 +429,11 @@
+             from functools import partial
+             from plugin_mujoco.runtime_tool_depth_v190 import ToolFrameResponse
+             response_type = partial(ToolFrameResponse, motion_command, metadata.sequence)
++        elif (staged is None and motion_command is not None
++              and motion_command.startswith("invocation-") and motion_command.endswith(":command")
++              and len(frame.payload) >= 16384):
++            from plugin_mujoco.runtime_posture_depth import PostureFrameResponse
++            response_type = PostureFrameResponse
+         return response_type(
+             content=frame.payload,
+             media_type=metadata.media_type,
+--- /dev/null
++++ b/plugin_mujoco/runtime_posture_depth.py
+@@ -0,0 +1,23 @@
++"""Pace a large, unstaged, post-request posture frame without recapture."""
++import asyncio
++from fastapi.responses import Response
++
++class PostureFrameResponse(Response):
++    chunk_bytes = 4096
++    min_gap = 0.004
++
++    async def __call__(self, scope, receive, send):
++        await send({"type":"http.response.start","status":self.status_code,"headers":self.raw_headers})
++        data = self.body
++        clock = asyncio.get_running_loop().time
++        earliest = 0.0
++        for offset in range(0, len(data), self.chunk_bytes):
++            while (remaining := earliest - clock()) > 0:
++                await asyncio.sleep(remaining)
++            end = offset + self.chunk_bytes
++            await send({"type":"http.response.body","body":data[offset:end],"more_body":end < len(data)})
++            earliest = clock() + self.min_gap
++        if not data:
++            await send({"type":"http.response.body","body":b"","more_body":False})
++        if self.background is not None:
++            await self.background()

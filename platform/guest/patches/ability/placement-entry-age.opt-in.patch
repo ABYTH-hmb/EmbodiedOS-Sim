@@ -1,0 +1,62 @@
+--- a/r1pro_abilities/managed_gate.py
++++ b/r1pro_abilities/managed_gate.py
+@@ -72,7 +72,34 @@
+     return any(raw[k+1:k+stride].strip(b"\0") for k in range(0, len(raw), stride))
+ 
+ 
++def _alignment_refused_before_submit(e):
++    """Only the initial, pre-IK alignment observation. Never replay a motion."""
++    try:
++        return bool(
++            e["task"] == "MoveEndEffector" and e["boundary"] == "placement-alignment"
++            and e["invocation"] and e["reference"] == e["invocation"] + ":alignment"
++            and e["scene"] and e["generation"] == e["expected_generation"]
++            and e["sensor"] == "camera.depth" and e["sequence"] > 0
++            and e["post_request_motion"] is True and e["single_staged"] is False
++            and 0 < e["host_request_ns"] <= e["host_capture_ns"] <= e["host_serve_ns"]
++            and e["buffer_path"] == "sealed-fd" and e["buffer_released"] is True
++            and e["mode"] == "kernel" and e["allowed"] is False
++            and e["error_type"] == "FrameRejected" and not e.get("injected_ms")
++            and e["hold_confirmed"] is True
++            and 0 < e["guest_request_ns"] <= e["capture_earliest_ns"]
++            <= e["capture_latest_ns"] <= e["guest_receive_ns"]
++            <= e["buffer_begin_ns"] <= e["buffer_end_ns"]
++            <= e["depth_validated_ns"] <= e["check_ns"]
++            <= e["hold_begin_ns"] <= e["hold_end_ns"]
++            and e["check_ns"] - e["capture_earliest_ns"] == e["age_upper_ns"] > LIMIT_NS
++            and e["check_ns"] - e["capture_latest_ns"] == e["age_lower_ns"] >= 0
++        )
++    except (KeyError, ValueError, TypeError):
++        return False
++
++
+ def authorize(backend, generation, where, reference, *, observed_depth=None):
++    alignment_age_rejected = False
+     task, invocation = SCOPE.get()
+     e = dict(task=task, invocation=invocation, boundary=where, reference=reference,
+              robot=backend.robot_id, expected_generation=generation, allowed=False)
+@@ -166,6 +193,10 @@
+             allowed=int(0 < earliest <= latest <= now and now-earliest <= LIMIT_NS)
+         e.update(check_ns=now, age_upper_ns=now-earliest, age_lower_ns=now-latest, allowed=bool(allowed))
+         if not allowed:
++            alignment_age_rejected = (where == "placement-alignment" and mode == "kernel"
++                                      and task == "MoveEndEffector" and allowed == 0
++                                      and not observed_depth and reference == invocation + ":alignment"
++                                      and 0 < earliest <= latest <= now and now - earliest > LIMIT_NS)
+             raise FrameRejected("Frame exceeds the permitted age or has an invalid clock")
+     except Exception as exc:
+         e.update(allowed=False,error_type=type(exc).__name__,hold_begin_ns=time.monotonic_ns())
+@@ -174,6 +205,13 @@
+             e["hold_confirmed"] = bool(backend.state(backend.robot_id).in_hold)
+         finally:
+             e["hold_end_ns"] = time.monotonic_ns()
++            retryable = alignment_age_rejected and _alignment_refused_before_submit(e)
++            if retryable:
++                e["alignment_entry_expired_before_submit"] = True
+             log_event(e)
++        if retryable:
++            # The existing skill permits one new observation only after verifying
++            # bilateral support. Neither the refused frame nor the action is reused.
++            raise FrameRejected("Placement alignment expired before submission with confirmed hold") from exc
+         raise FrameRejected(str(exc)) from exc
+     return e

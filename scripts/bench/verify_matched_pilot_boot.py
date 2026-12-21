@@ -48,18 +48,65 @@ def schedule():
     a['runs'][3]=alt
     return a
 
+def serial_registration(tag, original):
+    # A replay uses a new guest name and the optimized kernel. Match the
+    # original F2 slot first, then bind the running job to the sole dispatcher.
+    pc = W / 'postcompare'
+    root = pc / 'serial-v135'
+    state = read(pc / 'state.json')
+    live = state['pilot152']
+    assert state['current_trial'] == live['running'] == tag
+    assert live['stage'] == 'pilot-drop' and live['phase'] == 'running'
+    dispatch = live['dispatch']
+    assert Path(dispatch).name == dispatch
+    ticket = read(root / 'pending' / (dispatch + '.json'))
+    assert ticket['id'] == dispatch and ticket['stage'] == live['stage']
+    ready = root / 'ready/pilot-drop.json'
+    assert ticket['spec'] == digest(ready)
+    spec = read(ready)
+    assert spec['plan'] == digest(root / 'plan.json')
+    assert spec['stage'] == ticket['stage'] and spec['through'] == 10
+    assert all(digest(REPO / key) == value for key, value in spec['files'].items())
+    manifest = root / 'pilot152/pilot-drop.json'
+    assert digest(manifest) == live['order_sha'] == spec['files'][str(manifest.relative_to(REPO))]
+    n = ticket['n']
+    assert 1 <= n <= 10 and len(live['records']) == n - 1
+    row = read(manifest)['runs'][n - 1]
+    assert row['directory'] == tag and row['reference_trial'] == ticket['slot']
+    assert row['ordinal'] == row['group_round'] == n
+    assert row['group'] == 'Opt1+Opt2' and row['side'] == 'joint'
+    assert tag == 'D2-formal-pilotdrop-v1-v152a-opt12-cycles-r' + str(n)
+    base, = [r for r in original if r['directory'] == ticket['slot']]
+    assert base == read(W / 'ce-validation/jobs' / (ticket['slot'] + '.json'))
+    changed = {'directory', 'clock', 'kernel', 'registered', 'source_sha256'}
+    assert all(row[k] == base[k] for k in base.keys() - changed)
+    assert all(row['source_sha256'][k] == v for k, v in base['source_sha256'].items())
+    assert row['parent_kernel'] == base['kernel']
+    assert row['kernel'] == spec['kernel'] == state['core132a']['kernel']
+    assert row['seed_image'] == spec['actual_image'] == base['seed_image']
+    assert row['clock_sha'] == digest(Path(row['clock']))
+    assert row['resources'] == dict(vcpu=1, mib=4096, acceleration='kvm', solver_wall_s=3)
+    return row, live['owner']
+
+
 def verify(guest):
     if not __debug__: raise RuntimeError('Assertions required')
     assert guest.parent==Path('/tmp') and guest==guest.resolve(strict=True)
     assert guest.stat().st_uid==os.getuid() and guest.stat().st_mode&0o077==0
     assert guest.name.startswith('eos-formal-pilotdrop-v1-')
     tag='D2-'+guest.name[4:]
-    row,=[r for r in schedule()['runs'] if r['directory']==tag]
+    original = schedule()['runs']
+    if tag.startswith('D2-formal-pilotdrop-v1-v152a-'):
+        row, owner = serial_registration(tag, original)
+    else:
+        row, = [r for r in original if r['directory'] == tag]
+        state = read(W / 'matched-pilot-drop-state.json')
+        assert state['directory'] == tag and state['phase'] == 'running'
+        assert state['index'] == row['index'] and state['formal']
+        owner = state['pid']
     assert row['formal'] and row['protocol']=='matched-pilot-drop-v1' and row['kind']=='pilotdrop' and row['revision']=='pilot-drop-v2'
     assert row==read(W/'ce-validation/jobs'/(tag+'.json'))
     assert all(digest(REPO/p)==v for p,v in row['source_sha256'].items())
-    state=read(W/'matched-pilot-drop-state.json')
-    assert state['directory']==tag and state['phase']=='running' and state['index']==row['index'] and state['formal']
     cfg=read(guest/'continue-run.json')
     root=W.parent/tag
     assert cfg['stage']==tag and cfg['kernel_sha256']==row['kernel']
@@ -76,7 +123,7 @@ def verify(guest):
     assert info['library']==digest(lib)==LIB
     sys.path.insert(0,str(W))
     from run_s4_priority import inherited_slot
-    assert inherited_slot()==state['pid'] and not (root/'formal-start.json').exists()
+    assert owner and inherited_slot()==owner and not (root/'formal-start.json').exists()
     assert not (root/'exp_a/fault-ready.json').exists()
 
 if __name__=='__main__':

@@ -1,0 +1,3007 @@
+{
+  "kernel": "5541b1886edefa4faf0baaf437831e661e27640f7b9364f91bd050d1f39bab96",
+  "resources": {
+    "vcpu": 2,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "load": "S4",
+  "rows": [
+    {
+      "round": 1,
+      "execution": "rex-2389e732-380c-4688-bfbd-b40669af8a37",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r1",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 2.400566522992449,
+        "move_posture_ok": true,
+        "move_posture_s": 2.442532682995079,
+        "total_s": 35.479433445987524,
+        "ttfm_s": 18.768007806,
+        "nav_error_mm": 0.0023042088378938262,
+        "rms_jerk_mps3": 17.611707308543,
+        "sample_interval_ms": {
+          "count": 880,
+          "min": 9.295884,
+          "p50": 40.206508,
+          "p95": 46.176040549999996,
+          "p99": 50.75623432000004,
+          "max": 100.190541,
+          "mean": 40.32043276818186,
+          "std": 4.463863361104153,
+          "p50_ci95": [
+            40.1045099375,
+            40.388835
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r1/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 180221884669125,
+          "end_ns": 180224743090110,
+          "invocation": "debug-e2a9b47c-0470-4500-94e2-0ec310f85ed9",
+          "framework_task": "task-b6914971",
+          "debug_id": "debug-e2a9b47c-0470-4500-94e2-0ec310f85ed9",
+          "status": "succeeded",
+          "elapsed_s": 2.400566522992449
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 180224743184786,
+          "end_ns": 180227823793656,
+          "invocation": "debug-a304da51-4b44-4515-8f73-284ac3025149",
+          "framework_task": "task-a778db98",
+          "debug_id": "debug-a304da51-4b44-4515-8f73-284ac3025149",
+          "status": "succeeded",
+          "elapsed_s": 2.442532682995079
+        }
+      ],
+      "commands": [
+        "debug-a304da51-4b44-4515-8f73-284ac3025149:command",
+        "debug-e2a9b47c-0470-4500-94e2-0ec310f85ed9:tool:0",
+        "debug-e2a9b47c-0470-4500-94e2-0ec310f85ed9:tool:1",
+        "invocation-4cc1cccf-e464-4547-9587-4611101d5862:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.048429,
+          "cmd_ms": 369.736847,
+          "store_ms": 176.581569,
+          "cpu_ms": 22.112497,
+          "total_ms": 581.03116,
+          "skipped": 29,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.341737,
+          "cmd_ms": 264.740658,
+          "store_ms": 137.270807,
+          "cpu_ms": 20.930927,
+          "total_ms": 406.444003,
+          "skipped": 20,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.142551,
+          "cmd_ms": 211.866548,
+          "store_ms": 96.830082,
+          "cpu_ms": 15.543187,
+          "total_ms": 312.256748,
+          "skipped": 15,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 1.231602,
+          "cmd_ms": 304.004917,
+          "store_ms": 167.852765,
+          "cpu_ms": 26.621282,
+          "total_ms": 483.318806,
+          "skipped": 24,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.192042,
+          "cmd_ms": 313.570582,
+          "store_ms": 178.605832,
+          "cpu_ms": 17.351404,
+          "total_ms": 497.464775,
+          "skipped": 24,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.283602,
+          "cmd_ms": 267.418687,
+          "store_ms": 152.625925,
+          "cpu_ms": 16.840861,
+          "total_ms": 431.977044,
+          "skipped": 21,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.690067,
+          "cmd_ms": 375.994982,
+          "store_ms": 275.860265,
+          "cpu_ms": 27.813229,
+          "total_ms": 662.751832,
+          "skipped": 33,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.848655,
+          "cmd_ms": 502.868443,
+          "store_ms": 212.266451,
+          "cpu_ms": 29.644718,
+          "total_ms": 720.348498,
+          "skipped": 36,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        },
+        {
+          "wake_ms": 0.297173,
+          "cmd_ms": 67.74764,
+          "store_ms": 194.674758,
+          "cpu_ms": 24.814807,
+          "total_ms": 269.111512,
+          "skipped": 0,
+          "thread": 745,
+          "cmd_thread": 746,
+          "store_thread": 746
+        }
+      ],
+      "jobs": 9,
+      "delta": {
+        "accel_worker_finishes": 1526,
+        "accel_worker_grants": 1526,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 9,
+        "jobs_cpu_caliber": 9,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 9,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 2,
+        "sc_pf_writes": 6,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 1,
+        "smp_ai_moved": 0,
+        "smp_ai_restored": 0,
+        "smp_sensor_already": 3,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 1,
+        "smp_sensor_restored": 1,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.0023042088378938262,
+      "frames": 881,
+      "hz": 24.801321100628986,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 28.867591975,
+        "background": 1524,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 6.866518609,
+          "1": 6.826013888,
+          "2": 6.733379612,
+          "3": 6.802333006
+        },
+        "planned": 1043,
+        "edquot": 1112,
+        "browser": {
+          "snapshot": 18,
+          "status": 67,
+          "glb": 2,
+          "streamBytes": 24079976
+        },
+        "inside": [
+          {
+            "buffer": 26,
+            "planning": 358,
+            "cpu": 66,
+            "browser": 73
+          },
+          {
+            "buffer": 2,
+            "planning": 27,
+            "cpu": 6,
+            "browser": 7
+          },
+          {
+            "buffer": 3,
+            "planning": 21,
+            "cpu": 7,
+            "browser": 8
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "execution": "rex-64a65a87-e776-4407-8d2a-40e866d0ef41",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r2",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 2.542968650988769,
+        "move_posture_ok": true,
+        "move_posture_s": 1.9469376079796348,
+        "total_s": 32.61403977498412,
+        "ttfm_s": 15.603028736,
+        "nav_error_mm": 0.0017604310114339872,
+        "rms_jerk_mps3": 11.729769764377272,
+        "sample_interval_ms": {
+          "count": 811,
+          "min": 17.057672,
+          "p50": 40.150326,
+          "p95": 44.049762,
+          "p99": 48.5182193,
+          "max": 68.081085,
+          "mean": 40.21440903082617,
+          "std": 2.815294813540284,
+          "p50_ci95": [
+            40.053053,
+            40.246577
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r2/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 180406173893873,
+          "end_ns": 180409100601837,
+          "invocation": "debug-2a15e218-a480-4599-9e6b-994241392248",
+          "framework_task": "task-006776bd",
+          "debug_id": "debug-2a15e218-a480-4599-9e6b-994241392248",
+          "status": "succeeded",
+          "elapsed_s": 2.542968650988769
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 180409100682093,
+          "end_ns": 180411570674159,
+          "invocation": "debug-be43ea4e-c21a-436d-a97a-1890d25c8b96",
+          "framework_task": "task-be259b0c",
+          "debug_id": "debug-be43ea4e-c21a-436d-a97a-1890d25c8b96",
+          "status": "succeeded",
+          "elapsed_s": 1.9469376079796348
+        }
+      ],
+      "commands": [
+        "debug-2a15e218-a480-4599-9e6b-994241392248:tool:0",
+        "debug-2a15e218-a480-4599-9e6b-994241392248:tool:1",
+        "debug-be43ea4e-c21a-436d-a97a-1890d25c8b96:command",
+        "invocation-fa1ce695-c91f-435b-9b31-ec6fddff13d9:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.031108,
+          "cmd_ms": 361.560328,
+          "store_ms": 116.556908,
+          "cpu_ms": 16.336539,
+          "total_ms": 487.420785,
+          "skipped": 24,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.228432,
+          "cmd_ms": 213.112938,
+          "store_ms": 122.61112,
+          "cpu_ms": 11.868639,
+          "total_ms": 339.672859,
+          "skipped": 16,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.032976,
+          "cmd_ms": 301.026983,
+          "store_ms": 145.064867,
+          "cpu_ms": 18.358527,
+          "total_ms": 449.061353,
+          "skipped": 22,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.144738,
+          "cmd_ms": 178.999293,
+          "store_ms": 130.065594,
+          "cpu_ms": 12.475958,
+          "total_ms": 310.985361,
+          "skipped": 15,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.129815,
+          "cmd_ms": 250.167977,
+          "store_ms": 107.991,
+          "cpu_ms": 13.928701,
+          "total_ms": 360.882503,
+          "skipped": 18,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.155119,
+          "cmd_ms": 187.937888,
+          "store_ms": 136.981213,
+          "cpu_ms": 22.818813,
+          "total_ms": 330.019725,
+          "skipped": 16,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.152705,
+          "cmd_ms": 248.712427,
+          "store_ms": 154.366126,
+          "cpu_ms": 9.805892,
+          "total_ms": 404.589961,
+          "skipped": 20,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.133104,
+          "cmd_ms": 256.588576,
+          "store_ms": 178.800226,
+          "cpu_ms": 12.788348,
+          "total_ms": 436.396706,
+          "skipped": 21,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.218425,
+          "cmd_ms": 152.764897,
+          "store_ms": 103.501316,
+          "cpu_ms": 12.827163,
+          "total_ms": 262.608696,
+          "skipped": 13,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.141183,
+          "cmd_ms": 233.729491,
+          "store_ms": 118.291026,
+          "cpu_ms": 15.914104,
+          "total_ms": 355.477235,
+          "skipped": 17,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        },
+        {
+          "wake_ms": 0.259441,
+          "cmd_ms": 188.607203,
+          "store_ms": 262.299086,
+          "cpu_ms": 30.087397,
+          "total_ms": 453.909676,
+          "skipped": 0,
+          "thread": 690,
+          "cmd_thread": 691,
+          "store_thread": 691
+        }
+      ],
+      "jobs": 11,
+      "delta": {
+        "accel_worker_finishes": 1678,
+        "accel_worker_grants": 1678,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 11,
+        "jobs_cpu_caliber": 11,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 11,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 1,
+        "sc_pf_writes": 6,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 0,
+        "smp_ai_moved": 1,
+        "smp_ai_restored": 1,
+        "smp_sensor_already": 1,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 3,
+        "smp_sensor_restored": 3,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.0017604310114339872,
+      "frames": 812,
+      "hz": 24.866708826516767,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 26.340788419,
+        "background": 1676,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 6.16325234,
+          "1": 5.983545818,
+          "2": 6.159297413,
+          "3": 6.081228831
+        },
+        "planned": 1041,
+        "edquot": 1061,
+        "browser": {
+          "snapshot": 16,
+          "status": 61,
+          "glb": 2,
+          "streamBytes": 24079976
+        },
+        "inside": [
+          {
+            "buffer": 24,
+            "planning": 379,
+            "cpu": 62,
+            "browser": 67
+          },
+          {
+            "buffer": 2,
+            "planning": 30,
+            "cpu": 7,
+            "browser": 7
+          },
+          {
+            "buffer": 3,
+            "planning": 19,
+            "cpu": 6,
+            "browser": 6
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "execution": "rex-aff0f2ae-a628-464d-a0c8-d84dd512a309",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r3",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 5.632522539992351,
+        "move_posture_ok": true,
+        "move_posture_s": 2.128695285995491,
+        "total_s": 52.39509533299133,
+        "ttfm_s": 29.521130636,
+        "nav_error_mm": 0.0027427433547797123,
+        "rms_jerk_mps3": 15.45051982382587,
+        "sample_interval_ms": {
+          "count": 1299,
+          "min": 7.641082,
+          "p50": 40.090915,
+          "p95": 48.98296529999999,
+          "p99": 62.19250646,
+          "max": 106.066063,
+          "mean": 40.343097,
+          "std": 6.387721500980791,
+          "p50_ci95": [
+            39.931253,
+            40.381371
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r3/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 180611914933900,
+          "end_ns": 180618210805315,
+          "invocation": "debug-51c583a4-589c-4b8e-8bbd-200c83391a95",
+          "framework_task": "task-ed537823",
+          "debug_id": "debug-51c583a4-589c-4b8e-8bbd-200c83391a95",
+          "status": "succeeded",
+          "elapsed_s": 5.632522539992351
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 180618211071878,
+          "end_ns": 180620731587317,
+          "invocation": "debug-5d2e6d6a-1402-46eb-8186-7e92e033396e",
+          "framework_task": "task-07a451bb",
+          "debug_id": "debug-5d2e6d6a-1402-46eb-8186-7e92e033396e",
+          "status": "succeeded",
+          "elapsed_s": 2.128695285995491
+        }
+      ],
+      "commands": [
+        "debug-51c583a4-589c-4b8e-8bbd-200c83391a95:tool:0",
+        "debug-51c583a4-589c-4b8e-8bbd-200c83391a95:tool:1",
+        "debug-5d2e6d6a-1402-46eb-8186-7e92e033396e:command",
+        "invocation-22d9e96d-e445-4fda-83b7-a9802e5c8e99:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.041458,
+          "cmd_ms": 403.604174,
+          "store_ms": 205.566069,
+          "cpu_ms": 41.162115,
+          "total_ms": 623.73681,
+          "skipped": 31,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.549004,
+          "cmd_ms": 399.165482,
+          "store_ms": 247.458415,
+          "cpu_ms": 27.188282,
+          "total_ms": 660.211085,
+          "skipped": 33,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 1.156675,
+          "cmd_ms": 125.128307,
+          "store_ms": 244.481902,
+          "cpu_ms": 23.142179,
+          "total_ms": 374.686363,
+          "skipped": 18,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.177022,
+          "cmd_ms": 68.204416,
+          "store_ms": 310.308591,
+          "cpu_ms": 25.059925,
+          "total_ms": 382.033154,
+          "skipped": 19,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.834052,
+          "cmd_ms": 69.041794,
+          "store_ms": 196.302935,
+          "cpu_ms": 23.703811,
+          "total_ms": 270.159808,
+          "skipped": 13,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.314709,
+          "cmd_ms": 170.397421,
+          "store_ms": 161.397563,
+          "cpu_ms": 25.180038,
+          "total_ms": 360.112537,
+          "skipped": 18,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.686427,
+          "cmd_ms": 239.642682,
+          "store_ms": 232.696005,
+          "cpu_ms": 27.638335,
+          "total_ms": 483.561718,
+          "skipped": 24,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.277999,
+          "cmd_ms": 209.823356,
+          "store_ms": 259.383006,
+          "cpu_ms": 25.561992,
+          "total_ms": 473.815453,
+          "skipped": 23,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        },
+        {
+          "wake_ms": 0.201175,
+          "cmd_ms": 303.610853,
+          "store_ms": 169.005407,
+          "cpu_ms": 19.284411,
+          "total_ms": 474.817095,
+          "skipped": 0,
+          "thread": 732,
+          "cmd_thread": 733,
+          "store_thread": 733
+        }
+      ],
+      "jobs": 9,
+      "delta": {
+        "accel_worker_finishes": 1578,
+        "accel_worker_grants": 1578,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 9,
+        "jobs_cpu_caliber": 9,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 9,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 1,
+        "sc_pf_writes": 8,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 1,
+        "smp_ai_moved": 0,
+        "smp_ai_restored": 0,
+        "smp_sensor_already": 3,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 1,
+        "smp_sensor_restored": 1,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.0027427433547797123,
+      "frames": 1300,
+      "hz": 24.787388038156813,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 42.606194259,
+        "background": 1576,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 9.131943572,
+          "1": 9.192678425,
+          "2": 9.373287739,
+          "3": 9.296764386
+        },
+        "planned": 1114,
+        "edquot": 1494,
+        "browser": {
+          "snapshot": 21,
+          "status": 78,
+          "glb": 2,
+          "streamBytes": 29148902
+        },
+        "inside": [
+          {
+            "buffer": 35,
+            "planning": 372,
+            "cpu": 84,
+            "browser": 108
+          },
+          {
+            "buffer": 5,
+            "planning": 33,
+            "cpu": 10,
+            "browser": 16
+          },
+          {
+            "buffer": 2,
+            "planning": 26,
+            "cpu": 5,
+            "browser": 6
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "execution": "rex-cb79b2a3-9513-4a5b-b121-32b22fd19c74",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r4",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 4.651743947004434,
+        "move_posture_ok": true,
+        "move_posture_s": 2.942359750973992,
+        "total_s": 49.89136729200254,
+        "ttfm_s": 26.174904362,
+        "nav_error_mm": 0.003707217307844036,
+        "rms_jerk_mps3": 14.610347439819783,
+        "sample_interval_ms": {
+          "count": 1237,
+          "min": 8.628049,
+          "p50": 40.212134,
+          "p95": 45.9668376,
+          "p99": 52.39237088000002,
+          "max": 138.410444,
+          "mean": 40.33046398625709,
+          "std": 5.025043563094051,
+          "p50_ci95": [
+            40.004482,
+            40.404982
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r4/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 180900289077370,
+          "end_ns": 180905315693372,
+          "invocation": "debug-d79ea1da-1fe7-4380-902a-f6ec5270796b",
+          "framework_task": "task-ee0bae33",
+          "debug_id": "debug-d79ea1da-1fe7-4380-902a-f6ec5270796b",
+          "status": "succeeded",
+          "elapsed_s": 4.651743947004434
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 180905315760751,
+          "end_ns": 180908700363778,
+          "invocation": "debug-c2980d95-675a-45da-ac03-af06999c96ae",
+          "framework_task": "task-2edd525e",
+          "debug_id": "debug-c2980d95-675a-45da-ac03-af06999c96ae",
+          "status": "succeeded",
+          "elapsed_s": 2.942359750973992
+        }
+      ],
+      "commands": [
+        "debug-c2980d95-675a-45da-ac03-af06999c96ae:command",
+        "debug-d79ea1da-1fe7-4380-902a-f6ec5270796b:tool:0",
+        "debug-d79ea1da-1fe7-4380-902a-f6ec5270796b:tool:1",
+        "invocation-ff5e6c43-65df-4e50-b186-ab1f2eb021ee:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.131276,
+          "cmd_ms": 309.30503,
+          "store_ms": 249.222025,
+          "cpu_ms": 24.64947,
+          "total_ms": 571.538681,
+          "skipped": 28,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 0.677141,
+          "cmd_ms": 347.264021,
+          "store_ms": 283.904586,
+          "cpu_ms": 21.934063,
+          "total_ms": 638.209488,
+          "skipped": 31,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 0.193082,
+          "cmd_ms": 210.564243,
+          "store_ms": 239.867001,
+          "cpu_ms": 28.724323,
+          "total_ms": 464.165562,
+          "skipped": 23,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 0.689696,
+          "cmd_ms": 226.679879,
+          "store_ms": 227.798585,
+          "cpu_ms": 29.059768,
+          "total_ms": 457.638846,
+          "skipped": 22,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 0.174697,
+          "cmd_ms": 119.348879,
+          "store_ms": 307.332376,
+          "cpu_ms": 30.94313,
+          "total_ms": 432.966618,
+          "skipped": 22,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 1.065666,
+          "cmd_ms": 300.107402,
+          "store_ms": 751.339831,
+          "cpu_ms": 26.966311,
+          "total_ms": 1055.987719,
+          "skipped": 52,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 0.150455,
+          "cmd_ms": 187.226091,
+          "store_ms": 319.408101,
+          "cpu_ms": 29.557653,
+          "total_ms": 514.281819,
+          "skipped": 25,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        },
+        {
+          "wake_ms": 0.30906,
+          "cmd_ms": 203.194924,
+          "store_ms": 481.593065,
+          "cpu_ms": 38.867131,
+          "total_ms": 692.49213,
+          "skipped": 0,
+          "thread": 839,
+          "cmd_thread": 840,
+          "store_thread": 840
+        }
+      ],
+      "jobs": 8,
+      "delta": {
+        "accel_worker_finishes": 1679,
+        "accel_worker_grants": 1679,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 8,
+        "jobs_cpu_caliber": 8,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 8,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 2,
+        "sc_pf_writes": 8,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 1,
+        "smp_ai_moved": 0,
+        "smp_ai_restored": 0,
+        "smp_sensor_already": 2,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 2,
+        "smp_sensor_restored": 2,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.003707217307844036,
+      "frames": 1238,
+      "hz": 24.795152377635873,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 40.184309827,
+        "background": 1677,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 8.852762195,
+          "1": 9.035856777,
+          "2": 9.291977976,
+          "3": 8.999762545
+        },
+        "planned": 1168,
+        "edquot": 1499,
+        "browser": {
+          "snapshot": 22,
+          "status": 78,
+          "glb": 2,
+          "streamBytes": 32442349
+        },
+        "inside": [
+          {
+            "buffer": 34,
+            "planning": 413,
+            "cpu": 85,
+            "browser": 103
+          },
+          {
+            "buffer": 4,
+            "planning": 44,
+            "cpu": 12,
+            "browser": 12
+          },
+          {
+            "buffer": 3,
+            "planning": 32,
+            "cpu": 7,
+            "browser": 9
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "execution": "rex-962a8763-b587-48dc-8a44-4368ee145550",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r5",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 2.106903253006749,
+        "move_posture_ok": true,
+        "move_posture_s": 1.2175951829995029,
+        "total_s": 36.7536988290085,
+        "ttfm_s": 20.952378291,
+        "nav_error_mm": 0.003645064781826092,
+        "rms_jerk_mps3": 16.19985328210231,
+        "sample_interval_ms": {
+          "count": 914,
+          "min": 9.084969,
+          "p50": 40.134080499999996,
+          "p95": 44.467457350000004,
+          "p99": 51.12079688,
+          "max": 73.271482,
+          "mean": 40.20947181072208,
+          "std": 3.4280172300807226,
+          "p50_ci95": [
+            40.028566,
+            40.232600500000004
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r5/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 182601247951578,
+          "end_ns": 182603817196683,
+          "invocation": "debug-86ff33fc-3468-42f0-97a6-f82732aa34ef",
+          "framework_task": "task-4c477240",
+          "debug_id": "debug-86ff33fc-3468-42f0-97a6-f82732aa34ef",
+          "status": "succeeded",
+          "elapsed_s": 2.106903253006749
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 182603817274487,
+          "end_ns": 182605460624931,
+          "invocation": "debug-1cb5184b-503e-4aa8-91ce-c0572d766f97",
+          "framework_task": "task-f134cfdb",
+          "debug_id": "debug-1cb5184b-503e-4aa8-91ce-c0572d766f97",
+          "status": "succeeded",
+          "elapsed_s": 1.2175951829995029
+        }
+      ],
+      "commands": [
+        "debug-1cb5184b-503e-4aa8-91ce-c0572d766f97:command",
+        "debug-86ff33fc-3468-42f0-97a6-f82732aa34ef:tool:0",
+        "debug-86ff33fc-3468-42f0-97a6-f82732aa34ef:tool:1",
+        "invocation-16564c67-e547-4d89-9c27-b75da699b921:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.181792,
+          "cmd_ms": 304.082884,
+          "store_ms": 215.107591,
+          "cpu_ms": 26.002461,
+          "total_ms": 531.484972,
+          "skipped": 26,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.22225,
+          "cmd_ms": 338.314374,
+          "store_ms": 138.50402,
+          "cpu_ms": 126.036966,
+          "total_ms": 552.877924,
+          "skipped": 27,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.204937,
+          "cmd_ms": 71.950773,
+          "store_ms": 136.718461,
+          "cpu_ms": 19.738594,
+          "total_ms": 215.328889,
+          "skipped": 10,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.128972,
+          "cmd_ms": 29.624666,
+          "store_ms": 80.715665,
+          "cpu_ms": 13.849827,
+          "total_ms": 121.659035,
+          "skipped": 6,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 3.839512,
+          "cmd_ms": 218.574256,
+          "store_ms": 183.991863,
+          "cpu_ms": 22.434655,
+          "total_ms": 407.132084,
+          "skipped": 20,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.672846,
+          "cmd_ms": 152.742883,
+          "store_ms": 288.434198,
+          "cpu_ms": 20.140117,
+          "total_ms": 445.937478,
+          "skipped": 22,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.166266,
+          "cmd_ms": 173.832232,
+          "store_ms": 157.588929,
+          "cpu_ms": 15.33389,
+          "total_ms": 333.322181,
+          "skipped": 16,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.134235,
+          "cmd_ms": 399.473192,
+          "store_ms": 200.293631,
+          "cpu_ms": 14.325329,
+          "total_ms": 601.32795,
+          "skipped": 30,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.167809,
+          "cmd_ms": 119.159932,
+          "store_ms": 160.614449,
+          "cpu_ms": 13.584749,
+          "total_ms": 280.449862,
+          "skipped": 14,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        },
+        {
+          "wake_ms": 0.425812,
+          "cmd_ms": 157.929748,
+          "store_ms": 176.523519,
+          "cpu_ms": 14.138842,
+          "total_ms": 337.923924,
+          "skipped": 0,
+          "thread": 779,
+          "cmd_thread": 781,
+          "store_thread": 781
+        }
+      ],
+      "jobs": 10,
+      "delta": {
+        "accel_worker_finishes": 1671,
+        "accel_worker_grants": 1671,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 10,
+        "jobs_cpu_caliber": 10,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 10,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 1,
+        "sc_pf_writes": 7,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 0,
+        "smp_ai_moved": 1,
+        "smp_ai_restored": 1,
+        "smp_sensor_already": 3,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 1,
+        "smp_sensor_restored": 1,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.003645064781826092,
+      "frames": 915,
+      "hz": 24.86976214726959,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 31.277190231,
+        "background": 1669,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 7.065925196,
+          "1": 6.97422941,
+          "2": 7.033128374,
+          "3": 7.205885059
+        },
+        "planned": 1130,
+        "edquot": 1165,
+        "browser": {
+          "snapshot": 19,
+          "status": 65,
+          "glb": 2,
+          "streamBytes": 25292474
+        },
+        "inside": [
+          {
+            "buffer": 27,
+            "planning": 393,
+            "cpu": 72,
+            "browser": 81
+          },
+          {
+            "buffer": 2,
+            "planning": 27,
+            "cpu": 6,
+            "browser": 6
+          },
+          {
+            "buffer": 2,
+            "planning": 36,
+            "cpu": 4,
+            "browser": 4
+          }
+        ]
+      }
+    },
+    {
+      "round": 6,
+      "execution": "rex-f8aa9ad0-c4c2-4f59-b887-8f5d9f32c848",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r6",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 2.1201504729979206,
+        "move_posture_ok": true,
+        "move_posture_s": 1.7177854000183288,
+        "total_s": 35.902411618997576,
+        "ttfm_s": 21.313978595,
+        "nav_error_mm": 0.0024689967945295773,
+        "rms_jerk_mps3": 17.240549791695866,
+        "sample_interval_ms": {
+          "count": 893,
+          "min": 12.398735,
+          "p50": 40.134256,
+          "p95": 45.2401364,
+          "p99": 49.688100600000006,
+          "max": 70.543661,
+          "mean": 40.200863493841005,
+          "std": 3.253965162885526,
+          "p50_ci95": [
+            39.963008,
+            40.281805
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r6/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 182796253093522,
+          "end_ns": 182798904913055,
+          "invocation": "debug-cc90e78d-be94-4535-b390-649219ce560b",
+          "framework_task": "task-5a6c08b3",
+          "debug_id": "debug-cc90e78d-be94-4535-b390-649219ce560b",
+          "status": "succeeded",
+          "elapsed_s": 2.1201504729979206
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 182798905046866,
+          "end_ns": 182801097665102,
+          "invocation": "debug-d3620896-b163-41a6-8e30-3458e4bf418f",
+          "framework_task": "task-646735e8",
+          "debug_id": "debug-d3620896-b163-41a6-8e30-3458e4bf418f",
+          "status": "succeeded",
+          "elapsed_s": 1.7177854000183288
+        }
+      ],
+      "commands": [
+        "debug-cc90e78d-be94-4535-b390-649219ce560b:tool:0",
+        "debug-cc90e78d-be94-4535-b390-649219ce560b:tool:1",
+        "debug-d3620896-b163-41a6-8e30-3458e4bf418f:command",
+        "invocation-f6fd8404-06f9-4816-acab-80e7f2097a22:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.062985,
+          "cmd_ms": 129.058198,
+          "store_ms": 38.689689,
+          "cpu_ms": 11.182599,
+          "total_ms": 174.630866,
+          "skipped": 8,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.178401,
+          "cmd_ms": 56.803299,
+          "store_ms": 82.822974,
+          "cpu_ms": 8.330797,
+          "total_ms": 144.086769,
+          "skipped": 7,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.220817,
+          "cmd_ms": 135.960544,
+          "store_ms": 113.934819,
+          "cpu_ms": 15.829967,
+          "total_ms": 252.637826,
+          "skipped": 12,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.151674,
+          "cmd_ms": 29.531063,
+          "store_ms": 131.507709,
+          "cpu_ms": 10.078304,
+          "total_ms": 165.525702,
+          "skipped": 8,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.286693,
+          "cmd_ms": 48.673735,
+          "store_ms": 139.257017,
+          "cpu_ms": 17.893519,
+          "total_ms": 194.131384,
+          "skipped": 9,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.120999,
+          "cmd_ms": 39.303911,
+          "store_ms": 105.658269,
+          "cpu_ms": 12.689487,
+          "total_ms": 146.418508,
+          "skipped": 7,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.183016,
+          "cmd_ms": 68.369562,
+          "store_ms": 159.479815,
+          "cpu_ms": 16.790489,
+          "total_ms": 234.570638,
+          "skipped": 11,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.107975,
+          "cmd_ms": 47.650189,
+          "store_ms": 160.851446,
+          "cpu_ms": 21.498792,
+          "total_ms": 209.828682,
+          "skipped": 10,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.203027,
+          "cmd_ms": 28.376761,
+          "store_ms": 113.606961,
+          "cpu_ms": 12.269892,
+          "total_ms": 146.708321,
+          "skipped": 7,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.224892,
+          "cmd_ms": 395.356583,
+          "store_ms": 80.404133,
+          "cpu_ms": 12.954821,
+          "total_ms": 479.13877,
+          "skipped": 23,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.199482,
+          "cmd_ms": 92.676778,
+          "store_ms": 107.815897,
+          "cpu_ms": 19.958319,
+          "total_ms": 212.849142,
+          "skipped": 10,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.159391,
+          "cmd_ms": 131.577303,
+          "store_ms": 135.548801,
+          "cpu_ms": 10.653929,
+          "total_ms": 270.725686,
+          "skipped": 13,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.142143,
+          "cmd_ms": 131.608808,
+          "store_ms": 145.697087,
+          "cpu_ms": 21.383978,
+          "total_ms": 281.562291,
+          "skipped": 14,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.246706,
+          "cmd_ms": 152.198156,
+          "store_ms": 564.834142,
+          "cpu_ms": 17.955006,
+          "total_ms": 719.98868,
+          "skipped": 36,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.130425,
+          "cmd_ms": 168.044398,
+          "store_ms": 164.360869,
+          "cpu_ms": 15.720267,
+          "total_ms": 333.077211,
+          "skipped": 0,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        }
+      ],
+      "jobs": 15,
+      "delta": {
+        "accel_worker_finishes": 1725,
+        "accel_worker_grants": 1725,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 15,
+        "jobs_cpu_caliber": 15,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 15,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 0,
+        "sc_pf_writes": 7,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 1,
+        "smp_ai_moved": 0,
+        "smp_ai_restored": 0,
+        "smp_sensor_already": 1,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 3,
+        "smp_sensor_restored": 3,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.0024689967945295773,
+      "frames": 894,
+      "hz": 24.875087575002112,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 29.962681594,
+        "background": 1723,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 6.745451909,
+          "1": 7.101699557,
+          "2": 6.848879682,
+          "3": 6.861332905
+        },
+        "planned": 1100,
+        "edquot": 1187,
+        "browser": {
+          "snapshot": 18,
+          "status": 69,
+          "glb": 2,
+          "streamBytes": 30004208
+        },
+        "inside": [
+          {
+            "buffer": 27,
+            "planning": 382,
+            "cpu": 68,
+            "browser": 77
+          },
+          {
+            "buffer": 2,
+            "planning": 52,
+            "cpu": 7,
+            "browser": 7
+          },
+          {
+            "buffer": 2,
+            "planning": 25,
+            "cpu": 5,
+            "browser": 5
+          }
+        ]
+      }
+    },
+    {
+      "round": 7,
+      "execution": "rex-e73b3e60-a61e-4ff3-8bc6-1b3efa80c4ff",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r7",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 2.068775129999267,
+        "move_posture_ok": true,
+        "move_posture_s": 1.5557641110208351,
+        "total_s": 35.76292353597819,
+        "ttfm_s": 21.067102614,
+        "nav_error_mm": 0.004232548766440128,
+        "rms_jerk_mps3": 15.783291732586449,
+        "sample_interval_ms": {
+          "count": 890,
+          "min": 16.248522,
+          "p50": 40.158303000000004,
+          "p95": 44.4553581,
+          "p99": 50.15257277000001,
+          "max": 68.472675,
+          "mean": 40.18343651235953,
+          "std": 3.194323305170664,
+          "p50_ci95": [
+            40.0694725,
+            40.2859005
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r7/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 183007152905061,
+          "end_ns": 183009534828752,
+          "invocation": "debug-8cd113ab-c49f-4a77-822a-9890f54ee371",
+          "framework_task": "task-d022427e",
+          "debug_id": "debug-8cd113ab-c49f-4a77-822a-9890f54ee371",
+          "status": "succeeded",
+          "elapsed_s": 2.068775129999267
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 183009534843644,
+          "end_ns": 183011513073205,
+          "invocation": "debug-7ef943fc-30bc-44c9-8593-82af684220de",
+          "framework_task": "task-9acf8413",
+          "debug_id": "debug-7ef943fc-30bc-44c9-8593-82af684220de",
+          "status": "succeeded",
+          "elapsed_s": 1.5557641110208351
+        }
+      ],
+      "commands": [
+        "debug-7ef943fc-30bc-44c9-8593-82af684220de:command",
+        "debug-8cd113ab-c49f-4a77-822a-9890f54ee371:tool:0",
+        "debug-8cd113ab-c49f-4a77-822a-9890f54ee371:tool:1",
+        "invocation-9ddd5ec2-7477-4f87-a40f-ba09bf217996:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.049605,
+          "cmd_ms": 102.440735,
+          "store_ms": 89.790292,
+          "cpu_ms": 12.29861,
+          "total_ms": 203.356696,
+          "skipped": 10,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.205738,
+          "cmd_ms": 54.413945,
+          "store_ms": 125.724915,
+          "cpu_ms": 10.684806,
+          "total_ms": 182.052305,
+          "skipped": 9,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.264814,
+          "cmd_ms": 193.188053,
+          "store_ms": 149.320835,
+          "cpu_ms": 22.385809,
+          "total_ms": 350.817287,
+          "skipped": 17,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.148939,
+          "cmd_ms": 138.040683,
+          "store_ms": 110.544085,
+          "cpu_ms": 10.561468,
+          "total_ms": 251.128607,
+          "skipped": 12,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.158806,
+          "cmd_ms": 97.722434,
+          "store_ms": 168.855814,
+          "cpu_ms": 15.475357,
+          "total_ms": 270.515247,
+          "skipped": 13,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.20636,
+          "cmd_ms": 683.115651,
+          "store_ms": 131.426468,
+          "cpu_ms": 61.37264,
+          "total_ms": 826.784723,
+          "skipped": 41,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.213782,
+          "cmd_ms": 126.223632,
+          "store_ms": 76.727811,
+          "cpu_ms": 14.737279,
+          "total_ms": 206.596314,
+          "skipped": 10,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.149059,
+          "cmd_ms": 146.414778,
+          "store_ms": 101.30105,
+          "cpu_ms": 16.068082,
+          "total_ms": 253.155022,
+          "skipped": 12,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.128111,
+          "cmd_ms": 30.610532,
+          "store_ms": 107.131446,
+          "cpu_ms": 12.875363,
+          "total_ms": 141.05172,
+          "skipped": 7,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.196876,
+          "cmd_ms": 32.458804,
+          "store_ms": 123.891083,
+          "cpu_ms": 10.543519,
+          "total_ms": 159.167419,
+          "skipped": 8,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.141825,
+          "cmd_ms": 38.702895,
+          "store_ms": 167.939109,
+          "cpu_ms": 20.775062,
+          "total_ms": 209.293439,
+          "skipped": 10,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.163375,
+          "cmd_ms": 45.635551,
+          "store_ms": 117.530242,
+          "cpu_ms": 17.275052,
+          "total_ms": 165.738888,
+          "skipped": 8,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.160061,
+          "cmd_ms": 72.151722,
+          "store_ms": 433.4988,
+          "cpu_ms": 27.188555,
+          "total_ms": 508.704244,
+          "skipped": 25,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        },
+        {
+          "wake_ms": 0.185451,
+          "cmd_ms": 113.545196,
+          "store_ms": 205.871753,
+          "cpu_ms": 19.38917,
+          "total_ms": 327.124019,
+          "skipped": 0,
+          "thread": 749,
+          "cmd_thread": 750,
+          "store_thread": 750
+        }
+      ],
+      "jobs": 14,
+      "delta": {
+        "accel_worker_finishes": 1622,
+        "accel_worker_grants": 1622,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 14,
+        "jobs_cpu_caliber": 14,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 14,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 0,
+        "sc_pf_writes": 6,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 1,
+        "smp_ai_moved": 0,
+        "smp_ai_restored": 0,
+        "smp_sensor_already": 1,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 3,
+        "smp_sensor_restored": 3,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.004232548766440128,
+      "frames": 891,
+      "hz": 24.885875544577225,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 30.635404171,
+        "background": 1620,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 8.155647236,
+          "1": 7.98740822,
+          "2": 7.789987518,
+          "3": 8.157291723
+        },
+        "planned": 991,
+        "edquot": 1167,
+        "browser": {
+          "snapshot": 21,
+          "status": 76,
+          "glb": 2,
+          "streamBytes": 33864231
+        },
+        "inside": [
+          {
+            "buffer": 28,
+            "planning": 441,
+            "cpu": 58,
+            "browser": 77
+          },
+          {
+            "buffer": 2,
+            "planning": 66,
+            "cpu": 6,
+            "browser": 6
+          },
+          {
+            "buffer": 2,
+            "planning": 60,
+            "cpu": 5,
+            "browser": 5
+          }
+        ]
+      }
+    },
+    {
+      "round": 8,
+      "execution": "rex-b2c97a29-0ce7-48bb-9500-57dd698d327b",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r8",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 1.8235282700043172,
+        "move_posture_ok": true,
+        "move_posture_s": 1.218813641986344,
+        "total_s": 40.04234080799506,
+        "ttfm_s": 21.530103072,
+        "nav_error_mm": 0.003542198938502387,
+        "rms_jerk_mps3": 13.424751794071472,
+        "sample_interval_ms": {
+          "count": 996,
+          "min": 6.170149,
+          "p50": 40.1498135,
+          "p95": 45.1918405,
+          "p99": 51.39811564999998,
+          "max": 72.248261,
+          "mean": 40.192583507028125,
+          "std": 3.946287114107981,
+          "p50_ci95": [
+            40.019639,
+            40.272324
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r8/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 183200317311436,
+          "end_ns": 183202496112879,
+          "invocation": "debug-c7c95bc3-1ac2-4728-8aaa-ed3aef21b5f1",
+          "framework_task": "task-d3ab8d4b",
+          "debug_id": "debug-c7c95bc3-1ac2-4728-8aaa-ed3aef21b5f1",
+          "status": "succeeded",
+          "elapsed_s": 1.8235282700043172
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 183202496194603,
+          "end_ns": 183204030281413,
+          "invocation": "debug-13599ea1-f254-4661-92c8-cf315499590b",
+          "framework_task": "task-76a59fc7",
+          "debug_id": "debug-13599ea1-f254-4661-92c8-cf315499590b",
+          "status": "succeeded",
+          "elapsed_s": 1.218813641986344
+        }
+      ],
+      "commands": [
+        "debug-13599ea1-f254-4661-92c8-cf315499590b:command",
+        "debug-c7c95bc3-1ac2-4728-8aaa-ed3aef21b5f1:tool:0",
+        "debug-c7c95bc3-1ac2-4728-8aaa-ed3aef21b5f1:tool:1",
+        "invocation-eb1736e1-41f3-4e5b-83e2-baf1d21326ef:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.092276,
+          "cmd_ms": 246.176698,
+          "store_ms": 147.691788,
+          "cpu_ms": 19.401665,
+          "total_ms": 402.46528,
+          "skipped": 20,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        },
+        {
+          "wake_ms": 0.196816,
+          "cmd_ms": 243.518632,
+          "store_ms": 145.737969,
+          "cpu_ms": 15.367061,
+          "total_ms": 393.175441,
+          "skipped": 19,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        },
+        {
+          "wake_ms": 0.132792,
+          "cmd_ms": 90.494037,
+          "store_ms": 217.138901,
+          "cpu_ms": 12.74571,
+          "total_ms": 311.556524,
+          "skipped": 15,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        },
+        {
+          "wake_ms": 0.206286,
+          "cmd_ms": 62.638473,
+          "store_ms": 318.820399,
+          "cpu_ms": 19.596778,
+          "total_ms": 385.560797,
+          "skipped": 19,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        },
+        {
+          "wake_ms": 0.201493,
+          "cmd_ms": 106.862778,
+          "store_ms": 163.742787,
+          "cpu_ms": 13.024498,
+          "total_ms": 274.343209,
+          "skipped": 13,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        },
+        {
+          "wake_ms": 4.915151,
+          "cmd_ms": 41.429374,
+          "store_ms": 128.277933,
+          "cpu_ms": 13.603324,
+          "total_ms": 178.802876,
+          "skipped": 8,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        },
+        {
+          "wake_ms": 0.743796,
+          "cmd_ms": 6098.552932,
+          "store_ms": 263.023369,
+          "cpu_ms": 31.687924,
+          "total_ms": 6365.560364,
+          "skipped": 0,
+          "thread": 689,
+          "cmd_thread": 690,
+          "store_thread": 690
+        }
+      ],
+      "jobs": 7,
+      "delta": {
+        "accel_worker_finishes": 1863,
+        "accel_worker_grants": 1863,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 7,
+        "jobs_cpu_caliber": 7,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 7,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 1,
+        "sc_pf_writes": 6,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 1,
+        "smp_ai_moved": 0,
+        "smp_ai_restored": 0,
+        "smp_sensor_already": 3,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 1,
+        "smp_sensor_restored": 1,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.003542198938502387,
+      "frames": 997,
+      "hz": 24.880212037754156,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 35.280054196,
+        "background": 1861,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 8.363088485,
+          "1": 8.160644731,
+          "2": 8.550190291,
+          "3": 8.13792893
+        },
+        "planned": 1237,
+        "edquot": 1328,
+        "browser": {
+          "snapshot": 20,
+          "status": 82,
+          "glb": 2,
+          "streamBytes": 35638868
+        },
+        "inside": [
+          {
+            "buffer": 30,
+            "planning": 419,
+            "cpu": 78,
+            "browser": 90
+          },
+          {
+            "buffer": 2,
+            "planning": 50,
+            "cpu": 5,
+            "browser": 6
+          },
+          {
+            "buffer": 1,
+            "planning": 36,
+            "cpu": 4,
+            "browser": 3
+          }
+        ]
+      }
+    },
+    {
+      "round": 9,
+      "execution": "rex-758c8d63-cbf3-4fb9-85f6-4bb1699929a1",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r9",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 1.843418300995836,
+        "move_posture_ok": true,
+        "move_posture_s": 1.533809743996244,
+        "total_s": 32.23572580900509,
+        "ttfm_s": 17.539783612,
+        "nav_error_mm": 0.0015662439241991243,
+        "rms_jerk_mps3": 16.08608158744633,
+        "sample_interval_ms": {
+          "count": 801,
+          "min": 8.357705,
+          "p50": 40.136085,
+          "p95": 44.816312,
+          "p99": 49.056747,
+          "max": 73.772973,
+          "mean": 40.247360887640426,
+          "std": 3.306477682008237,
+          "p50_ci95": [
+            40.00896362500001,
+            40.267136
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r9/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 183381981409628,
+          "end_ns": 183384242640162,
+          "invocation": "debug-00be28a7-483d-4ba8-8a96-4200aa4f8d9a",
+          "framework_task": "task-92a55afe",
+          "debug_id": "debug-00be28a7-483d-4ba8-8a96-4200aa4f8d9a",
+          "status": "succeeded",
+          "elapsed_s": 1.843418300995836
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 183384242738863,
+          "end_ns": 183386265108329,
+          "invocation": "debug-018717cb-0a50-40f0-9110-8aad13525ca4",
+          "framework_task": "task-1db50fa7",
+          "debug_id": "debug-018717cb-0a50-40f0-9110-8aad13525ca4",
+          "status": "succeeded",
+          "elapsed_s": 1.533809743996244
+        }
+      ],
+      "commands": [
+        "debug-00be28a7-483d-4ba8-8a96-4200aa4f8d9a:tool:0",
+        "debug-00be28a7-483d-4ba8-8a96-4200aa4f8d9a:tool:1",
+        "debug-018717cb-0a50-40f0-9110-8aad13525ca4:command",
+        "invocation-b0a38277-557a-4d35-aec7-3569a8f86e1a:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.033789,
+          "cmd_ms": 209.271028,
+          "store_ms": 139.401862,
+          "cpu_ms": 21.470907,
+          "total_ms": 356.809681,
+          "skipped": 17,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 1.454267,
+          "cmd_ms": 801.754025,
+          "store_ms": 305.132847,
+          "cpu_ms": 194.950944,
+          "total_ms": 1114.965806,
+          "skipped": 55,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 0.158346,
+          "cmd_ms": 378.625042,
+          "store_ms": 109.465643,
+          "cpu_ms": 12.096418,
+          "total_ms": 489.003012,
+          "skipped": 24,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 0.211106,
+          "cmd_ms": 349.389386,
+          "store_ms": 346.362694,
+          "cpu_ms": 33.062915,
+          "total_ms": 698.666512,
+          "skipped": 34,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 0.115264,
+          "cmd_ms": 276.58994,
+          "store_ms": 128.174686,
+          "cpu_ms": 11.84832,
+          "total_ms": 408.310472,
+          "skipped": 20,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 0.132076,
+          "cmd_ms": 255.074609,
+          "store_ms": 148.343251,
+          "cpu_ms": 12.332452,
+          "total_ms": 404.291383,
+          "skipped": 20,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 1.093952,
+          "cmd_ms": 333.852632,
+          "store_ms": 57.597744,
+          "cpu_ms": 13.11008,
+          "total_ms": 395.530515,
+          "skipped": 19,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        },
+        {
+          "wake_ms": 0.112797,
+          "cmd_ms": 250.730397,
+          "store_ms": 144.882731,
+          "cpu_ms": 17.410716,
+          "total_ms": 398.946171,
+          "skipped": 0,
+          "thread": 714,
+          "cmd_thread": 715,
+          "store_thread": 715
+        }
+      ],
+      "jobs": 8,
+      "delta": {
+        "accel_worker_finishes": 1524,
+        "accel_worker_grants": 1524,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 8,
+        "jobs_cpu_caliber": 8,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 8,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 0,
+        "sc_pf_writes": 7,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 0,
+        "smp_ai_moved": 1,
+        "smp_ai_restored": 1,
+        "smp_sensor_already": 1,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 3,
+        "smp_sensor_restored": 3,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.0015662439241991243,
+      "frames": 802,
+      "hz": 24.846349622568415,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 26.622702019,
+        "background": 1522,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 6.247014259,
+          "1": 6.25290798,
+          "2": 6.361506171,
+          "3": 6.323057556
+        },
+        "planned": 1013,
+        "edquot": 1058,
+        "browser": {
+          "snapshot": 17,
+          "status": 59,
+          "glb": 2,
+          "streamBytes": 24079976
+        },
+        "inside": [
+          {
+            "buffer": 24,
+            "planning": 384,
+            "cpu": 65,
+            "browser": 69
+          },
+          {
+            "buffer": 3,
+            "planning": 56,
+            "cpu": 5,
+            "browser": 6
+          },
+          {
+            "buffer": 1,
+            "planning": 24,
+            "cpu": 5,
+            "browser": 5
+          }
+        ]
+      }
+    },
+    {
+      "round": 10,
+      "execution": "rex-a414b0cd-2c74-4deb-8267-bd2cae18f7e8",
+      "directory": "D2-formal-motion-S4-E-v218a-opt12-cycles-r10",
+      "passed": true,
+      "metric": {
+        "round": 1,
+        "load": "S4",
+        "nav_ok": true,
+        "nav_error_msg": "",
+        "set_opening_ok": true,
+        "set_opening_s": 2.4495459250174463,
+        "move_posture_ok": true,
+        "move_posture_s": 1.1159453800064512,
+        "total_s": 33.145613700995455,
+        "ttfm_s": 19.21596403,
+        "nav_error_mm": 0.003106278557588392,
+        "rms_jerk_mps3": 14.558476022794089,
+        "sample_interval_ms": {
+          "count": 824,
+          "min": 20.821284,
+          "p50": 40.1857715,
+          "p95": 44.777983649999996,
+          "p99": 49.850659799999995,
+          "max": 61.145014,
+          "mean": 40.224593091019415,
+          "std": 3.1973275368517973,
+          "p50_ci95": [
+            40.065392025,
+            40.3356815
+          ]
+        },
+        "trajectory_file": "/home/oslab/core_race/EmbodiedOS-Sim/build/bench/D2-formal-motion-S4-E-v218a-opt12-cycles-r10/ctrl_S4_r1.jsonl"
+      },
+      "actuators": [
+        {
+          "role": "end_effector",
+          "task": "SetOpening",
+          "input": {
+            "tools": [
+              {
+                "tool_ref": "component://tool/left",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              },
+              {
+                "tool_ref": "component://tool/right",
+                "target_position_m": 0.03,
+                "maximum_force_n": 60.0,
+                "hold": false
+              }
+            ]
+          },
+          "begin_ns": 183564610352749,
+          "end_ns": 183567575943824,
+          "invocation": "debug-b0ee4de8-4fd8-4a60-94b4-476e890ff2fa",
+          "framework_task": "task-9b2f1321",
+          "debug_id": "debug-b0ee4de8-4fd8-4a60-94b4-476e890ff2fa",
+          "status": "succeeded",
+          "elapsed_s": 2.4495459250174463
+        },
+        {
+          "role": "manipulator_motion",
+          "task": "MoveToPosture",
+          "input": {
+            "posture": "travel"
+          },
+          "begin_ns": 183567576051893,
+          "end_ns": 183569023851361,
+          "invocation": "debug-cabdb05f-aca9-4859-833b-bb7752773ef3",
+          "framework_task": "task-0640940a",
+          "debug_id": "debug-cabdb05f-aca9-4859-833b-bb7752773ef3",
+          "status": "succeeded",
+          "elapsed_s": 1.1159453800064512
+        }
+      ],
+      "commands": [
+        "debug-b0ee4de8-4fd8-4a60-94b4-476e890ff2fa:tool:0",
+        "debug-b0ee4de8-4fd8-4a60-94b4-476e890ff2fa:tool:1",
+        "debug-cabdb05f-aca9-4859-833b-bb7752773ef3:command",
+        "invocation-23bb0c59-e918-4c73-b29f-5bce09075f90:command"
+      ],
+      "cycles": [
+        {
+          "wake_ms": 0.057431,
+          "cmd_ms": 43.536614,
+          "store_ms": 63.436546,
+          "cpu_ms": 19.9006,
+          "total_ms": 111.02067,
+          "skipped": 5,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.425697,
+          "cmd_ms": 23.471995,
+          "store_ms": 79.482894,
+          "cpu_ms": 18.500561,
+          "total_ms": 107.572509,
+          "skipped": 5,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.191451,
+          "cmd_ms": 59.372002,
+          "store_ms": 105.132766,
+          "cpu_ms": 13.895796,
+          "total_ms": 166.655879,
+          "skipped": 8,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.157934,
+          "cmd_ms": 26.84794,
+          "store_ms": 175.489814,
+          "cpu_ms": 16.643041,
+          "total_ms": 206.361074,
+          "skipped": 10,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.129426,
+          "cmd_ms": 128.064056,
+          "store_ms": 233.596821,
+          "cpu_ms": 22.001845,
+          "total_ms": 364.469217,
+          "skipped": 18,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.162077,
+          "cmd_ms": 193.009666,
+          "store_ms": 178.397142,
+          "cpu_ms": 13.40894,
+          "total_ms": 374.336851,
+          "skipped": 18,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.159741,
+          "cmd_ms": 138.804017,
+          "store_ms": 166.127269,
+          "cpu_ms": 10.254695,
+          "total_ms": 306.801164,
+          "skipped": 15,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.15663,
+          "cmd_ms": 158.310548,
+          "store_ms": 170.782572,
+          "cpu_ms": 15.731809,
+          "total_ms": 335.344837,
+          "skipped": 16,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.145642,
+          "cmd_ms": 154.802952,
+          "store_ms": 194.795845,
+          "cpu_ms": 17.400615,
+          "total_ms": 356.536912,
+          "skipped": 17,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.375619,
+          "cmd_ms": 138.248197,
+          "store_ms": 120.179376,
+          "cpu_ms": 12.243814,
+          "total_ms": 260.569256,
+          "skipped": 13,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.177396,
+          "cmd_ms": 237.383022,
+          "store_ms": 137.930605,
+          "cpu_ms": 13.029354,
+          "total_ms": 378.790277,
+          "skipped": 18,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.254765,
+          "cmd_ms": 117.856663,
+          "store_ms": 150.152774,
+          "cpu_ms": 15.087958,
+          "total_ms": 270.290718,
+          "skipped": 13,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.127166,
+          "cmd_ms": 43.238512,
+          "store_ms": 544.761471,
+          "cpu_ms": 23.620714,
+          "total_ms": 590.763002,
+          "skipped": 29,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        },
+        {
+          "wake_ms": 0.210189,
+          "cmd_ms": 30.683057,
+          "store_ms": 158.818076,
+          "cpu_ms": 16.861368,
+          "total_ms": 191.207743,
+          "skipped": 0,
+          "thread": 730,
+          "cmd_thread": 731,
+          "store_thread": 731
+        }
+      ],
+      "jobs": 14,
+      "delta": {
+        "accel_worker_finishes": 1605,
+        "accel_worker_grants": 1605,
+        "buffer_imported_objects": 10,
+        "jobs_completed": 14,
+        "jobs_cpu_caliber": 14,
+        "jobs_over_budget": 0,
+        "jobs_over_suppressed": 14,
+        "jobs_wall_fallback": 0,
+        "sc_pf_adj": 0,
+        "sc_pf_continued": 0,
+        "sc_pf_errors": 0,
+        "sc_pf_large": 0,
+        "sc_pf_maps": 0,
+        "sc_pf_pages": 0,
+        "sc_pf_throttles": 1,
+        "sc_pf_writes": 6,
+        "smp_ai_eligible": 1,
+        "smp_ai_failed": 0,
+        "smp_ai_local": 0,
+        "smp_ai_moved": 1,
+        "smp_ai_restored": 1,
+        "smp_sensor_already": 3,
+        "smp_sensor_cbs": 0,
+        "smp_sensor_clock_calls": 0,
+        "smp_sensor_clock_ns": 0,
+        "smp_sensor_cpu_changes": 0,
+        "smp_sensor_cpu_ns": 0,
+        "smp_sensor_eligible": 4,
+        "smp_sensor_failures": 0,
+        "smp_sensor_frames": 0,
+        "smp_sensor_futex_calls": 0,
+        "smp_sensor_futex_ns": 0,
+        "smp_sensor_imports": 4,
+        "smp_sensor_other_calls": 0,
+        "smp_sensor_other_ns": 0,
+        "smp_sensor_primary": 0,
+        "smp_sensor_relocated": 1,
+        "smp_sensor_restored": 1,
+        "smp_sensor_samples": 0,
+        "smp_sensor_secondary": 0,
+        "smp_sensor_skipped": 0,
+        "smp_sensor_slow_frames": 0,
+        "smp_sensor_vm_calls": 0,
+        "smp_sensor_vm_ns": 0,
+        "smp_sensor_wall_ns": 0,
+        "vision_frame_accepts": 4,
+        "vision_frame_rejects": 0
+      },
+      "control_exhaustions": 0,
+      "endpoint_mm": 0.003106278557588392,
+      "frames": 825,
+      "hz": 24.860413074588962,
+      "gate": 4,
+      "gate_allowed": 4,
+      "pressure": {
+        "duration": 27.368828525,
+        "background": 1603,
+        "foreground": 2,
+        "bytes": [
+          2097152
+        ],
+        "cpu": {
+          "0": 6.286880953,
+          "1": 6.843374813,
+          "2": 6.642541516,
+          "3": 6.468924919
+        },
+        "planned": 1137,
+        "edquot": 1118,
+        "browser": {
+          "snapshot": 18,
+          "status": 65,
+          "glb": 2,
+          "streamBytes": 25973437
+        },
+        "inside": [
+          {
+            "buffer": 25,
+            "planning": 457,
+            "cpu": 67,
+            "browser": 71
+          },
+          {
+            "buffer": 3,
+            "planning": 25,
+            "cpu": 6,
+            "browser": 8
+          },
+          {
+            "buffer": 1,
+            "planning": 34,
+            "cpu": 4,
+            "browser": 3
+          }
+        ]
+      }
+    }
+  ]
+}

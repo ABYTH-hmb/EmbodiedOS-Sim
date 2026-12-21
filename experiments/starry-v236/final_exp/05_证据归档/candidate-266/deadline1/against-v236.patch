@@ -1,0 +1,119 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -72,6 +72,61 @@
+ 
+ 
+ from contextlib import contextmanager as _contextmanager
++
++class PostureDepthExpired(BackendUnavailable):
++    """A partial observation can no longer meet the unchanged motion gate."""
++    def __init__(self, wire):
++        super().__init__("Posture image cannot meet the original freshness limit")
++        self.posture_wire = dict(wire)
++
++
++def _read_posture_body(response, wire, timeout):
++    """Bound only body I/O for a tagged, unstaged posture read, never a command."""
++    from time import monotonic_ns
++    from r1pro_abilities.managed_gate import LIMIT_NS
++    headers = response.headers
++    entered = int(headers["X-Semantic-Entered-Mono-Ns"])
++    capture = int(headers["X-Semantic-Captured-Mono-Ns"])
++    served = int(headers["X-Semantic-Served-Mono-Ns"])
++    if not 0 < entered <= capture <= served:
++        raise ValueError("Invalid posture capture clock")
++    sent = wire["sent_ns"]
++    # Use exactly the lower capture-time bound used by _read_sensor_frame.
++    earliest = max(sent, sent + capture - entered - max(1_000_000, (served - entered) // 100))
++    end = earliest + LIMIT_NS
++    wire.update(headers_ns=monotonic_ns(), limit_ns=LIMIT_NS, end_ns=end,
++                read_bytes=0, complete=False, method="bounded")
++    sock = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
++    total = getattr(response, "length", None)
++    if not sock or total is None or not hasattr(response, "read1"):
++        wire["method"] = "original"
++        payload = response.read()
++        wire.update(complete=True, read_bytes=len(payload), finished_ns=monotonic_ns())
++        return payload
++    parts = []
++    while wire["read_bytes"] < total:
++        remaining = (end - monotonic_ns()) / 1e9
++        if remaining <= 0:
++            wire["expired_ns"] = monotonic_ns()
++            raise PostureDepthExpired(wire)
++        sock.settimeout(min(timeout, remaining))
++        try:
++            piece = response.read1(min(65536, total - wire["read_bytes"]))
++        except TimeoutError as error:
++            now = monotonic_ns()
++            if now < end:
++                raise
++            wire["expired_ns"] = now
++            raise PostureDepthExpired(wire) from error
++        if not piece:
++            raise BackendUnavailable("Posture frame body truncated")
++        if not parts:
++            wire["first_bytes_ns"] = monotonic_ns()
++        parts.append(piece)
++        wire["read_bytes"] += len(piece)
++    wire.update(complete=True, finished_ns=monotonic_ns())
++    return b"".join(parts)
++
+ 
+ class _LocateLink:
+     """One caller, one snapshot and one post-request depth read. Never retry."""
+@@ -551,7 +606,16 @@
+                 staged=transport
+                 staged.upload(*motion)
+         sent = monotonic_ns() if timed else 0
+-        response, payload = staged.motion_frame(path) if staged is not None else self._request("GET", path)
++        posture_wire = None
++        if staged is None and motion is not None:
++            from r1pro_abilities.managed_gate import SCOPE
++            task, inv = SCOPE.get()
++            if task == "MoveToPosture" and inv and motion[1] == inv + ":command":
++                posture_wire = {"sent_ns": sent}
++        if posture_wire is not None:
++            response, payload = self._request("GET", path, _posture_wire=posture_wire)
++        else:
++            response, payload = staged.motion_frame(path) if staged is not None else self._request("GET", path)
+         received = monotonic_ns() if timed else 0
+         frame = SensorFrame(
+             sensor_id=sensor_id,
+@@ -586,6 +650,7 @@
+                                guest_request_ns=sent, guest_receive_ns=received, clock_guard_ns=guard,
+                                capture_earliest_ns=earliest, capture_latest_ns=latest, post_request_motion=True,
+                                **({"locate_wire":self._locate_get.get().trace} if self._locate_get.get() is not None else {}),
++                               **({"posture_wire":posture_wire} if posture_wire else {}),
+                                single_staged=staged is not None,
+                                upload_begin_ns=staged.upload_begin_ns if staged else None,
+                                upload_ack_ns=staged.upload_ack_ns if staged else None,
+@@ -762,7 +827,7 @@
+         except json.JSONDecodeError as error:
+             raise BackendRequestError("Runtime 返回的 JSON 无法解析") from error
+ 
+-    def _request(self, method: str, path: str, body: Any | None = None, *, _stop_trace=None) -> tuple[Any, bytes]:
++    def _request(self, method: str, path: str, body: Any | None = None, *, _stop_trace=None, _posture_wire=None) -> tuple[Any, bytes]:
+         if method == "GET" and body is None:
+             link = self._locate_get.get()
+             if link is not None:
+@@ -781,6 +846,8 @@
+         )
+         try:
+             with _checked_stop_urlopen(request, self.timeout_seconds, _stop_trace, self._stop_opener) as response:
++                if _posture_wire is not None:
++                    return response, _read_posture_body(response, _posture_wire, self.timeout_seconds)
+                 return response, response.read()
+         except urllib.error.HTTPError as error:
+             details = error.read().decode("utf-8", errors="replace")
+--- a/r1pro_abilities/managed_gate.py
++++ b/r1pro_abilities/managed_gate.py
+@@ -200,6 +200,8 @@
+             raise FrameRejected("Frame exceeds the permitted age or has an invalid clock")
+     except Exception as exc:
+         e.update(allowed=False,error_type=type(exc).__name__,hold_begin_ns=time.monotonic_ns())
++        if task == "MoveToPosture" and hasattr(exc, "posture_wire"):
++            e["posture_wire"] = exc.posture_wire
+         try:
+             backend.hold(backend.robot_id)
+             e["hold_confirmed"] = bool(backend.state(backend.robot_id).in_hold)

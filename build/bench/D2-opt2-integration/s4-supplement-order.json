@@ -1,0 +1,122 @@
+{
+  "profile": "matched-cohort-v1",
+  "protocol": "matched-s4-supplement-v1",
+  "replaced": [
+    "D2-formal-s4-candidates-opt2-feedback-r1",
+    "D2-formal-s4-candidates-opt12-cycles-r1"
+  ],
+  "runs": [
+    {
+      "directory": "D2-formal-s4-supplement-opt2-feedback-r1",
+      "group": "Opt2",
+      "index": 1,
+      "revision": "nav-v5",
+      "seed_image": "6d4aeac30a562fbe8bfe61940b48caaef71654beaa8d8075852baff27be0a899",
+      "kind": "arm",
+      "registered": "2026-12-13T18:43:20.575195+08:00",
+      "formal": true,
+      "design": "A/S1",
+      "controls": [
+        "MoveToPosture",
+        "SetOpening",
+        "LocateObject",
+        "GenerateCandidates"
+      ],
+      "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+      "solver_seconds": 3,
+      "vcpu": 1,
+      "mib": 4096,
+      "pair": 1,
+      "load": "S4",
+      "batch_size": 24,
+      "baseline": "D2-qual-hold-idle-opt2-feedback-r1-a12",
+      "retry_pending": false,
+      "clearance_repair": "placement-worker",
+      "strict_s4_requested": true,
+      "require_continuous_host": true,
+      "reference_workflow": "D2-qual-s4-fixed-opt2-feedback-r1-a16",
+      "ability": "MoveToPosture",
+      "calls": 30,
+      "sample_hz": 25,
+      "protocol": "matched-s4-supplement-v1",
+      "source_sha256": {
+        "native_measurement.py": "b0b53c87c11135fb85d735f318f44cf0279830d3bcbbfb909a270126c6647af3",
+        "native_arm_measurement.py": "6b98bf34e6b9695c0ceb83492d6d70ad9602a0b6284c256cf90fdcf8b976e4bf",
+        "native_s4_matched_abilities.py": "d55b1af468bce846909b803be2e3a14f4ddb0077e2c5840cce120e92dd80c04b",
+        "native_s4_route_block.py": "ce577caf6422c557dc279cd171a5fea7c13ec5811bb3c427f115660c77d7304a",
+        "native_s4_candidate_observation.py": "faa12d843d25222b4337c1d0ed77ec3f37a5427f51b34f0c8d2f7a2946a4bbe2",
+        "native_s4_locate_observation.py": "fae5c0b1bf99dabeb249ab7b513dcd1c5c96f45d065dea0c120e0d19d7fb33d0",
+        "s4_buffer_host.py": "dcf17560d934806adbb30a0349178326f0894f499be3d58e0ac0b408b9d0c241",
+        "s4_studio_browser.py": "772c52c3cb85323654e87864188afbe660ac078318d874247622c8f08a4e1fa6",
+        "run_s4_matched_supplement.py": "1b13f3fd1bd176c9c4e5e06cef97335469eda2a7f013d6c2d2bde2a4b95fad72",
+        "run_camera_clock.py": "d8772da2fe0b5ce89ad6b607071f8d88489a164afa717053ba32b598564d2642",
+        "prepare_formal_live.py": "77e69ccc9c66cce3d7e984307d76c07625e694f447705e10623544b814f0da88"
+      },
+      "measurement": "30 interleaved rounds; LocateObject is source only",
+      "profile": "matched-cohort-v1",
+      "order_in_pair": 1,
+      "counted": [
+        "MoveToPosture",
+        "SetOpening",
+        "GenerateCandidates"
+      ],
+      "qualification": "D2-qual-arm-opt2-feedback-r3"
+    },
+    {
+      "directory": "D2-formal-s4-supplement-opt12-cycles-r1",
+      "group": "Opt1+Opt2",
+      "index": 1,
+      "revision": "nav-v5",
+      "seed_image": "a6f38858314bd064353ee0d9e5de3a72e91472245d5156ed2015f65de2c4d3fa",
+      "kind": "arm",
+      "registered": "2026-12-13T18:43:20.575456+08:00",
+      "formal": true,
+      "design": "A/S1",
+      "controls": [
+        "MoveToPosture",
+        "SetOpening",
+        "LocateObject",
+        "GenerateCandidates"
+      ],
+      "kernel": "b362fd9c3da17d8541d05449bc120dd05eae9c1e958fcf4f88b62b75f9f53f05",
+      "solver_seconds": 3,
+      "vcpu": 1,
+      "mib": 4096,
+      "pair": 1,
+      "load": "S4",
+      "batch_size": 24,
+      "baseline": "D2-qual-hold-idle-opt12-cycles-r1-a4",
+      "retry_pending": false,
+      "clearance_repair": "placement-worker",
+      "strict_s4_requested": true,
+      "require_continuous_host": true,
+      "reference_workflow": "D2-qual-s4-fixed-opt12-cycles-r1-a6",
+      "ability": "MoveToPosture",
+      "calls": 30,
+      "sample_hz": 25,
+      "protocol": "matched-s4-supplement-v1",
+      "source_sha256": {
+        "native_measurement.py": "b0b53c87c11135fb85d735f318f44cf0279830d3bcbbfb909a270126c6647af3",
+        "native_arm_measurement.py": "6b98bf34e6b9695c0ceb83492d6d70ad9602a0b6284c256cf90fdcf8b976e4bf",
+        "native_s4_matched_abilities.py": "d55b1af468bce846909b803be2e3a14f4ddb0077e2c5840cce120e92dd80c04b",
+        "native_s4_route_block.py": "ce577caf6422c557dc279cd171a5fea7c13ec5811bb3c427f115660c77d7304a",
+        "native_s4_candidate_observation.py": "faa12d843d25222b4337c1d0ed77ec3f37a5427f51b34f0c8d2f7a2946a4bbe2",
+        "native_s4_locate_observation.py": "fae5c0b1bf99dabeb249ab7b513dcd1c5c96f45d065dea0c120e0d19d7fb33d0",
+        "s4_buffer_host.py": "dcf17560d934806adbb30a0349178326f0894f499be3d58e0ac0b408b9d0c241",
+        "s4_studio_browser.py": "772c52c3cb85323654e87864188afbe660ac078318d874247622c8f08a4e1fa6",
+        "run_s4_matched_supplement.py": "1b13f3fd1bd176c9c4e5e06cef97335469eda2a7f013d6c2d2bde2a4b95fad72",
+        "run_camera_clock.py": "d8772da2fe0b5ce89ad6b607071f8d88489a164afa717053ba32b598564d2642",
+        "prepare_formal_live.py": "77e69ccc9c66cce3d7e984307d76c07625e694f447705e10623544b814f0da88"
+      },
+      "measurement": "30 interleaved rounds; LocateObject is source only",
+      "profile": "matched-cohort-v1",
+      "order_in_pair": 2,
+      "counted": [
+        "MoveToPosture",
+        "SetOpening",
+        "GenerateCandidates"
+      ],
+      "qualification": "D2-qual-arm-opt12-cycles-r2"
+    }
+  ]
+}

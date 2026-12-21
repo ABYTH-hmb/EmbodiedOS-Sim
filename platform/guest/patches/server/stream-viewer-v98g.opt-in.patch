@@ -1,0 +1,237 @@
+--- a/internal/simulation/viewer_scene.go
++++ b/internal/simulation/viewer_scene.go
+@@ -45,9 +45,9 @@
+ 	return result, c.do(ctx, http.MethodGet, path, nil, &result)
+ }
+ 
+-func (c *HTTPRuntimeClient) ViewerSceneContent(
++func (c *HTTPRuntimeClient) openViewerBody(
+ 	ctx context.Context, instanceID string,
+-) ([]byte, string, error) {
++) (*http.Response, string, error) {
+ 	path := "/api/v1/scene-instances/" + url.PathEscape(instanceID) +
+ 		"/viewer-scene/content"
+ 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.endpoint+path, nil)
+@@ -58,7 +58,12 @@
+ 	if err != nil {
+ 		return nil, "", fmt.Errorf("%w: %v", ErrRuntimeUnavailable, err)
+ 	}
+-	defer func() { _ = response.Body.Close() }()
++	handedOff := false
++	defer func() {
++		if !handedOff {
++			_ = response.Body.Close()
++		}
++	}()
+ 	if response.StatusCode < 200 || response.StatusCode >= 300 {
+ 		data, _ := io.ReadAll(io.LimitReader(response.Body, 1<<20))
+ 		return nil, "", fmt.Errorf("Runtime Viewer Scene 请求失败 %s: %s",
+@@ -72,7 +77,12 @@
+ 	if response.ContentLength > maxViewerSceneBytes {
+ 		return nil, "", fmt.Errorf("Runtime Viewer Scene 超过 256 MiB 上限")
+ 	}
+-	content, err := io.ReadAll(io.LimitReader(response.Body, maxViewerSceneBytes+1))
++	handedOff = true
++	return response, mediaType, nil
++}
++
++func readViewerBody(body io.Reader, mediaType string) ([]byte, string, error) {
++	content, err := io.ReadAll(io.LimitReader(body, maxViewerSceneBytes+1))
+ 	if err != nil {
+ 		return nil, "", fmt.Errorf("读取 Viewer Scene 失败: %w", err)
+ 	}
+@@ -81,6 +91,73 @@
+ 		return nil, "", fmt.Errorf("Runtime Viewer Scene 不是有效的受限 GLB")
+ 	}
+ 	return content, mediaType, nil
++}
++
++func (c *HTTPRuntimeClient) ViewerSceneContent(ctx context.Context, instanceID string) ([]byte, string, error) {
++	response, media, err := c.openViewerBody(ctx, instanceID)
++	if err != nil {
++		return nil, "", err
++	}
++	defer func() { _ = response.Body.Close() }()
++	return readViewerBody(response.Body, media)
++}
++
++// ViewerTransfer holds the verified header and a bounded body. The caller owns Close.
++type ViewerTransfer struct {
++	io.ReadCloser
++	Size      int64
++	MediaType string
++}
++type viewerBody struct {
++	io.Reader
++	io.Closer
++}
++
++func bufferedViewerTransfer(b []byte, media string, err error) (ViewerTransfer, error) {
++	if err != nil {
++		return ViewerTransfer{}, err
++	}
++	return ViewerTransfer{io.NopCloser(bytes.NewReader(b)), int64(len(b)), media}, nil
++}
++func (c *HTTPRuntimeClient) openViewerTransfer(ctx context.Context, id string) (ViewerTransfer, error) {
++	response, media, err := c.openViewerBody(ctx, id)
++	if err != nil {
++		return ViewerTransfer{}, err
++	}
++	size := response.ContentLength
++	body := response.Body
++	if size < 0 {
++		// Unknown size still requires full limit validation before sending headers.
++		defer func() { _ = body.Close() }()
++		return bufferedViewerTransfer(readViewerBody(body, media))
++	}
++	var prefix [12]byte
++	if size < int64(len(prefix)) {
++		_ = body.Close()
++		return ViewerTransfer{}, fmt.Errorf("short GLB")
++	}
++	if _, err = io.ReadFull(body, prefix[:]); err != nil || !bytes.Equal(prefix[:4], []byte("glTF")) {
++		_ = body.Close()
++		return ViewerTransfer{}, fmt.Errorf("invalid or truncated GLB header")
++	}
++	stream := io.MultiReader(bytes.NewReader(prefix[:]), io.LimitReader(body, size-int64(len(prefix))))
++	return ViewerTransfer{viewerBody{stream, body}, size, media}, nil
++}
++
++// OpenViewerTransfer uses the same project binding as ViewerSceneContent.
++func (s *Service) OpenViewerTransfer(ctx context.Context, projectID, instanceID string) (ViewerTransfer, error) {
++	state, binding, err := s.projectRuntime(projectID, instanceID)
++	if err != nil {
++		return ViewerTransfer{}, err
++	}
++	client, ok := binding.Client.(RuntimeViewerSceneClient)
++	if !ok {
++		return ViewerTransfer{}, fmt.Errorf("%w: 当前 Runtime 不提供 GLB Physics Viewer", ErrNotFound)
++	}
++	if rt, ok := client.(*HTTPRuntimeClient); ok {
++		return rt.openViewerTransfer(ctx, state.InstanceID)
++	}
++	return bufferedViewerTransfer(client.ViewerSceneContent(ctx, state.InstanceID))
+ }
+ 
+ func (c *HTTPRuntimeClient) ScenePoseURL(instanceID string) string {
+--- a/internal/server/http/handlers/simulation.go
++++ b/internal/server/http/handlers/simulation.go
+@@ -220,16 +220,21 @@
+ 	if !h.projectOwned(w, r) {
+ 		return
+ 	}
+-	content, mediaType, err := h.simulation.ViewerSceneContent(
+-		r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "instance_id"),
+-	)
+-	if h.writeError(w, err) {
+-		return
+-	}
+-	w.Header().Set("Content-Type", mediaType)
++	transfer, err := h.simulation.OpenViewerTransfer(
++		r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "instance_id"),
++	)
++	if h.writeError(w, err) {
++		return
++	}
++	defer func() { _ = transfer.Close() }()
++	w.Header().Set("Content-Type", transfer.MediaType)
++	w.Header().Set("Content-Length", strconv.FormatInt(transfer.Size, 10))
+ 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+ 	w.WriteHeader(http.StatusOK)
+-	_, _ = w.Write(content)
++	if _, err = io.CopyN(w, transfer, transfer.Size); err != nil {
++		// Abort a truncated response, including through the reverse proxy.
++		panic(http.ErrAbortHandler)
++	}
+ }
+ 
+ func (h *SimulationHandler) HandleSyncSceneMap(w http.ResponseWriter, r *http.Request) {
+--- a/internal/simulation/viewer_scene_limit_test.go
++++ b/internal/simulation/viewer_scene_limit_test.go
+@@ -3,11 +3,13 @@
+ import (
+ 	"bytes"
+ 	"context"
++	"io"
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"strconv"
+ 	"strings"
+ 	"testing"
++	"time"
+ )
+ 
+ func TestViewerSceneAcceptsContentAboveSingleObjectLimit(t *testing.T) {
+@@ -40,3 +42,72 @@
+ 		t.Fatalf("超限内容应在读取前明确拒绝: %v", err)
+ 	}
+ }
++
++func TestViewerTransferPipelined(t *testing.T) {
++	prefix := "glTF01234567"
++	rest := strings.Repeat("abc", 40000)
++	release := make(chan struct{})
++	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		w.Header().Set("Content-Type", "model/gltf-binary")
++		w.Header().Set("Content-Length", strconv.Itoa(len(prefix)+len(rest)))
++		_, _ = io.WriteString(w, prefix)
++		w.(http.Flusher).Flush()
++		select {
++		case <-release:
++			_, _ = io.WriteString(w, rest)
++		case <-r.Context().Done():
++		}
++	}))
++	defer s.Close()
++	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
++	defer cancel()
++	a, e := NewHTTPRuntimeClient(s.URL, s.Client()).openViewerTransfer(ctx, "id")
++	if e != nil {
++		t.Fatal(e)
++	}
++	defer a.Close()
++	b := make([]byte, 12)
++	if _, e = io.ReadFull(a, b); e != nil || string(b) != prefix {
++		t.Fatal(e)
++	}
++	close(release)
++	tail, e := io.ReadAll(a)
++	if e != nil || string(tail) != rest || a.Size != int64(len(prefix)+len(rest)) {
++		t.Fatal("corruption", e)
++	}
++}
++func TestViewerTransferLimits(t *testing.T) {
++	for _, tc := range []struct {
++		n           int
++		mime, body  string
++		want, short bool
++	}{
++		{16, "model/gltf-binary", "glTF12345678", true, true},
++		{12, "text/plain", "glTF12345678", false, false},
++		{11, "model/gltf-binary", "glTF1234567", false, false},
++		{12, "model/gltf-binary", "zzzF12345678", false, false},
++		{maxViewerSceneBytes + 1, "model/gltf-binary", "glTF12345678", false, false},
++		{-1, "model/gltf-binary", "glTF12345678", true, false},
++	} {
++		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			w.Header().Set("Content-Type", tc.mime)
++			if tc.n >= 0 {
++				w.Header().Set("Content-Length", strconv.Itoa(tc.n))
++			}
++			w.(http.Flusher).Flush()
++			_, _ = io.WriteString(w, tc.body)
++		}))
++		a, e := NewHTTPRuntimeClient(s.URL, s.Client()).openViewerTransfer(context.Background(), "id")
++		if e == nil {
++			var b bytes.Buffer
++			_, e = io.CopyN(&b, a, a.Size)
++			_ = a.Close()
++			if !tc.want || b.String() != tc.body || (e != nil) != tc.short {
++				t.Fatal(tc, e)
++			}
++		} else if tc.want {
++			t.Fatal(tc, e)
++		}
++		s.Close()
++	}
++}

@@ -1,0 +1,11 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -35,7 +35,7 @@
+     from threading import get_native_id
+     old = os.getpriority(os.PRIO_PROCESS, 0)
+     if old == 0:
+-        os.setpriority(os.PRIO_PROCESS, 0, -5)
++        os.setpriority(os.PRIO_PROCESS, 0, -10)
+     try:
+         if phase is not None:
+             phase.update(boost_before=old, boost_during=os.getpriority(os.PRIO_PROCESS, 0),

@@ -1,0 +1,237 @@
+--- a/semantic_robot_sdk_r1pro/backends/mujoco.py
++++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
+@@ -69,6 +69,102 @@
+     BinaryWebSocketFrameTransport,
+     SensorStreamDescriptor,
+ )
++
++
++
++from contextlib import contextmanager
++from contextvars import ContextVar
++import time
++
++_plan_reads = ContextVar("ordered_plan_reads", default=None)
++
++
++@contextmanager
++def ordered_plan_reads():
++    # Only for the navigation handler's immediately adjacent scene + state.
++    slot = {}
++    token = _plan_reads.set(slot)
++    try:
++        yield
++    finally:
++        _plan_reads.reset(token)
++        link = slot.pop("link", None)
++        if link is not None:
++            link.close()
++
++
++class _RequestBytes(http.client.HTTPConnection):
++    """Use standard HTTP validation and framing for each independent GET."""
++    def send(self, data):
++        self.data.extend(data)
++
++
++def _format_read(parsed, path, opts):
++    req = _RequestBytes(parsed.hostname, parsed.port)
++    req.data = bytearray()
++    req.request("GET", parsed.path.rstrip("/") + path, headers=opts)
++    return req.data
++
++
++class _BorrowedStream:
++    def __init__(self, stream):
++        self.stream = stream
++
++    def makefile(self, *args, **kwargs):
++        return self
++
++    def close(self):
++        # Each response releases its view, the pair owns the stream.
++        pass
++
++    def __getattr__(self, name):
++        return getattr(self.stream, name)
++
++
++class _OrderedRead:
++    def __init__(self, backend, parsed, conn, route, opts, scope, reused):
++        import os
++        self.backend = backend
++        self.scope = scope
++        self.conn = conn
++        self.reader = None
++        self.first = False
++        self.state_path = backend._robot_path("state")
++        self.endpoint = backend.endpoint
++        first = _format_read(parsed, route, opts)
++        second = _format_read(parsed, self.state_path, {"Accept": "application/json", "Content-Type": "application/json"})
++        begin = time.monotonic_ns()
++        if conn.sock is None:
++            conn.connect()
++        self.event = dict(task=scope[0], invocation=scope[1], begin_ns=begin,
++                          connected_ns=time.monotonic_ns(), port=conn.sock.getsockname()[1],
++                          pid=os.getpid(), tid=threading.get_native_id(), reused=reused, ordered=True)
++        conn.sock.sendall(first + second)
++        self.event["sent_ns"] = time.monotonic_ns()
++        self.reader = conn.sock.makefile("rb")
++
++    def response(self):
++        resp = http.client.HTTPResponse(_BorrowedStream(self.reader), method="GET")
++        resp.begin()
++        if resp.length is None and not resp.chunked:
++            raise BackendRequestError("Unframed plan read")
++        return resp
++
++    def close(self):
++        if self.reader is not None:
++            self.reader.close()
++            self.reader = None
++        if self.conn is not None:
++            self.conn.close()
++            self.conn = None
++
++    def release(self):
++        self.reader.close()
++        self.reader = None
++        with self.backend._scene_lock:
++            if self.backend._route_link is None:
++                self.backend._route_link = (self.endpoint, self.conn)
++                self.conn = None
+ 
+ 
+ class MujocoBackend:
+@@ -139,31 +235,44 @@
+         stamp = time.monotonic_ns
+         e = dict(task=task, invocation=invocation, begin_ns=stamp(),
+                  tid=threading.get_native_id(), pid=os.getpid(), reused=False)
++        slot = _plan_reads.get()
++        pair = slot.get("link") if slot is not None else None
++        if pair is not None:
++            if (pair.backend is not self or pair.state_path != path or pair.endpoint != self.endpoint
++                    or pair.scope != (task, invocation) or not pair.first or pair.event["tid"] != e["tid"]):
++                raise BackendRequestError("Ordered read does not match current route")
++            e = pair.event
++            e["consume_ns"] = stamp()
+         # Remove the socket before using it. Simultaneous readers never share it.
+-        with self._scene_lock:
+-            link, self._state_link = getattr(self, "_state_link", None), None
+         conn = None
+-        if link:
+-            endpoint_key, c = link
+-            try:
+-                if (self.endpoint == endpoint_key and c.sock is not None
+-                        and not select.select([c.sock], [], [], 0)[0]):
+-                    conn = c
+-                    e["reused"] = True
+-            except (OSError, ValueError):
+-                pass
++        if pair is None:
++            with self._scene_lock:
++                link, self._state_link = getattr(self, "_state_link", None), None
++            conn = None
++            if link:
++                endpoint_key, c = link
++                try:
++                    if (self.endpoint == endpoint_key and c.sock is not None
++                            and not select.select([c.sock], [], [], 0)[0]):
++                        conn = c
++                        e["reused"] = True
++                except (OSError, ValueError):
++                    pass
++                if conn is None:
++                    c.close()
+             if conn is None:
+-                c.close()
+-        if conn is None:
+-            conn = http.client.HTTPConnection(endpoint.hostname, endpoint.port, timeout=self.timeout_seconds)
++                conn = http.client.HTTPConnection(endpoint.hostname, endpoint.port, timeout=self.timeout_seconds)
+         try:
+-            if not e["reused"]:
+-                conn.connect()
+-            e.update(connected_ns=stamp(), port=conn.sock.getsockname()[1])
+-            conn.request("GET", endpoint.path.rstrip("/") + path,
+-                         headers={"Content-Type": "application/json", "Accept": "application/json"})
+-            e["sent_ns"] = stamp()
+-            response = conn.getresponse()
++            if pair is not None:
++                response = pair.response()
++            else:
++                if not e["reused"]:
++                    conn.connect()
++                e.update(connected_ns=stamp(), port=conn.sock.getsockname()[1])
++                conn.request("GET", endpoint.path.rstrip("/") + path,
++                             headers={"Content-Type": "application/json", "Accept": "application/json"})
++                e["sent_ns"] = stamp()
++                response = conn.getresponse()
+             e.update(headers_ns=stamp(), status=response.status)
+             payload = response.read()
+             e.update(body_ns=stamp(), size=len(payload))
+@@ -175,7 +284,12 @@
+             if not isinstance(data, dict):
+                 raise BackendRequestError("Missing state object")
+             e.update(decoded_ns=stamp(), generation=data.get("generation"))
+-            if not response.will_close and conn.sock is not None:
++            if pair is not None:
++                if not response.will_close:
++                    pair.release()
++                pair.close()
++                slot.pop("link")
++            elif not response.will_close and conn.sock is not None:
+                 with self._scene_lock:
+                     if self._state_link is None:
+                         self._state_link = (self.endpoint, conn)
+@@ -822,10 +936,23 @@
+             opts = {"Accept": "application/json", "Content-Type": "application/json"}
+             if path.endswith("/snapshot") and clock is not None and not (rgb or depth):
+                 opts.update({"Accept-Encoding": "gzip", "X-Native-Vision": "1"})
+-            conn.request("GET", parsed.path.rstrip("/") + path, headers=opts)
+-            if clock is not None:
+-                clock["request_sent"] = monotonic_ns()
+-            resp = conn.getresponse()
++            slot = _plan_reads.get() if route else None
++            if slot is not None:
++                if "link" in slot:
++                    raise BackendRequestError("Duplicate ordered pair")
++                pair = _OrderedRead(self, parsed, conn, path, opts, scope, reuse)
++                slot["link"] = pair
++                keep = True
++                clock["request_sent"] = pair.event["sent_ns"]
++                resp = pair.response()
++                if resp.will_close:
++                    raise BackendRequestError("Incomplete ordered scene")
++                pair.first = True
++            else:
++                conn.request("GET", parsed.path.rstrip("/") + path, headers=opts)
++                if clock is not None:
++                    clock["request_sent"] = monotonic_ns()
++                resp = conn.getresponse()
+             if clock is not None:
+                 clock["response_headers"] = monotonic_ns()
+             payload = resp.read()
+@@ -840,7 +967,7 @@
+             resp.vision_reuse = reuse
+             if route:
+                 clock.update(route_reuse=reuse, route_port=conn.sock.getsockname()[1] if conn.sock else None)
+-                if not resp.will_close and conn.sock is not None:
++                if slot is None and not resp.will_close and conn.sock is not None:
+                     with self._scene_lock:
+                         old, self._route_link = getattr(self, "_route_link", None), (self.endpoint, conn)
+                     keep = True
+--- a/r1pro_abilities/handlers/navigation.py
++++ b/r1pro_abilities/handlers/navigation.py
+@@ -204,8 +204,10 @@
+         if data.get("navigation_purpose") == "transit":
+             return (requested,)
+         try:
+-            snapshot = self.sdk.state.scene_snapshot()
+-            state = self.sdk.state.snapshot()
++            from semantic_robot_sdk_r1pro.backends.mujoco import ordered_plan_reads
++            with ordered_plan_reads():
++                snapshot = self.sdk.state.scene_snapshot()
++                state = self.sdk.state.snapshot()
+         except (RuntimeError, OSError):
+             return (requested,)
+         if state.base_pose is None:

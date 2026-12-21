@@ -1,0 +1,44 @@
+--- a/semantic_robot_sdk_r1pro/providers/navigation_map.py
++++ b/semantic_robot_sdk_r1pro/providers/navigation_map.py
+@@ -133,13 +133,39 @@
+         excluded_source_refs: frozenset[str] = frozenset(),
+     ) -> OccupancyGrid:
+         instance = urllib.parse.quote(self.scene_instance_id, safe="")
++        import hashlib, sys, time, zlib
++        begin = time.monotonic_ns()
+         request = urllib.request.Request(
+             f"{self.endpoint}/api/v1/scene-instances/{instance}/snapshot",
+-            headers={"Accept": "application/json"},
++            headers={"Accept": "application/json", "Accept-Encoding": "gzip", "X-Native-Vision": "1"},
+         )
+         try:
+             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+-                snapshot = json.loads(response.read())
++                head = time.monotonic_ns()
++                encoding = response.headers.get("Content-Encoding", "identity")
++                body = response.read()
++                received = time.monotonic_ns()
++                wire_size = len(body)
++                if encoding == "gzip":
++                    inflater = zlib.decompressobj(16 + zlib.MAX_WBITS)
++                    try:
++                        body = inflater.decompress(body, 4 * 1024 * 1024 + 1)
++                    except zlib.error as error:
++                        raise BackendUnavailable("Invalid map gzip stream") from error
++                    if (len(body) > 4 * 1024 * 1024 or not inflater.eof or
++                            inflater.unused_data or inflater.unconsumed_tail or
++                            hashlib.sha256(body).hexdigest() != response.headers.get("X-Unpacked-SHA256")):
++                        raise BackendUnavailable("Map snapshot integrity check failed")
++                elif encoding != "identity":
++                    raise BackendUnavailable("Unexpected map content encoding")
++                snapshot = json.loads(body)
++                manager = sys.modules.get("ability_py.task_manager")
++                trace = getattr(getattr(manager, "dispatch_marks", None), "measure", None)
++                if trace is not None:
++                    trace.setdefault("map_reads", []).append(dict(
++                        begin=begin, head=head, received=received, end=time.monotonic_ns(),
++                        wire=wire_size, size=len(body), encoding=encoding,
++                        sha=hashlib.sha256(body).hexdigest(), generation=snapshot.get("generation")))
+         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
+             raise BackendUnavailable(f"无法读取 MuJoCo 场景快照: {error}") from error
+         if int(snapshot.get("generation", 0)) != state.generation:

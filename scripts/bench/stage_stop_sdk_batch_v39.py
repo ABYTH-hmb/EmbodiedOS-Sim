@@ -1,0 +1,153 @@
+"""Coalesce the checked two-byte JSON stop on a fresh HTTP connection; no retries."""
+import os,sys,hashlib,json,tempfile,subprocess,ast
+from pathlib import Path
+import stage_stop_early_guard_v38 as previous
+import stage_stop_trace as original_sdk
+from stage_stop_trace import QIMG,DEBUGFS,SRC,read,sha,once,ATOMIC_REV
+REV='stop-sdk-batch-v39'
+MODULE='mujoco'
+
+
+HELPER=r'''
+def _checked_stop_urlopen(request, timeout, trace):
+    import http.client
+    import time
+    import urllib.request
+    if trace is None or request.type != "http" or request.get_method() != "POST" or request.data != b"{}":
+        return urllib.request.urlopen(request, timeout=timeout)
+    class StopConnection(http.client.HTTPConnection):
+        pending = None
+        def connect(self):
+            trace["connectStart"] = time.time_ns()
+            super().connect()
+            trace["connected"] = time.time_ns()
+        def send(self, data):
+            if self.pending is not None:
+                headers, self.pending = self.pending, None
+                if data != b"{}":
+                    raise OSError("stop request body mismatch")
+                block = headers + bytes(data)
+                trace["batchReady"] = time.time_ns()
+                if self.sock is None:
+                    self.connect()
+                trace["batchWrite"] = time.time_ns()
+                trace["batchCalls"] = trace.get("batchCalls", 0) + 1
+                super().send(block)
+                trace["batchDone"] = time.time_ns()
+                return
+            if (isinstance(data, bytes) and data.startswith(b"POST ") and data.endswith(b"\r\n\r\n")
+                    and b"\r\ncontent-length: 2\r\n" in data.lower()
+                    and b"\r\ntransfer-encoding:" not in data.lower()):
+                self.pending = data
+                return
+            trace["regularCalls"] = trace.get("regularCalls", 0) + 1
+            super().send(data)
+    class StopHandler(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(StopConnection, req)
+    opener = urllib.request.build_opener(StopHandler())
+    trace["openerReady"] = time.time_ns()
+    response = opener.open(request, timeout=timeout)
+    trace["responseHeaders"] = time.time_ns()
+    return response
+'''
+def patch(body):
+    body=once(body,'return verified(self._command(self._json("POST", path, {})))','return verified(self._command(self._json("POST", path, {}, _stop_trace=f1_at if bound else None)))')
+    for method in ('_json','_request'):
+        marker='def '+method+'(self, method: str, path: str, body: Any | None = None)'
+        body=once(body,marker,marker[:-1]+', *, _stop_trace=None)')
+    body=once(body,'        _, payload = self._request(method, path, body)','        _, payload = self._request(method, path, body, _stop_trace=_stop_trace) if _stop_trace is not None else self._request(method, path, body)')
+    body=once(body,'            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:', '            with _checked_stop_urlopen(request, self.timeout_seconds, _stop_trace) as response:')
+    return body+'\n'+HELPER
+def test(text):
+    import threading,http.server,urllib.request,urllib.error
+    ast.parse(text)
+    obj={};exec(HELPER,obj);seen=[]
+    class Check(http.server.BaseHTTPRequestHandler):
+        def log_message(self,*args):pass
+        def do_POST(self):
+            data=self.rfile.read(int(self.headers['Content-Length']))
+            seen.append((self.path,data,self.headers['Content-Type']))
+            code=409 if self.path=='/conflict' else 200
+            self.send_response(code);self.send_header('Content-Length','2');self.end_headers();self.wfile.write(b'{}')
+    with http.server.HTTPServer(('127.0.0.1',0),Check)as server:
+        t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+        try:
+            for path,data in [('/stop',b'{}'),('/conflict',b'{}'),('/other',b'{"foo":1}')]:
+                tr={};req=urllib.request.Request('http://127.0.0.1:'+str(server.server_port)+path,data=data,method='POST',headers={'Content-Type':'application/json'})
+                try:
+                    with obj['_checked_stop_urlopen'](req,3,tr)as res:
+                        assert res.status==200 and path!='/conflict' and res.read()==b'{}'
+                except urllib.error.HTTPError as e:
+                    assert path=='/conflict' and e.code==409 and e.read()==b'{}'
+                if data==b'{}':assert tr['batchCalls']==1 and not tr.get('regularCalls') and tr['connectStart']<=tr['connected']<=tr['batchWrite']<=tr['batchDone']
+                else:assert not tr
+                assert seen[-1]==(path,data,'application/json')
+            assert len(seen)==3
+            print('3 loopback requests verified, no replay on conflict, other body unchanged',flush=True)
+        finally:server.shutdown();t.join()
+def verify(work,group,atomic):
+    assert group=='joint'
+    parent=previous.verify(work,group,atomic)
+    dest=work.resolve()/'ce-validation'/REV/group
+    v=read(dest/'seal.json')
+    image=dest/'seed.img'
+    assert sha(image)==v['top_sha256'] and image.stat().st_ino==v['image_inode'] and str(image)==v['image']
+    assert v['pair_builder']==sha(Path(__file__)) and v['pair_revision']==REV
+    assert v['batch_parent']==parent['top_sha256'] and v['pair_parent']==atomic['top_sha256']
+    assert v['chain']==json.loads(subprocess.check_output([QIMG,'info','--backing-chain','--output=json',image]))
+    assert Path(v['chain'][1]['filename']).resolve()==Path(parent['image']).resolve()
+    change=dict(before=sha(dest/'original.py'),after=sha(dest/'mujoco.py'))
+    assert change['before']==parent['modules'][MODULE]['after']!=change['after']
+    assert (dest/'mujoco.py').read_text()==patch((dest/'original.py').read_text())
+    for k in ('modules','stop_modules','measurement_modules'):
+        assert v[k]==dict(parent[k],**{MODULE:change})
+    for k in parent.keys()-{'pair_revision','pair_builder','image','image_inode','bytes_allocated','chain','top_sha256','modules','stop_modules','measurement_modules'}:
+        assert v[k]==parent[k]
+    return v
+
+def stage(work,group='joint'):
+    assert __debug__ and group=='joint'
+    q=work.resolve()/'ce-validation'
+    atomic=read(q/ATOMIC_REV/group/'seal.json')
+    parent=previous.verify(work,group,atomic)
+    base=Path(parent['image'])
+    assert sha(base)==parent['top_sha256']
+    dest=q/REV/group
+    dest.mkdir(parents=True,exist_ok=False)
+    new=dest/'mujoco.py'
+    original=dest/'verified-parent.py'
+    original.write_text(original_sdk.trace_py('mujoco',(q/ATOMIC_REV/group/'mujoco.original.py').read_text(),ATOMIC_REV))
+    assert sha(original)==parent['modules'][MODULE]['after']
+    (dest/'original.py').write_bytes(original.read_bytes())
+    new.write_text(patch(original.read_text()))
+    test(new.read_text())
+    image=dest/'seed.img'
+    root=read(work.parent/"D2-S3-ik-diagnostics-20261209/planned-input.json")["source"].split("/semantic_robot_sdk_r1pro/")[0]
+    with tempfile.TemporaryDirectory(dir=dest) as tmp:
+        raw=Path(tmp)/"base.raw"
+        subprocess.run([QIMG,"convert","-f","qcow2","-O","raw",base,raw],check=True)
+        def debug(cmd,write=False):
+            args=[DEBUGFS]+(["-w"] if write else [])+["-R",cmd,raw]
+            return subprocess.run(args,capture_output=True,check=True).stdout
+        path=root+"/"+original_sdk.PY_PATHS[MODULE]
+        assert debug("cat "+path)==original.read_bytes()
+        debug("rm "+path,True)
+        debug("write "+str(new)+" "+path,True)
+        cache=str(Path(path).parent/"__pycache__/mujoco.cpython-313.pyc")
+        if debug("stat "+cache):debug("rm "+cache,True)
+        assert not debug("stat "+cache) and debug("cat "+path)==new.read_bytes()
+        solver=debug("cat "+root+"/semantic_robot_sdk_r1pro/providers/local_kinematics.py")
+        assert hashlib.sha256(solver).hexdigest()==parent["original_solver_sha256"]
+        subprocess.run([QIMG,"create","-q","-f","qcow2","-F","raw","-b",raw,image],check=True)
+        subprocess.run([QIMG,"rebase","-q","-f","qcow2","-F","qcow2","-b",base,image],check=True)
+        subprocess.run([QIMG,"compare","-q","-f","qcow2","-F","raw",image,raw],check=True)
+        chain=json.loads(subprocess.check_output([QIMG,"info","--backing-chain","--output=json",image]))
+    seal=dict(parent,image=str(image),image_inode=image.stat().st_ino,bytes_allocated=image.stat().st_blocks*512,
+              top_sha256=sha(image),chain=chain,pair_revision=REV,batch_parent=parent['top_sha256'],pair_builder=sha(Path(__file__)))
+    for k in ('modules','stop_modules','measurement_modules'):
+        seal[k]=dict(parent[k],**{MODULE:dict(before=sha(original),after=sha(new))})
+    with (dest/"seal.json").open("x")as stream:
+        json.dump(seal,stream,indent=2)
+    assert verify(work,group,atomic)==seal
+    print('verified',group,REV,seal['top_sha256'][:14],flush=True)

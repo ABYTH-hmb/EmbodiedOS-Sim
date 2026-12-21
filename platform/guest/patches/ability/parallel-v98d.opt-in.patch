@@ -1,0 +1,21 @@
+--- a/r1pro_abilities/service.py
++++ b/r1pro_abilities/service.py
+@@ -92,6 +92,18 @@
+                 from ability_py.task_manager import task_manager
+                 task_manager.prepare_locate()
+         self.executions = ExecutionRegistry(execution_store_path)
++        if role in (AbilityRole.NAVIGATION, AbilityRole.ROBOT_STATE, AbilityRole.OBJECT_PERCEPTION):
++            # Preserve each transaction and wait for durable commit before returning.
++            db = self.executions._db
++            prior = db.execute("PRAGMA synchronous").fetchone()[0]
++            mode = db.execute("PRAGMA journal_mode=WAL").fetchone()[0]
++            if prior < 3:
++                db.execute("PRAGMA synchronous=FULL")
++            sync = db.execute("PRAGMA synchronous").fetchone()[0]
++            if mode != "wal" or sync != max(2, prior):
++                raise RuntimeError("Execution store requires durable WAL")
++            self.executions._trace_journal = mode
++            self.executions._trace_sync = sync
+         if role == AbilityRole.SENSOR_CAPTURE:
+             # No relaxed fsync level, delayed writes or change of backing path.
+             db = self.executions._db

@@ -13,6 +13,7 @@ class StubClient(SemanticClient):
         self.token = "test"
         self.project_id = "bench-project"
         self.instance_id = ""
+        self.timeout = 1
         self.ready_timeout = 1
         self.runtime_views = iter(runtime_views)
         self.runtime_writes = []

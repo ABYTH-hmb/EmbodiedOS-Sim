@@ -1,7 +1,0 @@
---- a/semantic_robot_sdk_r1pro/backends/mujoco.py
-+++ b/semantic_robot_sdk_r1pro/backends/mujoco.py
-@@ -189,2 +189,4 @@
-         marks = {"snapshot_begin": monotonic_ns(), "snapshot_cpu_begin": thread_time_ns()}
-+        marks["dispatch"] = getattr(self._vision_local,"dispatch_cost",None)
-+        self._vision_local.dispatch_cost = None
-         self._vision_local.snapshot_marks = marks

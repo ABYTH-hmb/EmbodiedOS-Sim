@@ -1,0 +1,11 @@
+--- a/platform/semantic/internal/tool/builtin/plan_suggest.go
++++ b/platform/semantic/internal/tool/builtin/plan_suggest.go
+@@ -41,7 +41,7 @@
+ 
+ func (t *planSuggestTool) Def() tool.Definition {
+ 	return tool.Definition{Name: namePlanSuggest, Namespace: "plan",
+-		Description: "在显式 Plan Mode 下提交完整方案，创建或修订可审阅 Plan Proposal。顶层必填 goal、summary、tasks，选填 approved_scope、constraints、completion_criteria、dependencies、map_binding。只使用这些顶层字段。简短说明写入 summary，不要另建备注字段。机器人实例标识和机型分别来自设备目录的 robot_id 和 model。不得从实例名称推测机型。只修正机型时，完整保留审批范围中除 robot_models 外的每个字段和值，保留安全约束。用户批准精确 revision 后才创建 Workflow。constraints 和 completion_criteria 只能传数组或对象；map_binding 只有在已有精确地图选择时才传对象，未知时必须省略。该工具不确认或执行计划。",
++		Description: "在显式 Plan Mode 下提交完整方案，创建或修订可审阅 Plan Proposal。顶层必填 goal、summary、tasks，选填 approved_scope、constraints、completion_criteria、dependencies、map_binding。只使用这些顶层字段。简短说明写入 summary，不要另建备注字段。机器人实例标识和机型分别来自设备目录的 robot_id 和 model。不得从实例名称推测机型。只修正机型时，完整保留审批范围中除 robot_models 外的每个字段和值，保留安全约束。用户批准精确 revision 后才创建 Workflow。constraints 和 completion_criteria 只能传数组或对象；map_binding 只有在已有精确地图选择时才传对象，未知时必须省略。搬运到指定槽位时，首案须将已查证的物体、目标槽业务引用分别原样写入 approved_scope.objects、approved_scope.regions 字符串数组，并在放置任务的 input.target_slot_ref 复用同一目标槽引用。名称和坐标不能替代引用。缺失或歧义时先查询或澄清，不得猜测或扩大批准范围。该工具不确认或执行计划。",
+ 		ParametersJSON: `{"type":"object","properties":{
+ 			"goal":{"type":"string","minLength":1},
+ 			"summary":{"type":"string","minLength":1},

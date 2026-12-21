@@ -1,0 +1,124 @@
+{
+  "ticket": {
+    "id": "stop-loaded-009-1797729588061980076",
+    "seal": "c4d2061cab7db8d262ab79af1bffd7ab454da5761497d1829e2582dd70a16736",
+    "slot": "stop-loaded-009",
+    "owner": 172202,
+    "created": "2026-12-20T09:19:48+08:00",
+    "runner": "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/stops_reviewed.py",
+    "runner_sha": "0cf0edef707486967ba6e0cc6f523c15491e28b6719017619aac50f3be1160f6"
+  },
+  "record": {
+    "formal": true,
+    "group_round": 9,
+    "directory": "D2-formal-loadedstop-v240a-opt12-cycles-r9",
+    "execution": "rex-773b17a7-6749-4d13-886a-c50e9abeb83f",
+    "executions": [
+      "rex-07e457d5-79f5-4634-bebd-ce4493644efb",
+      "rex-8010c9dd-2ce0-41a3-b4ae-b8499d1ea885",
+      "rex-773b17a7-6749-4d13-886a-c50e9abeb83f"
+    ],
+    "final_status": "stopped",
+    "accepted134": false,
+    "passed": false,
+    "stop_injected": true,
+    "atomic_verified": false,
+    "stop_mm": 2.1785078398888835,
+    "hold_mm": 0.005244742485611447,
+    "peak_after_hold_mm": 0.008016662650399662,
+    "ack_ms": 25.945833,
+    "effect_ms": 65.50336,
+    "grasp_n": 2540,
+    "grasp_both": 1118,
+    "carry_n": 296,
+    "both": 296,
+    "min_lift_mm": 309.3001506863951,
+    "final_lift_mm": 309.5045815252628,
+    "budget_cpu_ms": 1.788936,
+    "budget_delta": 0,
+    "counts": {
+      "jobs_completed": 102,
+      "jobs_over_budget": 13,
+      "buffer_imported_objects": 33,
+      "vision_frame_accepts": 23,
+      "vision_frame_rejects": 1,
+      "accel_worker_grants": 3,
+      "accel_worker_finishes": 3
+    },
+    "analysis": "第9轮有两条停止记录。第一条在请求前42.627秒，属于抓取执行的末端移动，停止计时记录未绑定场景和代次，命令回执与第二代场景匹配，第二条才对应携物导航急停。实际停止并持箱、场景和虚拟机均释放。按原全试次唯一命令要求保留原子性失败。下一轮新场景独立执行。"
+  },
+  "reference": {
+    "directory": "D2-formal-loadedstop-v134a-opt12-cycles-r9",
+    "result": "4cdd0d3267d0c3b17e9eed0a99d71ad456a720e8def6fd362ae0af4866cdf204",
+    "execution": "rex-7d2f3257-44a1-4ee7-bc24-96ca1775105e",
+    "started": "2026-12-19T02:06:25.193085+08:00",
+    "ended": "2026-12-19T02:10:29.339483+08:00",
+    "stop_mm": 2.333173207771448,
+    "peak_after_hold_mm": 0.03330107884550945,
+    "hold_mm": 0.03290111168540627,
+    "ack_ms": 22.890398,
+    "effect_ms": 52.730575,
+    "group_round": 9,
+    "formal": true,
+    "paired": true,
+    "passed": true,
+    "review": "4530077273191f4d95df1becbd01183449ed75a1a1124d6d00d669faece382d5",
+    "counts": {
+      "jobs_completed": 72,
+      "jobs_over_budget": 3,
+      "buffer_imported_objects": 31,
+      "vision_frame_accepts": 21,
+      "vision_frame_rejects": 1,
+      "accel_worker_grants": 3,
+      "accel_worker_finishes": 3
+    },
+    "executions": [
+      "rex-4738f960-978c-47b0-a41a-9e69200180b3",
+      "rex-4e1eb236-1e83-4c7b-bee1-b804959958e2",
+      "rex-7d2f3257-44a1-4ee7-bc24-96ca1775105e"
+    ],
+    "final_status": "stopped",
+    "final_lift_mm": 309.41424093957505,
+    "stability_ms": {
+      "LiftHeldObject": [
+        161,
+        140
+      ],
+      "VerifyGrasp": [
+        518,
+        503
+      ]
+    },
+    "trigger_distance_mm": 5.111647853946999,
+    "strict": true,
+    "carry_n": 243,
+    "both": 243,
+    "grasp_n": 2231,
+    "grasp_both": 893,
+    "max_lift_mm": 316.77629072949054,
+    "min_lift_mm": 309.21782387560415,
+    "writer": 331,
+    "writer_ms": 10.424252,
+    "writer_cpu_ms": 4.687557,
+    "lead_ms": 210.907927,
+    "worker": 246,
+    "dispatch_ms": 0.331155,
+    "elapsed_s": 244.146398,
+    "rate": {
+      "points": 50,
+      "span_s": 76.634185386,
+      "lower": 0.9999537642046116,
+      "upper": 1.0000865371679197,
+      "consistent": true
+    },
+    "clock_cpu": "host,+invtsc",
+    "mechanism77": true,
+    "budget_delta": 0,
+    "budget_cpu_ms": 1.429547,
+    "read_ms": 0.004325,
+    "unregister_ms": 0.434715,
+    "lookup_cpu_ms": 0.692214,
+    "accepted134": true
+  },
+  "checks_passed": false
+}

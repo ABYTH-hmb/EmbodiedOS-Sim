@@ -1,0 +1,974 @@
+{
+  "time": "2026-12-21T02:59:33+08:00",
+  "analysis": "第25轮从0.02919648弧度返回0.00005337弧度，102帧物理回位。3732.096毫秒内缓冲、规划、处理器、浏览器分别3、49、8、9条。缓冲首条在656.366毫秒到达，第4条晚于终态461.745毫秒，未达到最少4条的共同窗口前置要求。门控通过，帧龄241.535毫秒。567次授权全部完成，5个周期都按处理器计费，未超预算或耗尽，5次反馈均超20毫秒，跳过29期。退出观测中私有服务与客机在回执前已消失，场景释放，全部相关进程退出，无锁或未处理票据。保留返回码1的严格失败，继续第26轮。",
+  "slot": "wrist-025",
+  "directory": "D2-formal-wrist-v219a-opt12-cycles-r25",
+  "round": 25,
+  "execution": "debug-f51b38bf-620b-4e0f-9719-dab6aae49a66",
+  "passed": false,
+  "raw": {
+    "round": 25,
+    "fixture_id": "bench-e-wrist-281c75f061cc47e3810016b00b4c488c",
+    "submitted": true,
+    "generation": 2,
+    "instance_id": "9cd03c42-009c-4087-a456-228f56eaf596",
+    "joint": "left_arm_joint7",
+    "requested_offset_rad": 0.03,
+    "elapsed_s": 3.732112325000344,
+    "debug_id": "debug-f51b38bf-620b-4e0f-9719-dab6aae49a66",
+    "ability_status": "succeeded",
+    "endpoint_absolute_error_rad": 5.3374758469894605e-05,
+    "starting_angle_rad": 0.029196479914034446,
+    "overshoot_rad": 0.0,
+    "other_joint_max_abs_rad": 0.0001461844746708058,
+    "measured_samples": 102,
+    "median_sample_interval_ms": 40.241586,
+    "worst_sample_interval_ms": 56.033481,
+    "observed_movement_rad": 0.02914310560617853,
+    "physical_success": true
+  },
+  "periods": {
+    "verified": true,
+    "run_id": "D2-formal-wrist-v219a-opt12-cycles-r25-25",
+    "schema_version": 1,
+    "tid": 681,
+    "pid": 263,
+    "invocation": "debug-f51b38bf-620b-4e0f-9719-dab6aae49a66",
+    "command": "debug-f51b38bf-620b-4e0f-9719-dab6aae49a66:command",
+    "period_ns": 20000000,
+    "io": {
+      "verified": true,
+      "tids": [
+        682
+      ],
+      "cpu_by_operation_p99_ms": {
+        "command": 3.3394406400000003,
+        "persist": 14.29212552
+      },
+      "reads_per_cycle": 2,
+      "io_wall_p99_ms": 234.84325855999998,
+      "io_cpu_p99_ms": 17.62998872,
+      "combined_thread_cpu_p99_ms": 18.39653208
+    },
+    "executed": 5,
+    "skipped": 29,
+    "late": 5,
+    "planned": 34,
+    "native_periods": 5,
+    "miss_ratio": 1.0
+  },
+  "checks": {
+    "calls": true,
+    "commands": true,
+    "stable": true,
+    "loads": false,
+    "workers": true,
+    "periodic": true,
+    "balanced": true,
+    "drained": true,
+    "clock": true,
+    "continuous": true,
+    "ready": true
+  },
+  "common": {
+    "execution": "D2-formal-wrist-v219a-opt12-cycles-r25",
+    "skill": "MoveToPosture",
+    "step_ns": [
+      207095367482558,
+      207099099578545
+    ],
+    "samples": {
+      "buffer": 3,
+      "planning": 49,
+      "cpu": 8,
+      "browser": 9
+    },
+    "verified": false
+  },
+  "load_times": {
+    "buffer": [
+      {
+        "request_ms": -938.641259,
+        "received_ms": -938.641259
+      },
+      {
+        "request_ms": 656.365799,
+        "received_ms": 656.365799
+      },
+      {
+        "request_ms": 2045.695157,
+        "received_ms": 2045.695157
+      },
+      {
+        "request_ms": 3121.039631,
+        "received_ms": 3121.039631
+      },
+      {
+        "request_ms": 4193.840845,
+        "received_ms": 4193.840845
+      },
+      {
+        "request_ms": 5380.674127,
+        "received_ms": 5380.674127
+      }
+    ],
+    "planning": [
+      {
+        "request_ms": -1986.489319,
+        "received_ms": -1986.489319
+      },
+      {
+        "request_ms": -1929.070402,
+        "received_ms": -1929.070402
+      },
+      {
+        "request_ms": -1901.204944,
+        "received_ms": -1901.204944
+      },
+      {
+        "request_ms": -1873.68762,
+        "received_ms": -1873.68762
+      },
+      {
+        "request_ms": -1843.08539,
+        "received_ms": -1843.08539
+      },
+      {
+        "request_ms": -1808.399304,
+        "received_ms": -1808.399304
+      },
+      {
+        "request_ms": -1770.283079,
+        "received_ms": -1770.283079
+      },
+      {
+        "request_ms": -1733.872497,
+        "received_ms": -1733.872497
+      },
+      {
+        "request_ms": -1693.656865,
+        "received_ms": -1693.656865
+      },
+      {
+        "request_ms": -1641.289746,
+        "received_ms": -1641.289746
+      },
+      {
+        "request_ms": -1616.894945,
+        "received_ms": -1616.894945
+      },
+      {
+        "request_ms": -1578.701704,
+        "received_ms": -1578.701704
+      },
+      {
+        "request_ms": -1545.603938,
+        "received_ms": -1545.603938
+      },
+      {
+        "request_ms": -1529.460434,
+        "received_ms": -1529.460434
+      },
+      {
+        "request_ms": -1511.299524,
+        "received_ms": -1511.299524
+      },
+      {
+        "request_ms": -1481.224601,
+        "received_ms": -1481.224601
+      },
+      {
+        "request_ms": -1432.949321,
+        "received_ms": -1432.949321
+      },
+      {
+        "request_ms": -1380.856477,
+        "received_ms": -1380.856477
+      },
+      {
+        "request_ms": -1319.653066,
+        "received_ms": -1319.653066
+      },
+      {
+        "request_ms": -1289.38779,
+        "received_ms": -1289.38779
+      },
+      {
+        "request_ms": -1262.318115,
+        "received_ms": -1262.318115
+      },
+      {
+        "request_ms": -1223.905354,
+        "received_ms": -1223.905354
+      },
+      {
+        "request_ms": -1167.228354,
+        "received_ms": -1167.228354
+      },
+      {
+        "request_ms": -1111.051891,
+        "received_ms": -1111.051891
+      },
+      {
+        "request_ms": -1034.602879,
+        "received_ms": -1034.602879
+      },
+      {
+        "request_ms": -957.830957,
+        "received_ms": -957.830957
+      },
+      {
+        "request_ms": -923.094655,
+        "received_ms": -923.094655
+      },
+      {
+        "request_ms": -882.12444,
+        "received_ms": -882.12444
+      },
+      {
+        "request_ms": -840.95857,
+        "received_ms": -840.95857
+      },
+      {
+        "request_ms": -793.397436,
+        "received_ms": -793.397436
+      },
+      {
+        "request_ms": -731.242538,
+        "received_ms": -731.242538
+      },
+      {
+        "request_ms": -645.057592,
+        "received_ms": -645.057592
+      },
+      {
+        "request_ms": -580.540401,
+        "received_ms": -580.540401
+      },
+      {
+        "request_ms": -510.408663,
+        "received_ms": -510.408663
+      },
+      {
+        "request_ms": -431.592823,
+        "received_ms": -431.592823
+      },
+      {
+        "request_ms": -337.536449,
+        "received_ms": -337.536449
+      },
+      {
+        "request_ms": -256.095648,
+        "received_ms": -256.095648
+      },
+      {
+        "request_ms": -195.883101,
+        "received_ms": -195.883101
+      },
+      {
+        "request_ms": -142.163604,
+        "received_ms": -142.163604
+      },
+      {
+        "request_ms": -90.796385,
+        "received_ms": -90.796385
+      },
+      {
+        "request_ms": 5.127106,
+        "received_ms": 5.127106
+      },
+      {
+        "request_ms": 140.353522,
+        "received_ms": 140.353522
+      },
+      {
+        "request_ms": 863.986954,
+        "received_ms": 863.986954
+      },
+      {
+        "request_ms": 979.505498,
+        "received_ms": 979.505498
+      },
+      {
+        "request_ms": 1051.326057,
+        "received_ms": 1051.326057
+      },
+      {
+        "request_ms": 1147.333809,
+        "received_ms": 1147.333809
+      },
+      {
+        "request_ms": 1194.319209,
+        "received_ms": 1194.319209
+      },
+      {
+        "request_ms": 1320.995061,
+        "received_ms": 1320.995061
+      },
+      {
+        "request_ms": 1405.768453,
+        "received_ms": 1405.768453
+      },
+      {
+        "request_ms": 1499.401405,
+        "received_ms": 1499.401405
+      },
+      {
+        "request_ms": 1567.30552,
+        "received_ms": 1567.30552
+      },
+      {
+        "request_ms": 1652.294304,
+        "received_ms": 1652.294304
+      },
+      {
+        "request_ms": 1740.486642,
+        "received_ms": 1740.486642
+      },
+      {
+        "request_ms": 1842.745674,
+        "received_ms": 1842.745674
+      },
+      {
+        "request_ms": 1954.416854,
+        "received_ms": 1954.416854
+      },
+      {
+        "request_ms": 2097.769656,
+        "received_ms": 2097.769656
+      },
+      {
+        "request_ms": 2435.102763,
+        "received_ms": 2435.102763
+      },
+      {
+        "request_ms": 2782.625664,
+        "received_ms": 2782.625664
+      },
+      {
+        "request_ms": 2841.106347,
+        "received_ms": 2841.106347
+      },
+      {
+        "request_ms": 2943.248983,
+        "received_ms": 2943.248983
+      },
+      {
+        "request_ms": 3015.570425,
+        "received_ms": 3015.570425
+      },
+      {
+        "request_ms": 3063.65138,
+        "received_ms": 3063.65138
+      },
+      {
+        "request_ms": 3076.737002,
+        "received_ms": 3076.737002
+      },
+      {
+        "request_ms": 3100.505911,
+        "received_ms": 3100.505911
+      },
+      {
+        "request_ms": 3121.594918,
+        "received_ms": 3121.594918
+      },
+      {
+        "request_ms": 3136.971823,
+        "received_ms": 3136.971823
+      },
+      {
+        "request_ms": 3155.64788,
+        "received_ms": 3155.64788
+      },
+      {
+        "request_ms": 3171.808813,
+        "received_ms": 3171.808813
+      },
+      {
+        "request_ms": 3185.861221,
+        "received_ms": 3185.861221
+      },
+      {
+        "request_ms": 3203.143864,
+        "received_ms": 3203.143864
+      },
+      {
+        "request_ms": 3233.186127,
+        "received_ms": 3233.186127
+      },
+      {
+        "request_ms": 3253.919436,
+        "received_ms": 3253.919436
+      },
+      {
+        "request_ms": 3271.030206,
+        "received_ms": 3271.030206
+      },
+      {
+        "request_ms": 3307.106724,
+        "received_ms": 3307.106724
+      },
+      {
+        "request_ms": 3345.907178,
+        "received_ms": 3345.907178
+      },
+      {
+        "request_ms": 3366.764975,
+        "received_ms": 3366.764975
+      },
+      {
+        "request_ms": 3381.289195,
+        "received_ms": 3381.289195
+      },
+      {
+        "request_ms": 3417.516272,
+        "received_ms": 3417.516272
+      },
+      {
+        "request_ms": 3442.149185,
+        "received_ms": 3442.149185
+      },
+      {
+        "request_ms": 3462.869447,
+        "received_ms": 3462.869447
+      },
+      {
+        "request_ms": 3475.314336,
+        "received_ms": 3475.314336
+      },
+      {
+        "request_ms": 3505.861691,
+        "received_ms": 3505.861691
+      },
+      {
+        "request_ms": 3521.740631,
+        "received_ms": 3521.740631
+      },
+      {
+        "request_ms": 3535.647302,
+        "received_ms": 3535.647302
+      },
+      {
+        "request_ms": 3559.49395,
+        "received_ms": 3559.49395
+      },
+      {
+        "request_ms": 3587.807065,
+        "received_ms": 3587.807065
+      },
+      {
+        "request_ms": 3639.103216,
+        "received_ms": 3639.103216
+      },
+      {
+        "request_ms": 3654.936193,
+        "received_ms": 3654.936193
+      },
+      {
+        "request_ms": 3711.492116,
+        "received_ms": 3711.492116
+      },
+      {
+        "request_ms": 3738.316956,
+        "received_ms": 3738.316956
+      },
+      {
+        "request_ms": 3757.021567,
+        "received_ms": 3757.021567
+      },
+      {
+        "request_ms": 3771.042482,
+        "received_ms": 3771.042482
+      },
+      {
+        "request_ms": 3780.242999,
+        "received_ms": 3780.242999
+      },
+      {
+        "request_ms": 3789.936972,
+        "received_ms": 3789.936972
+      },
+      {
+        "request_ms": 3825.49444,
+        "received_ms": 3825.49444
+      },
+      {
+        "request_ms": 3830.981768,
+        "received_ms": 3830.981768
+      },
+      {
+        "request_ms": 3845.543598,
+        "received_ms": 3845.543598
+      },
+      {
+        "request_ms": 3861.450242,
+        "received_ms": 3861.450242
+      },
+      {
+        "request_ms": 3903.829557,
+        "received_ms": 3903.829557
+      },
+      {
+        "request_ms": 3919.328821,
+        "received_ms": 3919.328821
+      },
+      {
+        "request_ms": 3935.458428,
+        "received_ms": 3935.458428
+      },
+      {
+        "request_ms": 3946.856887,
+        "received_ms": 3946.856887
+      },
+      {
+        "request_ms": 3988.312769,
+        "received_ms": 3988.312769
+      },
+      {
+        "request_ms": 4014.201804,
+        "received_ms": 4014.201804
+      },
+      {
+        "request_ms": 4056.405536,
+        "received_ms": 4056.405536
+      },
+      {
+        "request_ms": 4095.499515,
+        "received_ms": 4095.499515
+      },
+      {
+        "request_ms": 4141.679246,
+        "received_ms": 4141.679246
+      },
+      {
+        "request_ms": 4206.703807,
+        "received_ms": 4206.703807
+      },
+      {
+        "request_ms": 4260.642336,
+        "received_ms": 4260.642336
+      },
+      {
+        "request_ms": 4318.259901,
+        "received_ms": 4318.259901
+      },
+      {
+        "request_ms": 4359.200029,
+        "received_ms": 4359.200029
+      },
+      {
+        "request_ms": 4398.127269,
+        "received_ms": 4398.127269
+      },
+      {
+        "request_ms": 4408.497772,
+        "received_ms": 4408.497772
+      },
+      {
+        "request_ms": 4430.297975,
+        "received_ms": 4430.297975
+      },
+      {
+        "request_ms": 4448.861768,
+        "received_ms": 4448.861768
+      },
+      {
+        "request_ms": 4461.120824,
+        "received_ms": 4461.120824
+      },
+      {
+        "request_ms": 4469.880166,
+        "received_ms": 4469.880166
+      },
+      {
+        "request_ms": 4479.431876,
+        "received_ms": 4479.431876
+      },
+      {
+        "request_ms": 4512.43251,
+        "received_ms": 4512.43251
+      },
+      {
+        "request_ms": 4544.727228,
+        "received_ms": 4544.727228
+      },
+      {
+        "request_ms": 4566.196183,
+        "received_ms": 4566.196183
+      },
+      {
+        "request_ms": 4582.266399,
+        "received_ms": 4582.266399
+      },
+      {
+        "request_ms": 4595.402973,
+        "received_ms": 4595.402973
+      },
+      {
+        "request_ms": 4608.096267,
+        "received_ms": 4608.096267
+      },
+      {
+        "request_ms": 4626.427053,
+        "received_ms": 4626.427053
+      },
+      {
+        "request_ms": 4637.015712,
+        "received_ms": 4637.015712
+      },
+      {
+        "request_ms": 4651.612265,
+        "received_ms": 4651.612265
+      },
+      {
+        "request_ms": 4658.73333,
+        "received_ms": 4658.73333
+      },
+      {
+        "request_ms": 4683.564922,
+        "received_ms": 4683.564922
+      },
+      {
+        "request_ms": 4696.330814,
+        "received_ms": 4696.330814
+      },
+      {
+        "request_ms": 4709.121565,
+        "received_ms": 4709.121565
+      },
+      {
+        "request_ms": 4714.412735,
+        "received_ms": 4714.412735
+      },
+      {
+        "request_ms": 4728.750499,
+        "received_ms": 4728.750499
+      },
+      {
+        "request_ms": 4744.767636,
+        "received_ms": 4744.767636
+      },
+      {
+        "request_ms": 4789.296292,
+        "received_ms": 4789.296292
+      },
+      {
+        "request_ms": 4796.634725,
+        "received_ms": 4796.634725
+      },
+      {
+        "request_ms": 4809.551939,
+        "received_ms": 4809.551939
+      },
+      {
+        "request_ms": 4824.920879,
+        "received_ms": 4824.920879
+      },
+      {
+        "request_ms": 4847.579727,
+        "received_ms": 4847.579727
+      },
+      {
+        "request_ms": 4862.700634,
+        "received_ms": 4862.700634
+      },
+      {
+        "request_ms": 4874.447021,
+        "received_ms": 4874.447021
+      },
+      {
+        "request_ms": 4878.910864,
+        "received_ms": 4878.910864
+      },
+      {
+        "request_ms": 4904.812554,
+        "received_ms": 4904.812554
+      },
+      {
+        "request_ms": 4913.809073,
+        "received_ms": 4913.809073
+      },
+      {
+        "request_ms": 4922.936884,
+        "received_ms": 4922.936884
+      },
+      {
+        "request_ms": 4944.297404,
+        "received_ms": 4944.297404
+      },
+      {
+        "request_ms": 4958.756674,
+        "received_ms": 4958.756674
+      },
+      {
+        "request_ms": 4972.478593,
+        "received_ms": 4972.478593
+      },
+      {
+        "request_ms": 4986.212619,
+        "received_ms": 4986.212619
+      },
+      {
+        "request_ms": 5046.201864,
+        "received_ms": 5046.201864
+      },
+      {
+        "request_ms": 5175.360152,
+        "received_ms": 5175.360152
+      },
+      {
+        "request_ms": 5462.486548,
+        "received_ms": 5462.486548
+      },
+      {
+        "request_ms": 5731.48465,
+        "received_ms": 5731.48465
+      }
+    ],
+    "cpu": [
+      {
+        "request_ms": -1648.818926,
+        "received_ms": -1648.818926
+      },
+      {
+        "request_ms": -1261.956737,
+        "received_ms": -1261.956737
+      },
+      {
+        "request_ms": -865.233681,
+        "received_ms": -865.233681
+      },
+      {
+        "request_ms": -463.034985,
+        "received_ms": -463.034985
+      },
+      {
+        "request_ms": -28.416756,
+        "received_ms": -28.416756
+      },
+      {
+        "request_ms": 670.86732,
+        "received_ms": 670.86732
+      },
+      {
+        "request_ms": 1258.853301,
+        "received_ms": 1258.853301
+      },
+      {
+        "request_ms": 1687.872275,
+        "received_ms": 1687.872275
+      },
+      {
+        "request_ms": 2139.788993,
+        "received_ms": 2139.788993
+      },
+      {
+        "request_ms": 2555.389955,
+        "received_ms": 2555.389955
+      },
+      {
+        "request_ms": 2988.311493,
+        "received_ms": 2988.311493
+      },
+      {
+        "request_ms": 3361.075795,
+        "received_ms": 3361.075795
+      },
+      {
+        "request_ms": 3724.918586,
+        "received_ms": 3724.918586
+      },
+      {
+        "request_ms": 4107.717703,
+        "received_ms": 4107.717703
+      },
+      {
+        "request_ms": 4471.846755,
+        "received_ms": 4471.846755
+      },
+      {
+        "request_ms": 4841.774614,
+        "received_ms": 4841.774614
+      },
+      {
+        "request_ms": 5257.623045,
+        "received_ms": 5257.623045
+      },
+      {
+        "request_ms": 5724.009065,
+        "received_ms": 5724.009065
+      }
+    ],
+    "browser": [
+      {
+        "request_ms": -1722.664787,
+        "received_ms": -1720.438497
+      },
+      {
+        "request_ms": -1320.204219,
+        "received_ms": -1317.883099
+      },
+      {
+        "request_ms": -917.70549,
+        "received_ms": -915.339818
+      },
+      {
+        "request_ms": -515.154238,
+        "received_ms": -513.099964
+      },
+      {
+        "request_ms": -112.87583,
+        "received_ms": -110.186176
+      },
+      {
+        "request_ms": 290.016085,
+        "received_ms": 292.85524
+      },
+      {
+        "request_ms": 693.061252,
+        "received_ms": 695.55559
+      },
+      {
+        "request_ms": 1095.774286,
+        "received_ms": 1098.253491
+      },
+      {
+        "request_ms": 1498.457473,
+        "received_ms": 1500.898236
+      },
+      {
+        "request_ms": 1901.086885,
+        "received_ms": 1903.997662
+      },
+      {
+        "request_ms": 2304.229772,
+        "received_ms": 2306.424976
+      },
+      {
+        "request_ms": 2706.637946,
+        "received_ms": 2708.718777
+      },
+      {
+        "request_ms": 3108.919878,
+        "received_ms": 3111.080808
+      },
+      {
+        "request_ms": 3511.311395,
+        "received_ms": 3514.01593
+      },
+      {
+        "request_ms": 3914.296992,
+        "received_ms": 3916.834603
+      }
+    ]
+  },
+  "window_ms": 3732.095987,
+  "clock": {
+    "samples": 102,
+    "monotonic_span_s": 4.034771463,
+    "scene_span_s": 4.034253,
+    "actual_hz": 25.032396735775166,
+    "rate_in_range": true,
+    "max_monotonic_gap_s": 0.056033481,
+    "clock_anomalies": [],
+    "requires_review": false
+  },
+  "release": {
+    "guest_pid": 241236,
+    "project": "proj-34a17e18-48ac-487b-be08-55260eb8e1de",
+    "original_scene": "9cd03c42-009c-4087-a456-228f56eaf596",
+    "retired_scene": "9cd03c42-009c-4087-a456-228f56eaf596",
+    "request_id": "preheat-1797792999407",
+    "scene_released": true,
+    "guest_released": true,
+    "ended": "2026-12-21T02:58:47.543392+08:00"
+  },
+  "command": "debug-f51b38bf-620b-4e0f-9719-dab6aae49a66:command",
+  "drift_mm": 0.0003804994340515831,
+  "first_angle": 0.029196480364648423,
+  "last_angle": 5.337476057949515e-05,
+  "age_ms": 241.534953,
+  "delta": {
+    "accel_terminal": 567,
+    "accel_worker_finishes": 567,
+    "accel_worker_grants": 567,
+    "jobs_completed": 5,
+    "jobs_cpu_caliber": 5,
+    "jobs_over_budget": 0,
+    "jobs_over_suppressed": 5,
+    "jobs_wall_fallback": 0,
+    "sc_pf_adj": 0,
+    "sc_pf_continued": 0,
+    "sc_pf_errors": 0,
+    "sc_pf_large": 0,
+    "sc_pf_maps": 0,
+    "sc_pf_pages": 0,
+    "sc_pf_throttles": 0,
+    "sc_pf_writes": 0,
+    "smp_ai_eligible": 0,
+    "smp_ai_failed": 0,
+    "smp_ai_local": 0,
+    "smp_ai_moved": 0,
+    "smp_ai_restored": 0,
+    "smp_sensor_already": 0,
+    "smp_sensor_cbs": 0,
+    "smp_sensor_clock_calls": 0,
+    "smp_sensor_clock_ns": 0,
+    "smp_sensor_cpu_changes": 0,
+    "smp_sensor_cpu_ns": 0,
+    "smp_sensor_eligible": 0,
+    "smp_sensor_failures": 0,
+    "smp_sensor_frames": 0,
+    "smp_sensor_futex_calls": 0,
+    "smp_sensor_futex_ns": 0,
+    "smp_sensor_imports": 0,
+    "smp_sensor_other_calls": 0,
+    "smp_sensor_other_ns": 0,
+    "smp_sensor_primary": 0,
+    "smp_sensor_relocated": 0,
+    "smp_sensor_restored": 0,
+    "smp_sensor_samples": 0,
+    "smp_sensor_secondary": 0,
+    "smp_sensor_skipped": 0,
+    "smp_sensor_slow_frames": 0,
+    "smp_sensor_vm_calls": 0,
+    "smp_sensor_vm_ns": 0,
+    "smp_sensor_wall_ns": 0
+  },
+  "returncode": 1,
+  "original_evidence": {
+    "build/bench/D2-opt2-integration/postcompare/serial-v135/typed219/wrist.json": "069b72e982ed198f397a8dcf7766d438e1a73b75faacda4688bb868169cf4242",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/v219a-reviewed.json": "7236ae63fd803fc69a4e6a67f77746dc8a5a4d9c2bd750b13a9d7b478007daf6",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/measurement.json": "7a0faa5d55c3396dd07a29178c78e9d340312b5e4ef0edba48afcbee29fb9c3c",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/result.json": "e65485d6b3febcaa91408e0e894ec486bc901fe0835a19ff3e9f0565dc51c275",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/formal-start.json": "8d71ba127bb64be94d959e2ef8a32c69a8646065f65cc5475ee02e63afc507db",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/qemu-identity.json": "9b79065d5a2d9a2b21cc13cd54260013f05a854ee9c52978ea7fa900a714bcf8",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/kernel-transition.json": "d41b39e85c8a614c78c0e1755250d9b2c1d9912ecda32d8220e61db86e541068",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/exp_a/scene-release.json": "84058bead2fd808a763aa5e74929c1e0bca1b037245ecde2d18c2351e72d85de",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/exp_a/measured-vcpus.json": "1d3ea622bb0aa9f9683a10fefe4df596b745c18fc95916a8508a5b58bb5697a8",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/round-25.jsonl": "d664c4c6c178eed844f0f6131e8ad4a29c2d553d0d81d5e2a30e48411a6419f6",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/wrist-raw.json": "20fb223a77fe266b4498bbe49adfb785bcba29fe4706345fb91cfb8086e7c4bc",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/wrist-events.json": "fb5f161a8a755c824f632daadfadb49c4d39d9fb57d5a2784b4cfe51b5f97ac6",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/wrist-before.json": "5a11a041600114bebe74e28c210130dfea7ff8b01378c88c4ae7cac5318478a8",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/wrist-after.json": "d5ceb0913174cc4ba8da09971e1f34bf09f2f634b15534f6ac53fab3670aa06f",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/host-command-receipts.jsonl": "866c893e2a66ad1b0767add20f4c5c872b11fe80d013ed28a7a129e862399b6f",
+    "build/bench/D2-opt2-integration/ce-validation/jobs/D2-formal-wrist-v219a-opt12-cycles-r25.json": "04e00735fbbfea501063244afe26aa53f409f7fac1113423e539cebf19830b40",
+    "build/bench/D2-opt2-integration/ce-validation/runs/D2-formal-wrist-v219a-opt12-cycles-r25.json": "a99ffdc30b196835fe9bf28c54ed287db8ece6e27fef787d99e9134b21c48cc7"
+  },
+  "supplement": {
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-browser/end.json": "55b560d3d5beb690dcafbeca761fda723118d81803ec0da38a2797a81233198b",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-browser/samples.jsonl": "07f6c32449c9cefaa3801da9f9cbd5166137dfe9e4e052d86edbbb5def1d4e4f",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-cpu/end.json": "5dab59d87d6cfd8eb447fad5646275509b591ba8ead370142fa0ebe866cb31fb",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-cpu/samples.jsonl": "f2442e49a19601fe3a7bfff803ad99ab845f57a90d5fb183a4fa43f60375bb61",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-planning/end.json": "c4ea50e8973a0d61316c62a579e2a11f936b6d1838b9f2308c792eb4bd1fceb7",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-planning/samples.jsonl": "7d549527fe7d3e3edf79c55fdaf9d10deae030cd0b99b2d3bee47bb649274cd1",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-buffer/end.json": "80af18623e06cf63dcf93d39188c7924533a42e4f04d900d3d51b550c6cb4da5",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-buffer/samples.jsonl": "e94327079dd809123853691630b1147f7fa61ed1dcca6afbd921aa7f17a4fe2d",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r25/background-browser/host-power-event.json": "c3787bb2cc47681462be87421017b4f768ac4a95e4a2369b47aa03e869939114",
+    "scripts/bench/audit_full_s4.py": "20278a2bc872d22b855c6986f7b93884f0938cd52288209866005c22a503e030",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/wrist_report236.py": "42da43db51022188f1ec712f2d2f4d077534831546c5fc73dce717b4f8c0699e",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/accepted/wrist-025.json": "882867b9cdaf5ae909fdfc4f8908e87cac8e00ee63d2467026bd4638bdaad740",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/review_wrist025.py": "326a89f3703c05b9c43c3a084bd138b11fc0c70a090c27178b9574dc47b88663"
+  }
+}

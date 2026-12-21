@@ -1,0 +1,756 @@
+{
+  "formal": true,
+  "released": true,
+  "verified": true,
+  "seal": "c4d2061cab7db8d262ab79af1bffd7ab454da5761497d1829e2582dd70a16736",
+  "slot": "abilities-s4-005",
+  "kernel": "5541b1886edefa4faf0baaf437831e661e27640f7b9364f91bd050d1f39bab96",
+  "resources": {
+    "vcpu": 2,
+    "mib": 4096,
+    "acceleration": "kvm",
+    "solver_wall_s": 3
+  },
+  "directory": "D2-formal-s4-supplement-v217a-opt12-cycles-r1",
+  "dispatch": "abilities-s4-005-1797801673298415039",
+  "evidence": {
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/parent-v217a.json": "98a9d099c964758c3f2b3138624b6ace7f06b2ce73de7049981b97567a2012b8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/v217a-reviewed.json": "ddebb0f9e4b2c06cdfec53e49b941b573a27a8791d30c459522e4b2fd4f0c6b6",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/blocks217/supplement.json": "b4bfa230d0d8d2dcf2f5bf77dd85c509df485c27d36b6e34eb24abf718de0aee",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/incident-1797802199817506945.json": "647cd222e14961050a33ed2bab90ee563df0f215b8fcd1cc501a868582daacac",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/reconcile-abilities-s4-005/offline.json": "54f22057eb434cc48897e7f7d858bf4430e814fc445bd339a8f76ab98de853af",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/reconcile-abilities-s4-005/abilities-s4-005-1797801673298415039.json": "e8ae458a6a14361dface7095a69105b5c5d8cada4314e1207bac54c281501cf2",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/priority-verdict.json": "0c1fa5f20edd6de5bb9ab9a5adc45c877c18dfb5856f2fba0c9e1c8f4ad8bae6",
+    "build/bench/D2-opt2-integration/ce-validation/jobs/D2-formal-s4-supplement-v217a-opt12-cycles-r1.json": "256f2be6c5bad035bcafb786abb1c0e5e9778088889dc1c9da230e4d09509f6f",
+    "scripts/bench/replay_supp217.py": "4003946ff25cde5b25f1aa40cf820e0a13473170c3a8324c1ef309980bf67851",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/blocks217/abilities_supp217.py": "c1a682cce408ddfd66022ae62ebc24a06c7d55fb20c8933671d927c51d4bda8f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/formal-start.json": "aedd6d7fa06d6d1a4157a641eee5d4ddb71c651692bc281c4b41bb2671d50a2e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/qemu-identity.json": "812376a786384ed3232ef2fbba8c5e3aba2ebb71d59c904f1cd31fe09a715c34",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/exp_a/scene-release.json": "13fdd94d6b9c7b3f0791a32253948794470deb8c4a19f9c2c6ce44791fef74ce",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/exp_a/measured-vcpus.json": "0545e6deba90db77149f876c8e48d623af1f5689b67322f43c4e80898170282a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/exp_a/boot-evidence.json": "6310c8b7127dfc770acbfbed3c3ac6e6606246b3d3e7ce4fb0c65641d233ce32",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/kernel-transition.json": "916a3169e079234b1a5cae5646aafe65ece355044c814e72c4ba11748bb74b8e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/seed-storage.json": "029036c4b7e675a809ca0cd64412304ffb0593df195f3afca53e5e881997aa09",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/measurement.json": "9605a6d9fa4f92b407789e9f3c8f09e15ca8567df5282a67721f193fa82917a7",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/trajectory.jsonl": "0d16575f5ca38e88d55edc9017263b4f1276fccafad65a62217a9faf77114f32",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/navigation-trajectory.jsonl": "8472b4922499683acaaffa0f867e983d04996322880e84adfcc0cb3fc5970cd7",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/host-command-receipts.jsonl": "55fabebc8dc99ab39ab6a71adace4d86ef8dbb76898d0ed41387eb257f68e5b4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/source-request.json": "2a91cba84fa63e454e9e56ec30c1331fb1d563661dbcf2bbfdc09eea3e6e6ef0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/source-navigation.json": "dbb89f4a1d9330a26aadef642551cdc36da3e09c31bf73b60dd81173060831cd",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/before-load.json": "ee0a0d2c66cc80c9bbeb677d8b84f65ee0d8bcd83e1f7e2a8f6c85685781e815",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-start.json": "5f69018c7d41d9ba99fe218fd07c165b50e6c8ab5e1f1ee202d62ee9ce1e6f3b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-after.json": "7df345b95fb4471ee166c4e535d273beb81302d4b5543b89b20349c252edab4c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/SetOpening.json": "9b8eb74a0126972944ae11cf4754904cca144703a98c0a39557e7ef8c51dc1dd",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/LocateObject.json": "888f75ebbe5c300da4277d2b9f0f31dde896c5a2bf8052923bbea5293a363100",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/GenerateCandidates.json": "43e33f1947d73bf4f593531e6ace4046b880c44cfdd5b8c115724fdfc035071b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/GenerateCandidates-input.json": "94dca8ae8983d48ae9eba8ef3b7a76c805130131fa296149d2c0cf6bdd9c90ca",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/MoveToPosture-input.json": "cd3db6a281599c2c321d0d248fb9d7bf00a04609e82f8502eec67a584756fe96",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/SetOpening-input.json": "2bb44ed2afb1333d90bfebda79d50993bc320b191b838507bf8db73770bd5cdf",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/LocateObject-input.json": "567ad79cb6be9933f9f53a08348b400072fa1e1145d9ba8fca44dff5d61f0b09",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-03/MoveToPosture.json": "1f06555030385e5df14f19db9cd0c4679e2806d3f8ba21128dd224672af59a85",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/SetOpening.json": "0228261ea97587aaa6ee7379c688e6ab2566ae51c24d3a3d9f1fe0266c683205",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/LocateObject.json": "3554bda1d23758fe1dc5ae416f5b186544b953770ed514ca688385328d5a2008",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/GenerateCandidates.json": "dcc88d127539f90a382e56d15e3c42ecf61b97a6d1df630dd632559ce0d6e389",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/GenerateCandidates-input.json": "8fb7cd6e42ce339112590ab749706022d2928778a1c3f49d1e8934d701dac05b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/MoveToPosture-input.json": "81cd7aa818b499839da3a94d87675b98b4b6fe5ae31237f2996dd8de7b8e4c03",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/SetOpening-input.json": "719b31b2796c75335bdcbaa0b30f3a1b007cc2caa0be3e9b4565197ea90ff958",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/LocateObject-input.json": "ed5fd84fc5a6f3fd1d1aada1ffb5718386d732d75555a298bce72fa095f7c78f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-25/MoveToPosture.json": "8af0c9087de2850b1ddefc24ec7aca41f33388615b035f920ad989bb63915c56",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/SetOpening.json": "55d70754852e30c80860cf6290abf65412b482648b0726a9380798504f073ee9",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/LocateObject.json": "70b542e3fa874c458b4234e81f3f189879967e65d3b345cf90c1b99768d0cef8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/GenerateCandidates.json": "92f22350546e620d73991878e0c3a0266960cddae1a96a7dc812724928ef568c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/GenerateCandidates-input.json": "5f7db513783eacb2dcfa9a238e4496d66a6f48dca545ee1a65c942a1e45d5f61",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/MoveToPosture-input.json": "f5f5ddda37256552bca688a9189c6def4699f4b9e6e2280c9d55a0042c00c57c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/SetOpening-input.json": "97ef0f955bd867d6328c44693430f61ef7d8653db5ab3326bf718cf1e911fad5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/LocateObject-input.json": "58746e294b45a13cd3db54d488a6630b09e092185f9f8f269ad173c8599b702c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-20/MoveToPosture.json": "5e9b71c0fe3a3ebe86e46afa3622ce5e2b4fe1a1f49b15a332a407b15645076b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/SetOpening.json": "3f32eb12998de614d2083e2c213a24a726a808445a6230e8b7acd342dcc23902",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/LocateObject.json": "9fce79084bb477845b010bb52d22c7f2a6ba2c83bc85ff696bc35232026066de",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/GenerateCandidates.json": "6cd98cf117de48fe614eda96ee09caf97e25903a7b5aa9a2565350a8bd76f5fb",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/GenerateCandidates-input.json": "734dc0ffba40d069166bd9a186f41c2314d89c40896b4c8ad83cbdca9a0cdede",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/MoveToPosture-input.json": "50bb2b5fbab739493274ce1556652554bd2275e6f8ac3715322015dc26329496",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/SetOpening-input.json": "add9b7b896e3771771c569e95919233b0c345a79289825ecf74d80803ba4bb3d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/LocateObject-input.json": "64d92750fac89fc44375fe65c4224021ebd40427d64d541740d71370e3ad833c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-07/MoveToPosture.json": "dc823e416d8ce1200cb5c5a7f2362014d51b8a79b53abf845d6882603934c2d4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/SetOpening.json": "d9e17c4de0bf4dc2894d9f617f728bba88a584f7b6cf7774ca7463b9ea0e4d24",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/LocateObject.json": "0c547c3d543c195e5619b5a2876930479b903f16f07b3d50bdda5c6ee7cc9b38",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/GenerateCandidates.json": "bb1d7202325eb455971e7e540c7d3732a3b6be1386c4a9df3b925af94fbdb0a5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/GenerateCandidates-input.json": "fadfc3e6e50171f4f7f25c73767f84816b3156c8281e8075ac986c8c3c471fb0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/MoveToPosture-input.json": "681d02cab3df4650beef0dee4f6c53c923b26563a23114bda379f79447ab563a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/SetOpening-input.json": "5c91ff7821c3f6d604ef78b188c7e00c0a2a2536efab09a6613fbd17d8d37354",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/LocateObject-input.json": "51f66b8d1aa79e731f7d8ce7d060714e15033878992760ae20c13b42c3dfddc6",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-22/MoveToPosture.json": "d0f5b28e3201682ee8dfed8a3a8e2158668be5edda4f62e33b79e3358ddaa272",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/SetOpening.json": "801ad610f0ce52e7b1d67ab236aea86a9faa8bcfa594531f598c940db02952e7",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/LocateObject.json": "56de08fd9ccc3a04d145450a96bfb68fccea8be03029dbb3e26910d2c7c848b9",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/GenerateCandidates.json": "9736ec764d8d5912c1ed68037dc6e308bb35baa2f6d22d57484544cedfb45e70",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/GenerateCandidates-input.json": "98bf526b806170f59a95bce8d9e98f6d10bd6589ec255333d8488e1567ea980e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/MoveToPosture-input.json": "8a65c51162cd1b12e473f3b02293fd4c7ef75f8fd326f562021d953ca28c88fb",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/SetOpening-input.json": "60fa406907fbb94206e443cd89c721735fe9eb31c722c6b2726a068710d88914",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/LocateObject-input.json": "6704f34a9dcf9fb941692e5269e045c3cf42e6afb71125825dbe9faaae64959e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-15/MoveToPosture.json": "e1416d984bf5a4242dc1cd9dc47a722e3c7c7103a40b8cc7029faf22d7a80111",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/SetOpening.json": "f971741e1415c62026c28544b72a2499a999442b3c94ba2904fa6a3f3143d481",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/LocateObject.json": "6020b6b5608ef631c9d142bf1d17bafb88a184cc0ac060af1ccc6bf565e047ca",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/GenerateCandidates.json": "0117391d2f95cd76ab6a1d0cb8725d0ece5acfa4f7927cdb16b6d77251f4cece",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/GenerateCandidates-input.json": "29dfbc04a3662d35e1d9ac9be4427d344cf9b92727f3f16c0ffc27b589c90f3f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/MoveToPosture-input.json": "b938d58be98445322e7b6719c50ce3ab32f8093346e2ac8a725b74ac32967c6f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/SetOpening-input.json": "3cac95dbb7a0580c4ea252635742cb7a0ecae056b9126fbcc3cbebcc3ef3df2b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/LocateObject-input.json": "e82f41ac1cf8fcc2e3dd24f5ddcb2ea34f6b2332bb03fc3139f7cce3758fcb24",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-24/MoveToPosture.json": "81b755c3ad7ba2d1175338d367e5ca89d8f1bcf8f8861b17e19c3faf8e1d70ce",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/SetOpening.json": "0a5c85fe5b2925e9f6c640801688af145bf95200e80c10ee07e20cdf36a83f4a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/LocateObject.json": "1860bd26875c9e1c193fdbb97e54c7eba839df82ad7fad8a7d3801d741d65330",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/GenerateCandidates.json": "e10e917347a6b3293131ae0621b5d32d90067f09bbf30fe3a1958b7fb5d02dc5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/GenerateCandidates-input.json": "b60af2ebabb9d7d0147c7bef8c0b1b189bebe423f1ca2de971f0b920a06f3adf",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/MoveToPosture-input.json": "1978b70b33eb81313f64fe413a82c04bba5b81f8e18c8509dd81c0f554f05bd5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/SetOpening-input.json": "82529c0a831e9d84ec6315b48f53bb4ebd5a5aa3e4be7df639e58612613af592",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/LocateObject-input.json": "638611d94d26e380bf5d3a6ddcee3b7dc9395349ddeaca26c0921279c7e047d0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-16/MoveToPosture.json": "a2ad9da7dc024570408c759cb55e75802b64241cd6a893019f54598420a5c6d3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/SetOpening.json": "d977592fc7678ef0c4120953e56d95a90ae666f75341a05c5d4cf17497db9665",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/LocateObject.json": "417e4089b5ee890b0cd5180f8756fa2864c128328045df2514d5d8cdcfed56d4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/GenerateCandidates.json": "d92804aebb1dfb6fa7279a4e3dadd288b49b7ca562df6d9f17d10786e785abbf",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/GenerateCandidates-input.json": "fbf54e43606dda17160bea484993ee4ed797776e8826c89141bb9a9b8e36bdd6",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/MoveToPosture-input.json": "6a5840a37543b9a044872bd17926b1c824aafc75e61a76e1e16c7cc353689168",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/SetOpening-input.json": "1809f9f4c86a8eaa1be816bab61977e9e4c6e4a98d7dc4772ea25d358140358b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/LocateObject-input.json": "cdfea5ffcdbac861aa980adfad235f0068cc11a580111ccb5a9ac76472905463",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-11/MoveToPosture.json": "03a69500f11bda7ba40a014aa02175c22be2fca899207a31202207726a8cb6be",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/SetOpening.json": "1f1699e62566239611cdbc38102e1ac913f5bab02e5333cbc404b88f2a579874",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/LocateObject.json": "9d1a628d21d6f7620a389418e9e561b0838a5d703c57104de36118b7c659e7b3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/GenerateCandidates.json": "655eba24b3dc4c33e7b61d4cd0fc9118582b074307911a2889ccfd37da0cdaf1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/GenerateCandidates-input.json": "aa46a8772607399956d64164cd4d2d6f0bc2c1d85902e3a7d0bb849778bbb5a7",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/MoveToPosture-input.json": "edf0bd5bd81f3b00b5000d30b1d5a08f48acd1ac1ebf82ec3c2f0198bae2a7d0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/SetOpening-input.json": "319778aef1523cd85952e00dfdd91c506d95b7efdb57afb405374d3fd9067bde",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/LocateObject-input.json": "ffc5da43b95d504271f1a6b785e33be2831b26f2fe7be628a2c41a59287023d8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-13/MoveToPosture.json": "7031acb1159f80dd0d88505c1a87c3e2c540cdb695744298b7414f5762695220",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/SetOpening.json": "16bd077d6deea9740333cf443a1392adf6a7f903fd3a31d5e044ef08eef2f415",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/LocateObject.json": "d884c3a7bf2e383077e8660bc60cce35589e95fb35143a376d70545f32251676",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/GenerateCandidates.json": "2aa15e26fab16b1cc8dde724b165869ee0b0967aef2d19198a5bb55d267710d8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/GenerateCandidates-input.json": "d6f9ba34cf7edd92104c2334f3624e2994318a051a4c6e4e782550e7d03ce57e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/MoveToPosture-input.json": "e0c80ae14c8e3c84135ee4199504637a04cdf7f57a8f4700507aa8fd1dc36e39",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/SetOpening-input.json": "2cec239690d03746c4583d238c061b15db50d756288248cf8e34ad615617d909",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/LocateObject-input.json": "ca472fb3a30ddd196430bb41e43224f808a96e01c8c0601bb0a5ac0454f190a8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-28/MoveToPosture.json": "5de917a2c3b8a0bfd42d3dde89c8539ae6d26f3bfd77424404930cd0446d8a00",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/SetOpening.json": "2edcda9f239fe491fc4a2dbcbaa13de0c4e1cef2878e5bffa6fe0db7623c6514",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/LocateObject.json": "112fda2318ba77938533eb17be523fc9ca5f14550c8a0a018927081cd047ccc8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/GenerateCandidates.json": "5f4e7d511f76294af7e325cfa9293e624f3f5f211217417cf335ee7dd20fdda7",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/GenerateCandidates-input.json": "ef8a9fbdcfadd028485fe93b266b3a36cdc64ec204c4042901e2c296c022e1c8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/MoveToPosture-input.json": "1d072b850ec43fdc24152b61b49676c8c7ba6a7914b7e8a78c97b97324a00542",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/SetOpening-input.json": "f45b540948e184f7469d3e6835537b2d8bcbd2083eb8203a6b83e9212a1ba04f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/LocateObject-input.json": "89ab59d18101c420c8561dfe3eb46ca47a0f7c8fe0a5cb6ee47c9bd28020b30e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-17/MoveToPosture.json": "fb7421b9114831d11c17c1840c0f7f1451fb3bc1289497a2996741977f2ff9d8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/SetOpening.json": "6f6057bbcb6798e0daa6549f82db00702391f98b32f566639a7ee6f0f28de403",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/LocateObject.json": "149f5253fecb9cfc3a1a9d8e4b9b85c09c5cbd8e12e887b75d5c568b74375544",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/GenerateCandidates.json": "fe2c817464e9e251b1e82276e7f16d6f005ebfac3f2fb8585b12d847ea1ac5c1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/GenerateCandidates-input.json": "b8425b9f66887e74f3fbaf216f25e0fa0f090b8b03af2b00d19ee55e86ffcd82",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/MoveToPosture-input.json": "3c66b042a599daff2bd7849d20040730fd768602fe758bfdba61ff23de10c229",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/SetOpening-input.json": "c02b4fe867ba17eb742b0274db7e3c75df910a27b026bdf5f848c38cdd954adc",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/LocateObject-input.json": "6570f0681f07b2cd977ec4f5c5a41ae390458b0be87812678cec54e0a532390d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-01/MoveToPosture.json": "f378cb3b98715b6267bd3d1a530f90a3683403eeb9ee855b819b6e11ac972ae8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/SetOpening.json": "85c0be353b4b9bd8f96ee3b5090b3c1b971d2cc74b638bcd3f75d46d8648f673",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/LocateObject.json": "3973666e26cba11ed6d2f470cbce83ccec33f514431b16d2ab874528aa147d4c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/GenerateCandidates.json": "db621e96c9956661d68f3ed36822a9698692bd671b0e4981dcc82e5fba834604",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/GenerateCandidates-input.json": "f2367c91c52932f525f5dcc754743a807fca88240f7a97e05ef2408d9981921d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/MoveToPosture-input.json": "0e245d7e12f23e88918eed2b284e55f2ec58876a74dba1f5446b0f214d6952da",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/SetOpening-input.json": "6c8032e6a37cd5ddf2449a93876eb06e6173afd17cc036bf4dd271335274ea1d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/LocateObject-input.json": "c002a9a9ca5b023730dca861bfe0dc79e0a44c45f27934dccc088f9a8bcec8a6",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-30/MoveToPosture.json": "3a98710188327679b66a0e71ce8043d587576dae7c7cff6b5ace3741877be149",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/SetOpening.json": "8081f4eba3a7a7c79ff1b7dbf6f304134e46011fd051bd89652c3fd06d6f64a5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/LocateObject.json": "3073d1a69780e4f810ca86f51015a5442e64294c1e2eca9b790566601e43834d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/GenerateCandidates.json": "bdee3201f29c38d988b08761923565fdb86aebfdbafd8a574e2b966238b7b460",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/GenerateCandidates-input.json": "b653746864156adf9791a571b7e5636d44ef1db317f69cc70b1844ca96797ab3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/MoveToPosture-input.json": "1a1aefb672e1e0f10c4bce66d0690b91c5318845404a0df1695f6d601c4115b8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/SetOpening-input.json": "7f28516b4d3dbfc1d32843eba14888c2dcbf271d4dad1e4b21f3048f8f69c6a3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/LocateObject-input.json": "5744db858c52792076a09c3785421d0ad2911a6855e0384cb2451138d237da29",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-05/MoveToPosture.json": "1e21677bc70b840bb8b3104363f6807fc55ce5b8ba147c7e30ef43acf09b027d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/SetOpening.json": "bf462d8b5da8cc8ef485553b4277d77a2c30ea08e31dd4d56f11d8de4ebfdbea",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/LocateObject.json": "b21098bc05eee3a4610a645162109e9821aaa0ddc1dba1459926df5435f7ca22",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/GenerateCandidates.json": "7ad47fedf75df891521812cc718c81c3ff781cd7e1da199df20a106f4475116e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/GenerateCandidates-input.json": "05167471ea18ec6842044b73f23473a33baf9677e0d5566312f6659d591f8e72",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/MoveToPosture-input.json": "39346b227069e62ecf6d9489c3d2f9195d982263cb827906c3da08b637d0e90c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/SetOpening-input.json": "1c61606e8c29554bb5c69323b0cbfa605f2ffbc6b30a04006047dfc01a0ac77c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/LocateObject-input.json": "7a4df98478bae8c1c599567172a11442e45d58bffbc50c0e0d50e5a0a66f86e4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-04/MoveToPosture.json": "289ec0c3bd19de50da3356a3a990931832357c31dfd66d5ba09cada2fffdd49f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/SetOpening.json": "b0e984f2ca246877d02be4927aa992aec445a9e1040c7d4cc6a14b657e225dc2",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/LocateObject.json": "002aa8320d4d40b9ce42f474a1443b9926600d287dd86e31e2339a5261645321",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/GenerateCandidates.json": "1265ec6022221860ff23072c1ca9c56678bf20be84e60ceb53fbc0b4b83342fb",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/GenerateCandidates-input.json": "16b6ac0a02905263ddc3b678a068d1512a835d4fc10ce3ee3afd2884d074c1b5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/MoveToPosture-input.json": "cd77616d6493576912efa5f615eb514a77674b96214c521dc744bae6a674f433",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/SetOpening-input.json": "6ff86c44a6f3b9597ea356c599da04a1d65e09218d08740d40d7cca75c234411",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/LocateObject-input.json": "85ee45e93e4df4fb861ce04cc2f0086960466ef301fa6bfe7ba5e6e0970656ba",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-21/MoveToPosture.json": "2f7b9cfd2e00252e94d5eab1d75f37eb7581d2a463e3c9ac5cf9db5fd22a1344",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/SetOpening.json": "31882a3bfe4c8559335f81cb1fc96b629afc4709a186c0beb09ac6d5fd9c7a34",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/LocateObject.json": "e5ebb7866f434e1a50ac624932882593f69978cbe8e87cf23d66bd2aa989d86f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/GenerateCandidates.json": "0cace77899cb04ade1c2a454e8a620054244d0e69ad4206ec141e821788e326a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/GenerateCandidates-input.json": "dd9ad7e1afbca34781453bf47bd1d88adff9426f7918fbe026c1cd58af4841bf",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/MoveToPosture-input.json": "c7098d52beb579d9f784352be49b17245d974cbb01606784ea8fab33e2ddd29e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/SetOpening-input.json": "17a69500fc0b54a529aefdf0408d47045d523dfbf92e2cdb7e668cf1cc72afb6",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/LocateObject-input.json": "e31ce9e3b5fa6959e05897e527ce63a043d51d47cc37fda7f525f5022d4601e1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-09/MoveToPosture.json": "1f6b63a9d776dfc6579549244c6977d5168f82c7c06f26ff4aa9cf88c27dbccd",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/SetOpening.json": "fac1b0dc224381fb0359d9f6e70715a0796733e0cc99d3aa7ff63d84b87668a1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/LocateObject.json": "e6eb29493d5b66132d7b3901dcc4a642d46844afddb6131974cb07e8db60d432",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/GenerateCandidates.json": "f01afa9bd71ea7f19093691c418b2cfae479baf3b38f450c7415c5fefa25fc7e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/GenerateCandidates-input.json": "47fff6f611a689e850cf681731c77de3c5f1acf7f9da39d3af6a193b368eb1cd",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/MoveToPosture-input.json": "f31d2643ab88310f6971a9139d70cfd16d342bd7ef3eb18cc3099d5591089f15",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/SetOpening-input.json": "b50c380b42243708ffcee1f8e4c24f24c30b40d9c114d93bb0f7c4581324f12f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/LocateObject-input.json": "0b2a51ea1a80ba32e34dd3606d1439dbc4ef4ef8e74e0e1df75ea43d97286e78",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-23/MoveToPosture.json": "ffb3dea03c2ce69a71cfcc2fc0b5f0db0f6b7477a63040a09106e5b0f58fbb6f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/SetOpening.json": "256230c849e86f4e278c88fad66c75d08bc3cc49498c5cc34cc235f628a4aa4e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/LocateObject.json": "0a1282aa6d1d939187802df310deea6e3a61092a75dd04ae1fd2d44708c23ed0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/GenerateCandidates.json": "922853db655d5623e1441f8788d7df4bfd0334a6bda007f6592b2277ee38c6a4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/GenerateCandidates-input.json": "c8a11e5f7dd15595820e176a8b93e10550bd01f9b2ad8ebbd2679d03d31b6057",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/MoveToPosture-input.json": "4d52c17fa2bec5406838d95d42455579b0def19a5752b414f659f035e95d784a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/SetOpening-input.json": "fb3eca84802bac61e279778957850223d8117ea45094239ec4b25d8f35f8dc1b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/LocateObject-input.json": "0eb59cc6d6e00cfec9997a9f7d266fa6448c11f358bf64bebe7aa5254d113038",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-14/MoveToPosture.json": "091d48050f35ed298481d8f96524f9008fda41159d8337462b9f678a75c4ad81",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/SetOpening.json": "2390e3ba029c84eb4c2d0f228c1c188f4ff117de2bdc72973262cc81b57fcd49",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/LocateObject.json": "dcb7da29cb3acaef8bdc53c115002525e89f2210c5eb864d151a5c8b88646fd8",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/GenerateCandidates.json": "642322f2247d92e9faddce5c4d720fba0099b2187d097d67bcb778cdd3ecca3c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/GenerateCandidates-input.json": "31382cb3c2c52095a568c6cf218cfba4f814c5316851bb8de6d03f9fef0a8aea",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/MoveToPosture-input.json": "feaf1c5c58db9d56c52f515e9f2bb127b009d0b9e827454db60107ff1e4521b0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/SetOpening-input.json": "0935407423c6ba7a42dfbef7e94eb9544975db1c6b40a51143510d7ad087de33",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/LocateObject-input.json": "32d61c21b1ba5a3597d3e8a51cb1cb1ef2253dbf8f74499a312e5d8939972d47",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-19/MoveToPosture.json": "c5065c2e020b3ab99d6d966470867af58c45f4ba746e107094b82699c919dc54",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/SetOpening.json": "4b93f81004e74e29996f3935d09d81e938b1034652f1f073286d7b4857ece9a0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/LocateObject.json": "70333c9d77e039f814dd10a3b64da23e2ec7fe1e4dfc54b372c8e77c247a104f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/GenerateCandidates.json": "de06934cb68e61b1387faa301aed9e43d53e4c266f7f107d0c0e39278bcbb459",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/GenerateCandidates-input.json": "e2e96147f7ed26dfd36e58f43ba69a61e44b83a1e07069121b128de061a9b421",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/MoveToPosture-input.json": "27414f446de7143ebb142f563e68acf9053f55690614dd69d8342c1ad0400a26",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/SetOpening-input.json": "4d0533f55db6412593d1bd4634f459258e23451ccd9661e36dc06f2a57683854",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/LocateObject-input.json": "4d6f085947108a841aa06d08d53bd2b3ef0bd0671e8881b981d7a96f916f3322",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-12/MoveToPosture.json": "fd40da351ed9d5cf2b3b30c1b4f7787af74cb8f7d094bd2aaaa1c1c7fa13d3b0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/SetOpening.json": "9baf8b90653a8eb3629f7f2383ea69366597a608a6c2f534d0cc76af37016b56",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/LocateObject.json": "15a26c5151585c9bd0554aac834c1741c0ea35f05e208826cc91e6fbdbfac94c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/GenerateCandidates.json": "d8afcc311e29c611c9a8c105b98d4b87dfb40ec7a26ed0a480044acfd945dcd1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/GenerateCandidates-input.json": "b80134bb72982acc57b796c7a0922a48bb482055ffaa7bd550223ff0133db3ff",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/MoveToPosture-input.json": "b54cccfaa869b7f59883bcab4531f5389ca25de0740e9f36b77a7b30f607591e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/SetOpening-input.json": "bd95ac2947adc0d1943c58116d1ccd95fa97c3ea380932e4657d28a469ae52e3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/LocateObject-input.json": "a2abb67fc49e16b549f5f2e4210fc2dd06ffd12b922b6cfae5fdcf7113f126e3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-26/MoveToPosture.json": "f15dd1fc7333831c452506db5d3816b16db0fb7163c523a8ece8bf66188875eb",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/SetOpening.json": "104b74c82c8bded54fb28684944e4871b80f8792d21a3878d7f9fc4cca86d71f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/LocateObject.json": "9b2022edceefe28f3d08734dc5571bb22a639f9a1898781be35594235fe2394d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/GenerateCandidates.json": "5bfc4daeb7faaab8422a83da1f21fbab7bb296c4f5d26fbde799f082cc6cb6ee",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/GenerateCandidates-input.json": "6a67a781e6ce4bf2c1a0c1c0696cb86fe44a316ddf9ff7599965943f8562c0d4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/MoveToPosture-input.json": "f6c85e3e8a46932fdc0fe4786bfe2d9c6d8b94998996f682036c3ceb5c81af3c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/SetOpening-input.json": "5cbea0cb84da376c7841458279700749a573fe3a69783c3c88ec277d265b4474",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/LocateObject-input.json": "c064fad45b491c7da07fd236c7753c05779a16f9120ecac40ce1c9f1534031f1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-18/MoveToPosture.json": "fa477bbe95ac3bc18b4f99b90ad65cf2339dce4e04e1bc284ef32da9da484fa1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/SetOpening.json": "24bea6c902174d69981a286b43a7ee49812e1e42b4b3287823ec5ea09474afe0",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/LocateObject.json": "59d33f8e50a5a0703541fb4852f9997dcf5e027c8280ad354b47f6476f9a4586",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/GenerateCandidates.json": "880a73216ae72109c21864ea74237b0c68de66f65bf89a3557d1f355380591aa",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/GenerateCandidates-input.json": "0a22928d487d20311d81488481cba62ec3f612626c3cafde243d6855f893bf8d",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/MoveToPosture-input.json": "030f3fa35b99ff96eb1a98cf8f91e3f564fbb427de4e25039baf5addc2605ff9",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/SetOpening-input.json": "f1b884baf0aa61df081c9a2e6e172cd19c0b1cfb4672c87f2ca6eb6b9f368595",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/LocateObject-input.json": "de1c6f12eeaa01c68a6c615be39da7e19f5619e238e2f032446549fa1ee08c89",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-29/MoveToPosture.json": "147cc603eb74d9d89cfb8b59cf40119a3fca54a8ac959dfcb487c11be7c484bf",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/SetOpening.json": "553c9b548393497350496a98b8bda32d888f5299b9da31d536123998b7a5fcaa",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/LocateObject.json": "f7b44544ef2fd30e09a0aecb0b6485502022d23f62e5c3dbdae54996f13ab9ac",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/GenerateCandidates.json": "2e11bbf84ee367360ae046b4c22a5b09e92bcb047b3caed7a963ba144619293e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/GenerateCandidates-input.json": "bc0ed3252ba3c579fed743584e0f1161aa42bda4d562ac6b83f6c3be352427fd",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/MoveToPosture-input.json": "5375751879d97d271d350625ecd58eafe8e6f4871e023e0e7b2315487505bfbd",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/SetOpening-input.json": "70f6e4004200a7892cd0ec1cdaf858844d957df89110f3068cdbe6039f5ff41b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/LocateObject-input.json": "fd36558098a3da0d96adb46d740cb115e2d7eccac2c8613374a7cde8787bbf32",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-06/MoveToPosture.json": "fbf853da32020ddac471a50815e05053fa20c0bdf71c59b1ed1993956fcf86b5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/SetOpening.json": "eaf64c14f4722ae45b66430f4bf86fd0cb532f9f4331f61810f19318f90371ee",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/LocateObject.json": "5897e8ccce87ad7a8c6d61b4d84c626cde1f86fe491e2b2c5285a5cfa7053209",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/GenerateCandidates.json": "7f55459fbb6bd40b773f4c8484a82eb24ffd19acb8b0553161ef20f08870aa3a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/GenerateCandidates-input.json": "6b1fdadf467123a5cec5b1c9fc0edf339e19156a2a09602f51628e84ccc22588",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/MoveToPosture-input.json": "580f708c55efa82c55cc5296e8ce524d807b699d48e7931b882e75c07182ee98",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/SetOpening-input.json": "0f78ec41a7fff14f56e5ceb70a95e91522030be7096a6d4e307fa8d26e8b46f1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/LocateObject-input.json": "cd92c7b7fc7a34cd909e0e1ecf3c2e9af0d37c4096e1ae42123694f4c9fe93b6",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-08/MoveToPosture.json": "b6b87d1efdb38af262aa598660a6552b1866d7e16bd55891a40431023ff76b51",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/SetOpening.json": "58f965c7b8297142a87470c7265e818b8672954e5bd33f550d287da4689771e6",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/LocateObject.json": "81219118bce0a17197e9dbbe52210f5a15b4e92444be58141e05640d5c49c544",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/GenerateCandidates.json": "4eb22d838ceed4d66770aae27c42de737206ff72f2872253c456ab1877dff30f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/GenerateCandidates-input.json": "aba7f6c3636eac8971330ca98601140f8f247eb66a35107573d607759d0e01a7",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/MoveToPosture-input.json": "272bd762fd55850b371f10c4a68e636f02383b26c14b1d631deee00a488d3669",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/SetOpening-input.json": "7f3293f110fb00b50d1fc38fe3623ae51cfcde1b154427aa18d23437a1f9d574",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/LocateObject-input.json": "7ce8ce4c416c83ffb801c40c1a40a97524c09e1b7b34b5a4166e9e23b5aa3949",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-02/MoveToPosture.json": "e5d34455b7ed7eb6a8e3acf2d672607cd3db7056264ad469ba7071c9a2fda0c1",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/SetOpening.json": "5e765d0cfec185cb25d06fe55384c6f8be4b30e24671c135e6800d608e485f2b",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/LocateObject.json": "aeb92b99b28f349bbd7d64842eb9c4d65a6ab472d5c8653d5a27c72698f6d70e",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/GenerateCandidates.json": "394df3921a26aa703a5d4f0382b201c5abec8f419402e5e57072c2918423b9f5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/GenerateCandidates-input.json": "489594919de1dfd3a5517a9bbd53d6bd4ee09d214177ebb530a297af007f69a5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/MoveToPosture-input.json": "c36a2d1ad04b8b3bd2c6aae68398371d1dc686c8090e61863248ca171d2e6964",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/SetOpening-input.json": "3fbd1fc8f6a8b82386143cccbb00dd461e2496196de0899253f12d138dca0228",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/LocateObject-input.json": "94e10c5560c206495876b4bbc288b409ee6d96fda0245930f0055902fc2f9e32",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-10/MoveToPosture.json": "f1cd0068fbb52b9037a3b71aadb465a3bff630539453d5831eea6cec6ea7a3d3",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/SetOpening.json": "20338bbf1be4bd2218f1773d784c5473bcfe6cbd7f725e56bb0687a576f0ac1a",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/LocateObject.json": "78de58af3dd1939ddbc21c1f4110f36ff6df6f31d0121044f0819f5113c7b9fb",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/GenerateCandidates.json": "b40c8973d7235f19aaa9bcfd26ff87f28cf8a0259978aff00e3b2a0ea4d61d40",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/GenerateCandidates-input.json": "85edab01b10c77963fe4a56b9141d7510173538b995294a31ee7cd10543d9132",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/MoveToPosture-input.json": "b4d109e6f062f9a52acfabdd94091946b940ec013fc261794913e85a382d9ddc",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/SetOpening-input.json": "02fa290f8dc8f872be0634f8451ef068331ed9b1b1c30d97898be58b34ed7e9f",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/LocateObject-input.json": "fb06e4e8be04b3d8487e7e58611a1fc73fcdc1bf1fa35b7f7070a42b19938601",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/supplement-27/MoveToPosture.json": "5aafc88a0344a9630f0d4e75542f8c88770d64ca98f5f54032745a1d1b6ac7b4",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-planning/samples.jsonl": "d0b057877ae46828a9f4090ee05038266183dc6f174878c76baa705624ae6d44",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-browser/samples.jsonl": "e9aeda5a96609b7cac435b63dc3f1d0264df52e743656059d7b908dcf633e555",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-buffer/samples.jsonl": "236f3fe8a12003bf56e5e77959a887998f6c0a23fc2da0a40fc91fef7b28c59c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-cpu/samples.jsonl": "368bc7106cce05d9d3ae3a17741cde2e5ceeb574b098d0f04f9ef658c6176b8c",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-planning/end.json": "62c6e518da3bf979cb638e4a516f5c1bb624acd5219667fff05829b6a196b776",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-browser/end.json": "051fa9013c9ad1de3d4c071e7ef4aaf8c3fa4a72c574d2dd4bdc00faa48105f5",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-buffer/end.json": "ee3e10155853fb693768396ff37d9ef92622142724b718ab24f929b163594591",
+    "build/bench/D2-formal-s4-supplement-v217a-opt12-cycles-r1/background-cpu/end.json": "048aa7e465c9c64f4919271051e3a36fcbc0f3e6625522a15d4773649b367be9"
+  },
+  "results": [
+    [
+      20,
+      1,
+      true
+    ],
+    [
+      20,
+      2,
+      true
+    ],
+    [
+      20,
+      3,
+      true
+    ],
+    [
+      20,
+      4,
+      true
+    ],
+    [
+      20,
+      5,
+      true
+    ],
+    [
+      20,
+      6,
+      true
+    ],
+    [
+      20,
+      7,
+      true
+    ],
+    [
+      20,
+      8,
+      true
+    ],
+    [
+      20,
+      9,
+      true
+    ],
+    [
+      20,
+      10,
+      true
+    ],
+    [
+      20,
+      11,
+      true
+    ],
+    [
+      20,
+      12,
+      true
+    ],
+    [
+      20,
+      13,
+      true
+    ],
+    [
+      20,
+      14,
+      true
+    ],
+    [
+      20,
+      15,
+      true
+    ],
+    [
+      20,
+      16,
+      true
+    ],
+    [
+      20,
+      17,
+      true
+    ],
+    [
+      20,
+      18,
+      true
+    ],
+    [
+      20,
+      19,
+      true
+    ],
+    [
+      20,
+      20,
+      true
+    ],
+    [
+      20,
+      21,
+      true
+    ],
+    [
+      20,
+      22,
+      true
+    ],
+    [
+      20,
+      23,
+      true
+    ],
+    [
+      20,
+      24,
+      true
+    ],
+    [
+      20,
+      25,
+      true
+    ],
+    [
+      20,
+      26,
+      true
+    ],
+    [
+      20,
+      27,
+      true
+    ],
+    [
+      20,
+      28,
+      true
+    ],
+    [
+      20,
+      29,
+      true
+    ],
+    [
+      20,
+      30,
+      true
+    ],
+    [
+      21,
+      1,
+      true
+    ],
+    [
+      21,
+      2,
+      true
+    ],
+    [
+      21,
+      3,
+      true
+    ],
+    [
+      21,
+      4,
+      true
+    ],
+    [
+      21,
+      5,
+      true
+    ],
+    [
+      21,
+      6,
+      true
+    ],
+    [
+      21,
+      7,
+      true
+    ],
+    [
+      21,
+      8,
+      true
+    ],
+    [
+      21,
+      9,
+      true
+    ],
+    [
+      21,
+      10,
+      true
+    ],
+    [
+      21,
+      11,
+      true
+    ],
+    [
+      21,
+      12,
+      true
+    ],
+    [
+      21,
+      13,
+      true
+    ],
+    [
+      21,
+      14,
+      false
+    ],
+    [
+      21,
+      15,
+      true
+    ],
+    [
+      21,
+      16,
+      true
+    ],
+    [
+      21,
+      17,
+      true
+    ],
+    [
+      21,
+      18,
+      true
+    ],
+    [
+      21,
+      19,
+      true
+    ],
+    [
+      21,
+      20,
+      true
+    ],
+    [
+      21,
+      21,
+      true
+    ],
+    [
+      21,
+      22,
+      true
+    ],
+    [
+      21,
+      23,
+      true
+    ],
+    [
+      21,
+      24,
+      true
+    ],
+    [
+      21,
+      25,
+      true
+    ],
+    [
+      21,
+      26,
+      true
+    ],
+    [
+      21,
+      27,
+      true
+    ],
+    [
+      21,
+      28,
+      true
+    ],
+    [
+      21,
+      29,
+      true
+    ],
+    [
+      21,
+      30,
+      true
+    ],
+    [
+      22,
+      1,
+      true
+    ],
+    [
+      22,
+      2,
+      false
+    ],
+    [
+      22,
+      3,
+      true
+    ],
+    [
+      22,
+      4,
+      true
+    ],
+    [
+      22,
+      5,
+      true
+    ],
+    [
+      22,
+      6,
+      true
+    ],
+    [
+      22,
+      7,
+      true
+    ],
+    [
+      22,
+      8,
+      true
+    ],
+    [
+      22,
+      9,
+      true
+    ],
+    [
+      22,
+      10,
+      true
+    ],
+    [
+      22,
+      11,
+      true
+    ],
+    [
+      22,
+      12,
+      true
+    ],
+    [
+      22,
+      13,
+      true
+    ],
+    [
+      22,
+      14,
+      true
+    ],
+    [
+      22,
+      15,
+      true
+    ],
+    [
+      22,
+      16,
+      true
+    ],
+    [
+      22,
+      17,
+      true
+    ],
+    [
+      22,
+      18,
+      true
+    ],
+    [
+      22,
+      19,
+      true
+    ],
+    [
+      22,
+      20,
+      true
+    ],
+    [
+      22,
+      21,
+      true
+    ],
+    [
+      22,
+      22,
+      true
+    ],
+    [
+      22,
+      23,
+      true
+    ],
+    [
+      22,
+      24,
+      true
+    ],
+    [
+      22,
+      25,
+      true
+    ],
+    [
+      22,
+      26,
+      true
+    ],
+    [
+      22,
+      27,
+      true
+    ],
+    [
+      22,
+      28,
+      true
+    ],
+    [
+      22,
+      29,
+      true
+    ],
+    [
+      22,
+      30,
+      true
+    ]
+  ],
+  "parent_returncode": 1,
+  "block_passed": false,
+  "failed_refs": [
+    [
+      21,
+      14
+    ],
+    [
+      22,
+      2
+    ]
+  ]
+}

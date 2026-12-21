@@ -1,0 +1,173 @@
+{
+  "directory": "D2-formal-wrist-v219a-opt12-cycles-r22",
+  "execution": "debug-a14234ee-fb4a-46c8-8877-dad52665accc",
+  "terminal": "succeeded",
+  "checks": {
+    "calls": true,
+    "commands": true,
+    "stable": true,
+    "loads": false,
+    "workers": true,
+    "periodic": true,
+    "balanced": true,
+    "drained": true,
+    "clock": true,
+    "continuous": true,
+    "ready": true
+  },
+  "common": {
+    "execution": "D2-formal-wrist-v219a-opt12-cycles-r22",
+    "skill": "MoveToPosture",
+    "step_ns": [
+      206313935179847,
+      206317069953089
+    ],
+    "samples": {
+      "buffer": 3,
+      "planning": 28,
+      "cpu": 7,
+      "browser": 8
+    },
+    "verified": false
+  },
+  "samples": 87,
+  "end_angle": -5.338026825578698e-05,
+  "gate_age_ms": 215.123587,
+  "delta": {
+    "accel_terminal": 605,
+    "accel_worker_finishes": 605,
+    "accel_worker_grants": 605,
+    "jobs_completed": 3,
+    "jobs_cpu_caliber": 3,
+    "jobs_over_budget": 0,
+    "jobs_over_suppressed": 3,
+    "jobs_wall_fallback": 0,
+    "sc_pf_adj": 0,
+    "sc_pf_continued": 0,
+    "sc_pf_errors": 0,
+    "sc_pf_large": 0,
+    "sc_pf_maps": 0,
+    "sc_pf_pages": 0,
+    "sc_pf_throttles": 0,
+    "sc_pf_writes": 0,
+    "smp_ai_eligible": 0,
+    "smp_ai_failed": 0,
+    "smp_ai_local": 0,
+    "smp_ai_moved": 0,
+    "smp_ai_restored": 0,
+    "smp_sensor_already": 0,
+    "smp_sensor_cbs": 0,
+    "smp_sensor_clock_calls": 0,
+    "smp_sensor_clock_ns": 0,
+    "smp_sensor_cpu_changes": 0,
+    "smp_sensor_cpu_ns": 0,
+    "smp_sensor_eligible": 0,
+    "smp_sensor_failures": 0,
+    "smp_sensor_frames": 0,
+    "smp_sensor_futex_calls": 0,
+    "smp_sensor_futex_ns": 0,
+    "smp_sensor_imports": 0,
+    "smp_sensor_other_calls": 0,
+    "smp_sensor_other_ns": 0,
+    "smp_sensor_primary": 0,
+    "smp_sensor_relocated": 0,
+    "smp_sensor_restored": 0,
+    "smp_sensor_samples": 0,
+    "smp_sensor_secondary": 0,
+    "smp_sensor_skipped": 0,
+    "smp_sensor_slow_frames": 0,
+    "smp_sensor_vm_calls": 0,
+    "smp_sensor_vm_ns": 0,
+    "smp_sensor_wall_ns": 0
+  },
+  "periods": {
+    "verified": true,
+    "run_id": "D2-formal-wrist-v219a-opt12-cycles-r22-22",
+    "schema_version": 1,
+    "tid": 675,
+    "pid": 265,
+    "invocation": "debug-a14234ee-fb4a-46c8-8877-dad52665accc",
+    "command": "debug-a14234ee-fb4a-46c8-8877-dad52665accc:command",
+    "period_ns": 20000000,
+    "io": {
+      "verified": true,
+      "tids": [
+        676
+      ],
+      "cpu_by_operation_p99_ms": {
+        "command": 5.01816876,
+        "persist": 14.91577536
+      },
+      "reads_per_cycle": 2,
+      "io_wall_p99_ms": 390.74563966,
+      "io_cpu_p99_ms": 19.93394412,
+      "combined_thread_cpu_p99_ms": 21.320374120000004
+    },
+    "executed": 3,
+    "skipped": 35,
+    "late": 3,
+    "planned": 38,
+    "native_periods": 3,
+    "miss_ratio": 1.0
+  },
+  "release": {
+    "guest_pid": 240435,
+    "project": "proj-487a866d-6059-4550-ab8b-32f7058c99d5",
+    "original_scene": "acd0f0c9-fe96-47b5-a9ce-7d313d8a0ea8",
+    "retired_scene": "acd0f0c9-fe96-47b5-a9ce-7d313d8a0ea8",
+    "request_id": "preheat-1797792217244",
+    "scene_released": true,
+    "guest_released": true,
+    "ended": "2026-12-21T02:45:45.528326+08:00"
+  },
+  "incident": {
+    "at": "2026-12-21T02:45:45+08:00",
+    "kind": "AssertionError",
+    "frames": [
+      [
+        "resume_fixed_cpu01.py",
+        164
+      ],
+      [
+        "resume_fixed_cpu01.py",
+        162
+      ],
+      [
+        "resume_fixed_cpu01.py",
+        125
+      ],
+      [
+        "wrist.py",
+        142
+      ],
+      [
+        "engine.py",
+        50
+      ]
+    ]
+  },
+  "evidence": {
+    "build/bench/D2-opt2-integration/ce-validation/jobs/D2-formal-wrist-v219a-opt12-cycles-r22.json": "36261d94e979f0e7eeb4c8bf0e8120262312a67a8299be3f32f79f062c3ef84e",
+    "build/bench/D2-opt2-integration/ce-validation/runs/D2-formal-wrist-v219a-opt12-cycles-r22.json": "fbefeb9adf510d087e9181534ca0a0263c9021ddb7f5a35dab661f1ae2feccf4",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/formal-start.json": "646e9fd6ef5a4f1b70ba34ec8f375c29db7117ccfc47c7f2eabb9de7761b181e",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/exp_a/scene-release.json": "4ead7a6cdc8dd3b04cb4a6f821d9f83f692d1d06f8f27846611c5237eb6c3e95",
+    "/mnt/d/core/StarryOS_多核优化_20261219/formal-241/incident-1797792345973720820.json": "b8137df0df0df46485347b8cfe4c96c59753cc683e4e5dae0ceac109ad7f8e5c",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/measurement.json": "ba94b4955655d3fee7e5a4f5ce832e9a2998c19bb2c7c1b133ba0be54bc7d0a2",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/wrist-raw.json": "97b9c9f2cc618486e26c54df2816495fa0cac40dd8d031d4a616b98feecfa68e",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/wrist-events.json": "0b95f8eae43a41ddb5c3a93e1f2951efc3aeaacbc34ca857afe65ded834307c6",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/wrist-before.json": "124e38adc44ff8731097262100c486fce008416aed0d6d93dcb03fdd32f674fd",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/wrist-after.json": "b0414ff3a3ded656e2d7c693c784199f499fa837ba85b6be3dda007061c7436c",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/round-22.jsonl": "c5a22de54fae9e1b9e0cd03b6f758ff0dec2700e224691136e19c05fb289989b",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/host-command-receipts.jsonl": "0385e02329bf3ba9d4cea8ea4894725cc688cb669b05174b110872803cc97e37",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/qemu-identity.json": "d76e1a45446453b09dbd944947796cddc451688950406e6e58f81b3f4c2d5d73",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/kernel-transition.json": "d41b39e85c8a614c78c0e1755250d9b2c1d9912ecda32d8220e61db86e541068",
+    "build/bench/D2-opt2-integration/postcompare/serial-v135/typed219/D2-formal-wrist-v219a-opt12-cycles-r22.log": "759fccc2c4bad401ea85135cb0ba8fc040f6c84a11209a889e65a6fdd4e7206a",
+    "build/bench/D2-opt2-integration/postcompare/serial-v135/typed219/D2-formal-wrist-v219a-opt12-cycles-r22.start.json": "8414420614e79445a223bc8e682280bc55ab313a3993e460f0c1275d685578dd",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/physics.log": "15e0670f4afe86a4e51a60ac99c2c6773542f0a45ebaad342bd1140e7cc5ed43",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/background-buffer/samples.jsonl": "477a4204e8fbb7f36fdad6998e3701db9cb8a472b4420f0ccc9c92c87b98cb35",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/background-planning/samples.jsonl": "c3c020c06f4a468f6fda0281f5d760233e4f693ae68a88df19d3307fc276a34b",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/background-cpu/samples.jsonl": "fffb5984b1c77c8e4a49468d1280c9f0f608ec9847734a8d3ae1848a8834af9e",
+    "build/bench/D2-formal-wrist-v219a-opt12-cycles-r22/background-browser/samples.jsonl": "2b6563456d3c2f955085daec45f43e7cf7736d8cb489f47bc213dfb0f397bc38"
+  },
+  "timing_caveat": "Guest and scene released. At the immediate cleanup check, private runtime or QEMU was still visible. Cannot determine which. Exclusive host use unconfirmed. Preserve the observed load failure."
+}

@@ -1,7 +1,5 @@
 # EmbodiedOS-Sim · 基于 StarryOS 的自然语言机器人搬运应用
 
-> 把 A 托盘上的蓝色大周转箱搬到 B 托盘第一行第一列空槽，按步骤执行并报告结果。
-
 2026 年全国大学生计算机系统能力大赛 · 操作系统设计赛 · 华东区域赛
 
 | 项目 | 内容 |
@@ -10,11 +8,11 @@
 | 目标平台 | x86_64 StarryOS，R1 Pro 双臂移动机器人仿真模型 |
 | 实验环境 | Ubuntu 宿主机，QEMU/KVM，MuJoCo 仓储仿真。双核实验版 v236 使用 2 个虚拟处理器和 4 GiB 内存 |
 
-我们将 **InsightOS Semantic 具身智能应用平台移植到 StarryOS**。用户在 Studio 输入上面的指令并批准计划后，机器人驶向 A 托盘，双臂抓起蓝箱，带箱驶向 B 托盘，将箱子放入指定格位后松开夹爪。系统全程跟踪同一个箱子，检查途中是否掉落、放下后是否稳定。
+我们将 **InsightOS Semantic 具身智能应用平台移植到 StarryOS**。用户在 Studio 输入搬运任务并批准计划后，机器人驶向 A 托盘，双臂抓起蓝箱，带箱驶向 B 托盘，将箱子放入指定格位后松开夹爪。系统全程跟踪同一个箱子，检查途中是否掉落、放下后是否稳定。
 
 StarryOS 用户态负责计划审批、技能调度、图像处理、路径规划和双臂关节求解。DeepSeek 在云端生成候选计划，Ubuntu 宿主机负责物理仿真、相机渲染和部分控制补偿。
 
-[上游基线](#上游基线) · [增量分析](#增量分析) · [内核创新点](#内核创新点) · [六组实验对照](#关键结果) · [构建与运行](#构建与运行)
+[上游基线](#上游基线) · [增量分析](#增量分析) · [内核创新点](#内核创新点) · [实验结果](#实验结果) · [构建与运行](#构建与运行)
 
 在强干扰下，单核基线版和双核优化版各执行 10 次固定四步搬运，**两组全部通过**，每箱耗时中位数从 **523.87 秒降至 236.21 秒**，缩短 **54.91%**。改用中文指令连续搬运两箱，双核版在空闲时通过 **5/5 对**，满载时通过 **3/5 对**。
 
@@ -25,8 +23,6 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 | 设计文档 | [设计文档 V6.7](docs/设计文档.md) | [需求与验收](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验分析](docs/设计文档.md#ch6) |
 | 答辩幻灯片 | [答辩讲解 PPT，27 页](docs/答辩材料/EmbodiedOS-Sim-答辩讲解-V6.7.pptx) | 第 1–5 页介绍目标与成果，第 6–16 页讲平台移植，第 17–22 页讲内核优化，第 23–27 页总结实验与开发历程 |
 | 作品演示视频 | [中文旁白与字幕，11 分 19 秒](docs/答辩材料/EmbodiedOS-Sim-答辩视频-V6.7.mp4) | 01:35 开源基线 · 03:56 内核优化 · 06:25 五组实验实录 · 10:55 提交记录 |
-
-视频通过 Git LFS 存储。可在 GitHub 文件页下载 MP4，或安装 Git LFS 后在本地仓库运行 `git lfs pull --include="docs/答辩材料/*.mp4"`。
 
 ## 上游基线
 
@@ -62,39 +58,6 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 | 为 `/dev/embodied` 增加视觉帧龄检查，允许应用在动作下发前查询输入是否过期 | [内核检查](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs)、[应用接口](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/server/embodied-dev-api.patch) | 内核 [`934bbb398`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/934bbb398ff5812aa36ff0cb440a590b82387a76)，应用 [`56db45b5b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/56db45b5b6e8a02732efa5ab65277e6d4616d867) |
 | 编写六类对照实验脚本，将工作流回执与 MuJoCo 轨迹逐箱核对，保留失败和复测记录 | [实验脚本](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/scripts/bench/)、[物理验收](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/build/bench/D2-hwaccel-verification/settling.py) | 脚本 [`dcfaa87f4`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/dcfaa87f487632692ea12355f2817ca35cc7dd67)，归档 [`120f980c8`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/120f980c864dbd099b5b00d1dc4908cf5e037aca) |
 
-### 贡献与上游基线的边界
-
-**应用移植与优化。** Semantic 提供计划生成、审批和工作流调度，机器人包提供导航、抓取与放置技能。团队在 StarryOS 上解决了多进程启动、能力服务互相等待、状态查询和动作交接问题，使同一条指令能在客户机内完成三次技能的四次调用，并由宿主 MuJoCo 核验结果。KVM 来自宿主 Linux，团队修改了虚拟机启动器，并通过 QEMU 监控接口核验实际运行方式；双臂路点改动位于客户机用户态。这些工作属于应用移植与优化，在 Linux 上同样可以实施。
-
-**内核增量与实验结论。** StarryOS 已提供 EDF/CBS 调度机制。团队新增了线程准入与周期计时、缓冲区配额、软件作业仲裁、双核起始核选择、过载联动和视觉帧龄检查；这些改动依赖 StarryOS 的调度器、设备文件和内核对象管理，是本项目面向内核的增量，其中软件作业队列使用软件执行后端。v236 的过期帧故障注入中，内核检查拦截 20/20 次，说明检查路径实际生效；整机耗时与成功率的比较还包含 2 vCPU、应用路径和宿主补偿的变化，不能将全部收益归因于某一项内核机制。
-
-## 完成情况
-
-我们先验证一次底盘动作，再迁移任务服务和机器人能力，最后检查同一台机器人放稳第一箱后能否继续接单。
-
-| 阶段 | 状态 | 验证结果 |
-| --- | --- | --- |
-| 一　验证动作桥接 | ✅ 已完成 | StarryOS 参与运动决策，宿主机下发直行 50 毫米的指令，系统核对动作终态和底盘位姿。 |
-| 二　迁移任务服务 | ✅ 已完成 | 网页网关、语义服务、执行代理和技能进程迁入 StarryOS。在一次测试中，用户批准第二版计划后，蓝箱在目标格稳定了 10.47 秒。 |
-| 三　迁移机器人能力 | ✅ 已完成 | AbilityFramework 和 R1 Pro SDK 在 StarryOS 用户态运行。双核版在空闲和满载两种条件下各完成 10 箱固定搬运。 |
-| 连续搬运两箱 | 部分达标 | 满载时计划搬运 10 箱，提交 9 箱，严格通过 7 箱。按计划箱位计算为 70%，低于 90% 的目标。 |
-
-[各阶段验证记录](docs/设计文档.md#stage-check) · [九个模块的部署与接口](docs/设计文档.md#ch4) · [七项验收指标](docs/设计文档.md#acceptance)
-
-<details>
-<summary>查看系统架构和一条指令的执行过程</summary>
-
-[![StarryOS 用户态承担任务调度和机器人能力计算，宿主机运行 MuJoCo，云端提供语言模型服务](docs/figures/ch3-architecture.svg)](docs/figures/ch3-architecture.svg)
-
-1. Studio 通过网页网关向 Semantic Server 提交指令。Server 调用 DeepSeek 生成计划，用户核对箱体和目标格后审批。
-2. Semantic Pilot 通过 `/ws/pilot` 领取步骤，调用 Robot Skills。技能向 AbilityFramework 提交任务，按原任务号查询进度。
-3. 能力进程处理图像、规划路径并求解关节目标。R1 Pro SDK 向宿主机的 MuJoCo 发送命令，读取位姿与接触状态。
-4. 验收程序将技能回执和物理轨迹对齐。箱体须举升至少 80 毫米，双爪持续接触至少 1 秒，释放后稳定至少 1 秒，箱心到目标格中心的水平误差不超过 5 毫米。
-
-[查看一箱的完整时间线](docs/figures/ch3-workflow.svg)
-
-</details>
-
 ## 内核创新点
 
 我们为 StarryOS 增加了**三项内核性能优化和一项动作安全保障**。前三项分别管理控制线程的执行时间、图像与计算资源的分配，以及感知与计算线程的起始核。第四项解决抓取时的安全问题。即使规划已经完成，机器人也要在运动前确认定位所用的图像仍然有效。
@@ -114,7 +77,7 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 <a id="六组实验对照"></a>
 
-## 关键结果
+## 实验结果
 
 **固定四步搬运**跳过语言规划，依次执行空载导航、抓取、携箱导航和放置。**连续双箱搬运**从两条中文指令开始，两箱都通过才算一对成功。下面六组均在 S4 强干扰下测试，后台同时施加 CPU 竞争、缓冲压力、规划作业和网页请求。
 
@@ -190,7 +153,7 @@ bash scripts/democtl.sh status
 ~~~
 
 1. `start-test` 从已准备的镜像启动一次性快照。等待 `status` 显示 `HTTP ready`，在宿主机打开输出的地址，默认是 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)。
-2. 确认场景可见、Pilot 在线、机器人空闲，A 托盘有蓝箱且 B 托盘目标格为空。输入页首指令，核对箱体和目标格后批准计划。
+2. 确认场景可见、Pilot 在线、机器人空闲，A 托盘有蓝箱且 B 托盘目标格为空。输入包含目标箱体和放置格位的搬运指令，核对箱体和目标格后批准计划。
 3. 查看四步执行记录，检查双爪是否释放、蓝箱是否放稳。用 `bash scripts/democtl.sh logs` 查看串口日志，结束后执行 `bash scripts/democtl.sh stop`。
 
 <details>

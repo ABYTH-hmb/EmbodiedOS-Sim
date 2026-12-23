@@ -1,73 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="586" viewBox="0 0 1440 586" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,Noto Sans CJK SC,PingFang SC,sans-serif">
-<title id="title">图 6-3　三路并发的超期次数与尾部耗时</title>
-<desc id="desc">每组九十个请求。调度组 较 Fair 少七次超期，P99 延迟高约四百一十一毫秒。</desc>
-<defs>
-<marker id="flow0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#2E648C"/></marker>
-<marker id="flow1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#2E648C"/></marker>
-<marker id="host0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#086E67"/></marker>
-<marker id="host1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#086E67"/></marker>
-<marker id="test0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#65778F"/></marker>
-<marker id="test1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#65778F"/></marker>
-<marker id="kern0" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M0 0L15 8L0 16Z" fill="#1A5E9C"/></marker>
-<marker id="kern1" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="1" refY="8" orient="auto"><path d="M15 0L0 8L15 16Z" fill="#1A5E9C"/></marker>
-<linearGradient id="core" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#16334F"/><stop offset="1" stop-color="#164B63"/></linearGradient>
-</defs>
-<rect x="1" y="1" width="1438" height="584" rx="22" fill="#FFFFFF" stroke="#CBD9E3" stroke-width="2"/>
-<rect x="32" y="27" width="96" height="47" rx="9" fill="#142F49" stroke="none" stroke-width="2"/>
-<text x="80" y="60" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF">6-3</text>
-<text x="153" y="62" text-anchor="start" font-size="37" font-weight="700" fill="#142F49">三路并发的超期次数与尾部耗时</text>
-<text x="1405" y="58" text-anchor="end" font-size="26" font-weight="600" fill="#3C576F">D2  /  强干扰</text>
-<path d="M32 99H1408" stroke="#C7D9E5" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<rect x="34" y="126" width="691" height="312" rx="16" fill="#EFF6FE" stroke="none" stroke-width="2"/>
-<rect x="745" y="126" width="661" height="312" rx="16" fill="#EAF8F4" stroke="none" stroke-width="2"/>
-<text x="379" y="169" text-anchor="middle" font-size="26" font-weight="700" fill="#142F49">超期次数（每组 90 次请求）</text>
-<text x="1075" y="169" text-anchor="middle" font-size="26" font-weight="700" fill="#142F49">全部请求的 P99（毫秒）</text>
-<rect x="163" y="201" width="20" height="20" rx="4" fill="#1A5E9C" stroke="none" stroke-width="2"/>
-<text x="193" y="220" text-anchor="start" font-size="22" font-weight="500" fill="#3C576F">路径规划</text>
-<rect x="330" y="201" width="20" height="20" rx="4" fill="#086E67" stroke="none" stroke-width="2"/>
-<text x="360" y="220" text-anchor="start" font-size="22" font-weight="500" fill="#3C576F">物体定位</text>
-<rect x="497" y="201" width="20" height="20" rx="4" fill="#A24B14" stroke="none" stroke-width="2"/>
-<text x="527" y="220" text-anchor="start" font-size="22" font-weight="500" fill="#3C576F">状态读取</text>
-<text x="788" y="220" text-anchor="middle" font-size="21" font-weight="400" fill="#3C576F">0</text>
-<path d="M788 241v174" stroke="#BDDAD6" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<text x="888" y="220" text-anchor="middle" font-size="21" font-weight="400" fill="#3C576F">500</text>
-<path d="M888 241v174" stroke="#BDDAD6" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<text x="988" y="220" text-anchor="middle" font-size="21" font-weight="400" fill="#3C576F">1000</text>
-<path d="M988 241v174" stroke="#BDDAD6" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<text x="1088" y="220" text-anchor="middle" font-size="21" font-weight="400" fill="#3C576F">1500</text>
-<path d="M1088 241v174" stroke="#BDDAD6" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<text x="1188" y="220" text-anchor="middle" font-size="21" font-weight="400" fill="#3C576F">2000</text>
-<path d="M1188 241v174" stroke="#BDDAD6" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<text x="1288" y="220" text-anchor="middle" font-size="21" font-weight="400" fill="#3C576F">2500</text>
-<path d="M1288 241v174" stroke="#BDDAD6" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-<text x="61" y="277" text-anchor="start" font-size="25" font-weight="700" fill="#142F49">Linux</text>
-<text x="195" y="277" text-anchor="start" font-size="24" font-weight="700" fill="#142F49">0 次</text>
-<rect x="788" y="256" width="5.755241044273134" height="26" rx="3" fill="#086E67" stroke="none" stroke-width="2"/>
-<text x="809.7552410442731" y="277" text-anchor="start" font-size="24" font-weight="700" fill="#142F49">28.78</text>
-<text x="61" y="339" text-anchor="start" font-size="25" font-weight="700" fill="#142F49">Fair</text>
-<rect x="180" y="313" width="164" height="36" rx="2" fill="#1A5E9C" stroke="none" stroke-width="2"/>
-<text x="262.5" y="339" text-anchor="middle" font-size="23" font-weight="700" fill="#FFFFFF">5</text>
-<rect x="345" y="313" width="65" height="36" rx="2" fill="#086E67" stroke="none" stroke-width="2"/>
-<text x="378.0" y="339" text-anchor="middle" font-size="23" font-weight="700" fill="#FFFFFF">2</text>
-<rect x="411" y="313" width="197" height="36" rx="2" fill="#A24B14" stroke="none" stroke-width="2"/>
-<text x="510.0" y="339" text-anchor="middle" font-size="23" font-weight="700" fill="#FFFFFF">6</text>
-<text x="624" y="339" text-anchor="start" font-size="24" font-weight="700" fill="#142F49">13 次</text>
-<rect x="788" y="318" width="383.0369803640642" height="26" rx="3" fill="#086E67" stroke="none" stroke-width="2"/>
-<text x="1187.0369803640642" y="339" text-anchor="start" font-size="24" font-weight="700" fill="#142F49">1915.18</text>
-<text x="61" y="401" text-anchor="start" font-size="25" font-weight="700" fill="#142F49">调度组</text>
-<rect x="180" y="375" width="32" height="36" rx="2" fill="#1A5E9C" stroke="none" stroke-width="2"/>
-<text x="196.5" y="401" text-anchor="middle" font-size="23" font-weight="700" fill="#FFFFFF">1</text>
-<rect x="213" y="375" width="65" height="36" rx="2" fill="#086E67" stroke="none" stroke-width="2"/>
-<text x="246.0" y="401" text-anchor="middle" font-size="23" font-weight="700" fill="#FFFFFF">2</text>
-<rect x="279" y="375" width="98" height="36" rx="2" fill="#A24B14" stroke="none" stroke-width="2"/>
-<text x="328.5" y="401" text-anchor="middle" font-size="23" font-weight="700" fill="#FFFFFF">3</text>
-<text x="393" y="401" text-anchor="start" font-size="24" font-weight="700" fill="#142F49">6 次</text>
-<rect x="788" y="380" width="465.1621553720016" height="26" rx="3" fill="#086E67" stroke="none" stroke-width="2"/>
-<text x="1269.1621553720015" y="401" text-anchor="start" font-size="24" font-weight="700" fill="#142F49">2325.81</text>
-<rect x="34" y="473" width="1372" height="76" rx="13" fill="url(#core)" stroke="none" stroke-width="2"/>
-<g transform="translate(58 493) scale(1)">
-<path d="M9 5H4V34H32V5H27 M11 2H25V9H11Z M10 17L13 20L18 14 M21 18H26 M10 26H26" stroke="#A4E6DE" stroke-width="2.6" fill="none" stroke-linejoin="round" stroke-linecap="round" />
-</g>
-<text x="116" y="520" text-anchor="start" font-size="27" font-weight="700" fill="#FFFFFF">请求截止时间</text>
-<text x="1374" y="520" text-anchor="end" font-size="25" font-weight="400" fill="#DAECF9">路径规划与物体定位各 1,000 ms，状态读取 500 ms。</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<title id="title">三路并发的超期次数与尾部耗时</title><desc id="desc">强干扰下每组 30 轮、90 个请求。左侧按请求类型拆分超期次数，右侧合并全部请求计算 P99。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#FFFFFF"/>
+<text x="32" y="60" text-anchor="start" font-size="39" font-weight="700" fill="#112F47">三路并发的超期次数与尾部耗时</text>
+<text x="34" y="103" text-anchor="start" font-size="23" font-weight="400" fill="#425C71">强干扰下每组 30 轮、90 个请求。左侧按请求类型拆分超期次数，右侧合并全部请求计算 P99。</text>
+<rect x="32" y="124" width="1376" height="2" rx="0" fill="#D7E4EA"/>
+<rect x="32" y="144" width="1376" height="49" rx="9" fill="#112F47"/>
+<text x="132" y="177" text-anchor="middle" font-size="21" font-weight="700" fill="white">配置</text>
+<text x="374" y="177" text-anchor="middle" font-size="21" font-weight="700" fill="white">路径规划</text>
+<text x="600" y="177" text-anchor="middle" font-size="21" font-weight="700" fill="white">物体定位</text>
+<text x="820" y="177" text-anchor="middle" font-size="21" font-weight="700" fill="white">状态读取</text>
+<text x="1163" y="177" text-anchor="middle" font-size="21" font-weight="700" fill="white">混合请求 P99 / ms</text>
+<text x="53" y="250" text-anchor="start" font-size="25" font-weight="700" fill="#112F47">Linux</text>
+<text x="374" y="250" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">0 次</text>
+<rect x="294" y="262" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<text x="600" y="250" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">0 次</text>
+<rect x="520" y="262" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<text x="820" y="250" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">0 次</text>
+<rect x="740" y="262" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<text x="1175" y="250" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">28.78</text>
+<rect x="1010" y="262" width="330" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="1010" y="262" width="3.7984590892202688" height="10" rx="4" fill="#087D73"/>
+<text x="53" y="330" text-anchor="start" font-size="25" font-weight="700" fill="#112F47">Fair</text>
+<text x="374" y="330" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">5 次</text>
+<rect x="294" y="342" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="294" y="342" width="26.666666666666668" height="10" rx="4" fill="#B8652F"/>
+<text x="600" y="330" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">2 次</text>
+<rect x="520" y="342" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="520" y="342" width="10.666666666666666" height="10" rx="4" fill="#B8652F"/>
+<text x="820" y="330" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">6 次</text>
+<rect x="740" y="342" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="740" y="342" width="32.0" height="10" rx="4" fill="#B8652F"/>
+<text x="1175" y="330" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">1915.18</text>
+<rect x="1010" y="342" width="330" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="1010" y="342" width="252.8044070402824" height="10" rx="4" fill="#087D73"/>
+<text x="53" y="410" text-anchor="start" font-size="25" font-weight="700" fill="#112F47">调度组</text>
+<text x="374" y="410" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">1 次</text>
+<rect x="294" y="422" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="294" y="422" width="5.333333333333333" height="10" rx="4" fill="#B8652F"/>
+<text x="600" y="410" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">2 次</text>
+<rect x="520" y="422" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="520" y="422" width="10.666666666666666" height="10" rx="4" fill="#B8652F"/>
+<text x="820" y="410" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">3 次</text>
+<rect x="740" y="422" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="740" y="422" width="16.0" height="10" rx="4" fill="#B8652F"/>
+<text x="1175" y="410" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">2325.81</text>
+<rect x="1010" y="422" width="330" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="1010" y="422" width="307.007022545521" height="10" rx="4" fill="#087D73"/>
+<text x="53" y="490" text-anchor="start" font-size="25" font-weight="700" fill="#112F47">资源组</text>
+<text x="374" y="490" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">20 次</text>
+<rect x="294" y="502" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="294" y="502" width="106.66666666666667" height="10" rx="4" fill="#B8652F"/>
+<text x="600" y="490" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">3 次</text>
+<rect x="520" y="502" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="520" y="502" width="16.0" height="10" rx="4" fill="#B8652F"/>
+<text x="820" y="490" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">12 次</text>
+<rect x="740" y="502" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="740" y="502" width="64.0" height="10" rx="4" fill="#B8652F"/>
+<text x="1175" y="490" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">1849.16</text>
+<rect x="1010" y="502" width="330" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="1010" y="502" width="244.08950624915738" height="10" rx="4" fill="#087D73"/>
+<text x="53" y="570" text-anchor="start" font-size="25" font-weight="700" fill="#112F47">单核联合</text>
+<text x="374" y="570" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">20 次</text>
+<rect x="294" y="582" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="294" y="582" width="106.66666666666667" height="10" rx="4" fill="#B8652F"/>
+<text x="600" y="570" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">2 次</text>
+<rect x="520" y="582" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="520" y="582" width="10.666666666666666" height="10" rx="4" fill="#B8652F"/>
+<text x="820" y="570" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">14 次</text>
+<rect x="740" y="582" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="740" y="582" width="74.66666666666667" height="10" rx="4" fill="#B8652F"/>
+<text x="1175" y="570" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">1783.46</text>
+<rect x="1010" y="582" width="330" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="1010" y="582" width="235.4165035001982" height="10" rx="4" fill="#087D73"/>
+<text x="53" y="650" text-anchor="start" font-size="25" font-weight="700" fill="#112F47">双核 v236</text>
+<text x="374" y="650" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">0 次</text>
+<rect x="294" y="662" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<text x="600" y="650" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">0 次</text>
+<rect x="520" y="662" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<text x="820" y="650" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">1 次</text>
+<rect x="740" y="662" width="160" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="740" y="662" width="5.333333333333333" height="10" rx="4" fill="#B8652F"/>
+<text x="1175" y="650" text-anchor="middle" font-size="22" font-weight="400" fill="#112F47">829.35</text>
+<rect x="1010" y="662" width="330" height="10" rx="4" fill="#E2EAEE"/>
+<rect x="1010" y="662" width="109.47447286115752" height="10" rx="4" fill="#087D73"/>
+<rect x="32" y="745" width="1376" height="47" rx="9" fill="#112F47"/>
+<text x="50" y="777" text-anchor="start" font-size="19" font-weight="400" fill="white">路径规划、定位时限各 1,000 ms，状态读取 500 ms。六组 P99 均由逐请求耗时按线性插值复算。</text></svg>

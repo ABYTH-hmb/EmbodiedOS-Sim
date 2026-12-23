@@ -73,12 +73,12 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 我们为 StarryOS 增加了**三项内核性能优化和一项动作安全保障**。前三项分别管理控制线程的执行时间、图像与计算资源的分配，以及感知与计算线程的起始核。第四项解决抓取时的安全问题。即使规划已经完成，机器人也要在运动前确认定位所用的图像仍然有效。
 
-| 创新点 | 内核如何处理 | 双核版 v236 的实验记录 |
-| --- | --- | --- |
-| ① [面向机器人控制的线程调度与周期管理](docs/设计文档.md#i1) | 控制线程登记周期、截止期和执行预算，未登记的线程沿用原调度策略。内核在已有 EDF/CBS 调度器上增加[准入检查](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/admission.rs)，结合[墙钟时间与线程 CPU 时间](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/accounting.rs)判断过载，减少把等待误判为计算超预算的情况。 | A5 满载导航完成 10 轮，**114 次反馈**都有内核计时记录，但响应时间均超过 20 毫秒的目标。 |
-| ② [面向视觉感知的缓冲区与计算资源管理](docs/设计文档.md#i2) | [缓冲池](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/buffer/pool.rs)为控制通道预留空间，用对象编号和代次防止槽位复用后读错图像。[作业队列](source/tgoskits/os/StarryOS/kernel/src/embodied/accel/queue.rs)依次按关键级、截止期和提交顺序分配执行槽，规划和抓取求解仍在用户态完成。 | B2 满载搬运第 4、5 轮触发过载保护。保护期间共拒绝 **205 次后台规划请求**，两轮均完成放置。 |
-| ③ [面向感知与计算的双核协同优化](docs/设计文档.md#i3) | 对原本允许使用两核的 Fair 线程，[调度适配层](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs)优先让采集从 0 号核、计算从 1 号核启动。迁移后恢复原有的可用核范围，后续仍由调度器选核。 | A2 满载采集 30 次，18 次已在 0 号核，其余 **12 次迁移**后均恢复原有可用核范围。 |
-| ④ [基于视觉帧龄检查的动作许可机制](docs/设计文档.md#i4) | 动作下发前，[内核](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs#L348)校验帧代次、序号和采集区间，从最早采集时刻计算帧龄上界。超过 **1.5 秒**时拒绝许可，[用户态能力进程](platform/guest/managed_gate.py#L147)跳过本次动作并请求机器人保持原位。 | C4 空闲与 C5 满载各注入 10 次过期帧，内核合计拦截 **20/20 次**，两组的底盘位移 P99 均为 **0 毫米**。 |
+| 创新点 | 解决的问题 | 内核如何处理 | 双核版 v236 的实验记录 |
+| --- | --- | --- | --- |
+| ① [面向机器人控制的线程调度与周期管理](docs/设计文档.md#i1) | 底盘反馈迟到时，单看总耗时很难判断是等待数据太久，还是计算超出了 CPU 预算。 | 控制线程登记周期、截止期和执行预算，未登记的线程沿用原调度策略。内核在已有 EDF/CBS 调度器上增加[准入检查](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/admission.rs)，结合[墙钟时间与线程 CPU 时间](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/accounting.rs)判断过载，减少把等待误判为计算超预算的情况。 | A5 满载导航完成 10 轮，**114 次反馈**都有内核计时记录，但响应时间均超过 20 毫秒的目标。 |
+| ② [面向视觉感知的缓冲区与计算资源管理](docs/设计文档.md#i2) | 相机过早复用缓冲区，可能让规划器读错帧。后台规划占用执行槽时，前台抓取也得等待。 | [缓冲池](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/buffer/pool.rs)为控制通道预留空间，用对象编号和代次防止槽位复用后读错图像。[作业队列](source/tgoskits/os/StarryOS/kernel/src/embodied/accel/queue.rs)依次按关键级、截止期和提交顺序分配执行槽，规划和抓取求解仍在用户态完成。 | B2 满载搬运第 4、5 轮触发过载保护。保护期间共拒绝 **205 次后台规划请求**，两轮均完成放置。 |
+| ③ [面向感知与计算的双核协同优化](docs/设计文档.md#i3) | 图像采集和路径规划可能在同一颗核上排队，另一颗核却处于空闲状态。 | 对原本允许使用两核的 Fair 线程，[调度适配层](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs)优先让采集从 0 号核、计算从 1 号核启动。迁移后恢复原有的可用核范围，后续仍由调度器选核。 | A2 满载采集 30 次，18 次已在 0 号核，其余 **12 次迁移**后均恢复原有可用核范围。 |
+| ④ [基于视觉帧龄检查的动作许可机制](docs/设计文档.md#i4) | 从拍照到抓取，机器人与箱子的相对位置可能已经改变。沿用旧图像可能导致机械臂抓偏。 | 动作下发前，[内核](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs#L348)校验帧代次、序号和采集区间，从最早采集时刻计算帧龄上界。超过 **1.5 秒**时拒绝许可，[用户态能力进程](platform/guest/managed_gate.py#L147)跳过本次动作并请求机器人保持原位。 | C4 空闲与 C5 满载各注入 10 次过期帧，内核合计拦截 **20/20 次**，两组的底盘位移 P99 均为 **0 毫米**。 |
 
 **过载时如何保护控制任务？** 控制线程用 `JOB_BEGIN` 和 `JOB_END` 标出每轮反馈的起止。开启[联动保护](source/tgoskits/os/StarryOS/kernel/src/embodied/manager.rs)后，内核根据控制线程的计时结果调整作业准入和缓冲配额。过载时，内核只接收高关键和次关键作业，将缓冲配额降至正常值的 50%。每连续完成 4 次未触发过载的作业，系统就[恢复一级](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/mode.rs)，先恢复到 75% 并放行推理作业，再恢复到 100% 并放行后台作业。
 

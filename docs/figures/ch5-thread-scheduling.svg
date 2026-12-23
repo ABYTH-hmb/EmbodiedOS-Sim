@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="644" viewBox="0 0 1200 644" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<title id="title">控制线程的准入与周期计时</title><desc id="desc">内核先核算保证预算，再由 EDF/CBS 执行。每轮结束时用墙钟和 CPU 时间判定过载。</desc>
+<defs><marker id="arrow" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6Z" fill="#7592A7"/></marker></defs>
+<rect x="0" y="0" width="1200" height="644" rx="0" fill="white" stroke="none" stroke-width="1.8"/>
+<text x="20" y="52" font-size="36" font-weight="700" fill="#112F47" text-anchor="start">控制线程的准入与周期计时</text>
+<path d="M18 80H1182" fill="none" stroke="#CCDCEA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="103" width="1164" height="206" rx="18" fill="#EDF5FF" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="42" y="145" font-size="27" font-weight="700" fill="#165D9E" text-anchor="start">周期线程登记与准入</text>
+<rect x="42" y="164" width="286" height="119" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="60" y="202" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">登记周期参数</text>
+<text x="60" y="238" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">类别、周期、截止期、预算</text>
+<rect x="365" y="164" width="448" height="119" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="383" y="202" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">核算保证预算占比</text>
+<text x="383" y="238" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">HC、SC 取高预算，AI、BE 取低预算</text>
+<text x="383" y="269" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">累加各线程的保证预算 ÷ 周期</text>
+<rect x="850" y="164" width="308" height="119" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="868" y="202" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">检查总占比</text>
+<text x="868" y="238" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">≤ 70%：准入</text>
+<text x="868" y="269" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">> 70%：拒绝本次登记</text>
+<path d="M330 222H357" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M815 222H842" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="18" y="330" width="1164" height="202" rx="18" fill="#EFFAF7" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="42" y="372" font-size="27" font-weight="700" fill="#066B62" text-anchor="start">准入后的每个控制周期</text>
+<rect x="42" y="390" width="292" height="120" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="60" y="428" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">EDF / CBS</text>
+<text x="60" y="464" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">按截止期调度</text>
+<text x="60" y="495" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">以 CBS 约束预算消耗</text>
+<rect x="371" y="390" width="319" height="120" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="389" y="428" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">标记本轮起止</text>
+<text x="389" y="464" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">emb_job_begin / emb_job_end</text>
+<text x="389" y="495" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">采样墙钟与线程 CPU 时间</text>
+<rect x="727" y="390" width="431" height="120" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="745" y="428" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">两项采样有效时判定过载</text>
+<text x="745" y="464" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">墙钟耗时 > 高预算，且</text>
+<text x="745" y="495" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">线程 CPU 时间 ≥ 高预算的 80%</text>
+<path d="M336 450H363" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M692 450H719" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="18" y="552" width="1164" height="70" rx="12" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="42" y="596" font-size="23" font-weight="700" fill="#97E3D3" text-anchor="start">计时回退</text>
+<text x="246" y="596" font-size="23" font-weight="500" fill="white" text-anchor="start">CPU 采样不可用时，按墙钟耗时判断是否超预算，并累计回退次数。</text>
+</svg>

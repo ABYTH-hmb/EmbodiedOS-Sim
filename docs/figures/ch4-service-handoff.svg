@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif"><title id="title">能力服务启动与交接</title><desc id="desc">能力进程启动与Pilot 状态查询与连续交接的流程与试验观测。</desc>
+<rect x="0" y="0" width="1200" height="675" rx="0" fill="white" stroke="none" stroke-width="1.8"/>
+<text x="20" y="52" font-size="36" fill="#112F47" font-weight="700">能力服务启动与交接</text>
+<path d="M18 80H1182" stroke="#CCDCEA" stroke-width="2"/>
+<rect x="18" y="102" width="1164" height="215" rx="18" fill="#EDF5FF" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="42" y="145" font-size="27" fill="#165D9E" font-weight="700">能力进程启动</text>
+<rect x="40" y="164" width="355" height="131" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="55" y="204" font-size="25" fill="#112F47" font-weight="700">处理启动请求</text>
+<text x="55" y="243" font-size="20" fill="#425C71" font-weight="400">实例查询、程序位置查询与</text>
+<text x="55" y="273" font-size="20" fill="#425C71" font-weight="400">启动任务提交由当前线程处理。</text>
+<path d="M398 230h16m-5 -5l5 5 -5 5" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="422" y="164" width="355" height="131" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="437" y="204" font-size="25" fill="#112F47" font-weight="700">等待机器人包就绪</text>
+<text x="437" y="243" font-size="20" fill="#425C71" font-weight="400">其余请求继续排队。首次安装</text>
+<text x="437" y="273" font-size="20" fill="#425C71" font-weight="400">技能时，按机器人包时限等待。</text>
+<path d="M780 230h16m-5 -5l5 5 -5 5" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="804" y="164" width="355" height="131" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="819" y="204" font-size="25" fill="#112F47" font-weight="700">核对上线状态</text>
+<text x="819" y="243" font-size="20" fill="#425C71" font-weight="400">确认 Pilot 上线，核对七项能力</text>
+<text x="819" y="273" font-size="20" fill="#425C71" font-weight="400">与三种技能的就绪状态。</text>
+<rect x="18" y="339" width="1164" height="215" rx="18" fill="#EFFAF7" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="42" y="382" font-size="27" fill="#066B62" font-weight="700">Pilot 状态查询与连续交接</text>
+<rect x="40" y="401" width="355" height="131" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="55" y="441" font-size="25" fill="#112F47" font-weight="700">按原任务号查询</text>
+<text x="55" y="480" font-size="20" fill="#425C71" font-weight="400">遇到可恢复的读取错误，保留</text>
+<text x="55" y="510" font-size="20" fill="#425C71" font-weight="400">原任务号，最多重试两次。</text>
+<path d="M398 467h16m-5 -5l5 5 -5 5" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="422" y="401" width="355" height="131" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="437" y="441" font-size="25" fill="#112F47" font-weight="700">等待交接条件</text>
+<text x="437" y="480" font-size="20" fill="#425C71" font-weight="400">可选策略保留任务占用，等待</text>
+<text x="437" y="510" font-size="20" fill="#425C71" font-weight="400">代理在线、机器人空闲。</text>
+<path d="M780 467h16m-5 -5l5 5 -5 5" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="804" y="401" width="355" height="131" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="819" y="441" font-size="25" fill="#112F47" font-weight="700">派发下一技能</text>
+<text x="819" y="480" font-size="20" fill="#425C71" font-weight="400">同时确认旧执行号已清空、</text>
+<text x="819" y="510" font-size="20" fill="#425C71" font-weight="400">能力框架已就绪，再派发。</text>
+<rect x="18" y="577" width="1164" height="76" rx="12" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="42" y="624" font-size="23" fill="#97E3D3" font-weight="700">导航复测</text>
+<text x="244" y="624" font-size="23" fill="white" font-weight="500">首次状态查询返回 504，再次查询取得终态，导航命令只下发一次。</text>
+</svg>

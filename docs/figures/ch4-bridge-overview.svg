@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="885" viewBox="0 0 1200 885" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif"><title id="title">能力服务交接与双臂求解</title><desc id="desc">左侧为能力进程启动、Pilot 状态查询与技能交接。右侧为规划器首次加载、双臂连续路点试算和回溯条件。</desc><defs><marker id="arrow" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6Z" fill="#7592A7"/></marker></defs>
+<rect x="0" y="0" width="1200" height="885" rx="0" fill="white" stroke="none" stroke-width="1.8"/>
+<text x="20" y="52" font-size="36" font-weight="700" fill="#112F47">能力服务交接与双臂求解</text>
+<path d="M18 80H1182" stroke="#CCDCEA" stroke-width="2.5"/>
+<rect x="18" y="103" width="568" height="637" rx="18" fill="#EDF5FF" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="42" y="146" font-size="27" font-weight="700" fill="#165D9E">能力服务启动与交接</text>
+<rect x="40" y="167" width="524" height="122" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="204" font-size="25" font-weight="700" fill="#112F47">解除启动互等</text>
+<text x="58" y="241" font-size="21" font-weight="400" fill="#425C71">当前线程处理实例查询、程序位置查询和</text>
+<text x="58" y="271" font-size="21" font-weight="400" fill="#425C71">启动任务提交，其余请求留在队列中。</text>
+<path d="M302 292v13" fill="none" stroke="#7592A7" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="40" y="314" width="524" height="122" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="351" font-size="25" font-weight="700" fill="#112F47">等待能力与技能就绪</text>
+<text x="58" y="388" font-size="21" font-weight="400" fill="#425C71">按机器人包的就绪时限等待首次安装，</text>
+<text x="58" y="418" font-size="21" font-weight="400" fill="#425C71">核对七项能力和三种技能。</text>
+<path d="M302 439v13" fill="none" stroke="#7592A7" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="40" y="461" width="524" height="122" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="498" font-size="25" font-weight="700" fill="#112F47">沿用任务号查询终态</text>
+<text x="58" y="535" font-size="21" font-weight="400" fill="#425C71">遇到可恢复的读取错误，最多重试两次。</text>
+<text x="58" y="565" font-size="21" font-weight="400" fill="#425C71">复测中首次查询返回 504，导航仅下发一次。</text>
+<path d="M302 586v13" fill="none" stroke="#7592A7" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="40" y="608" width="524" height="122" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="645" font-size="25" font-weight="700" fill="#112F47">满足条件后交接下一技能</text>
+<text x="58" y="682" font-size="21" font-weight="400" fill="#425C71">可选策略保留任务占用，待代理在线、机器人</text>
+<text x="58" y="712" font-size="21" font-weight="400" fill="#425C71">空闲、旧执行号清空且能力框架就绪后派发。</text>
+<rect x="614" y="103" width="568" height="637" rx="18" fill="#EFFAF7" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="638" y="146" font-size="27" font-weight="700" fill="#066B62">规划器初始化与双臂连续路点求解</text>
+<rect x="636" y="167" width="524" height="122" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="204" font-size="25" font-weight="700" fill="#112F47">首次加载碰撞几何</text>
+<text x="654" y="241" font-size="21" font-weight="400" fill="#425C71">规划器加载碰撞模型，Studio 加载显示模型。</text>
+<text x="654" y="271" font-size="21" font-weight="400" fill="#425C71">碰撞检查仍覆盖 38 个几何体和 626 个碰撞对。</text>
+<path d="M898 292v13" fill="none" stroke="#7592A7" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="636" y="314" width="524" height="122" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="351" font-size="25" font-weight="700" fill="#112F47">沿用前一路点的关节解</text>
+<text x="654" y="388" font-size="21" font-weight="400" fill="#425C71">双臂均有目标、无固定手，且各受控分量</text>
+<text x="654" y="418" font-size="21" font-weight="400" fill="#425C71">的修正量均不超过 0.05 时，进入完整步长试算。</text>
+<path d="M898 439v13" fill="none" stroke="#7592A7" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="636" y="461" width="524" height="122" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="498" font-size="25" font-weight="700" fill="#112F47">试算完整步长</text>
+<text x="654" y="535" font-size="21" font-weight="400" fill="#425C71">将试算关节值裁剪到限位范围，再计算双臂</text>
+<text x="654" y="565" font-size="21" font-weight="400" fill="#425C71">总误差，与本轮修正前的总误差比较。</text>
+<path d="M898 586v13" fill="none" stroke="#7592A7" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="636" y="608" width="524" height="122" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="645" font-size="25" font-weight="700" fill="#112F47">接受试算或回到原搜索</text>
+<text x="654" y="682" font-size="21" font-weight="400" fill="#425C71">总误差低于原值的一半时接受试算解。</text>
+<text x="654" y="712" font-size="21" font-weight="400" fill="#425C71">条件未满足或试算未通过，沿用原回溯搜索。</text>
+<rect x="18" y="762" width="1164" height="104" rx="12" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="42" y="803" font-size="22" font-weight="700" fill="#97E3D3">单核配对试验 · 首次加载</text>
+<text x="42" y="843" font-size="25" font-weight="600" fill="white">规划器初始化约 19 s → 9 s</text>
+<text x="638" y="803" font-size="22" font-weight="700" fill="#97E3D3">KVM 单箱诊断 · 双臂求解</text>
+<text x="638" y="843" font-size="23" font-weight="600" fill="white">迭代 66,418 → 47,443 次，耗时 19 s → 11 s</text>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="684" viewBox="0 0 1200 684" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<title id="title">一帧图像与一个软件作业的生命周期</title><desc id="desc">左侧追踪共享图像的导入、读取和租约释放，右侧追踪计算作业排队、获槽和归还。</desc>
+<defs><marker id="arrow" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6Z" fill="#7592A7"/></marker></defs>
+<rect x="0" y="0" width="1200" height="684" rx="0" fill="white" stroke="none" stroke-width="1.8"/>
+<text x="20" y="52" font-size="36" font-weight="700" fill="#112F47" text-anchor="start">一帧图像与一个软件作业的生命周期</text>
+<path d="M18 80H1182" fill="none" stroke="#CCDCEA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="104" width="568" height="457" rx="18" fill="#EDF5FF" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="42" y="146" font-size="27" font-weight="700" fill="#165D9E" text-anchor="start">图像缓冲池</text>
+<rect x="40" y="167" width="524" height="100" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="205" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">采集端导入共享图像</text>
+<text x="58" y="241" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">BUF_IMPORT 检查文件长度、禁止扩缩容标志和配额</text>
+<path d="M302 270v19" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="297" width="524" height="100" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="335" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">规划器取得租约</text>
+<text x="58" y="371" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">BUF_ATTACH 以对象编号和代次识别当前帧</text>
+<path d="M302 400v19" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="427" width="524" height="100" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="58" y="465" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">核对同帧，结束后释放租约</text>
+<text x="58" y="501" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">以采集时间区间和序号核对定位帧与许可帧</text>
+<rect x="614" y="104" width="568" height="457" rx="18" fill="#EFFAF7" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="638" y="146" font-size="27" font-weight="700" fill="#066B62" text-anchor="start">软件作业队列</text>
+<rect x="636" y="167" width="524" height="100" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="205" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">提交规划或抓取作业</text>
+<text x="654" y="241" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">登记任务类别和截止期，等待空闲执行槽</text>
+<path d="M898 270v19" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="636" y="297" width="524" height="100" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="335" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">选择下一项作业</text>
+<text x="654" y="371" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">关键级高者优先，同级按截止期，再按提交顺序</text>
+<path d="M898 400v19" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="636" y="427" width="524" height="100" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="654" y="465" font-size="25" font-weight="700" fill="#112F47" text-anchor="start">获槽后运行用户态算法</text>
+<text x="654" y="501" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">算法完成或失败后归还执行槽，供后续作业使用</text>
+<rect x="18" y="590" width="1164" height="70" rx="12" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="42" y="634" font-size="23" font-weight="700" fill="#97E3D3" text-anchor="start">控制通道预留</text>
+<text x="246" y="634" font-size="23" font-weight="500" fill="white" text-anchor="start">缓冲池按控制、传感、推理和后台分类计量，为控制通道预留对象。</text>
+</svg>

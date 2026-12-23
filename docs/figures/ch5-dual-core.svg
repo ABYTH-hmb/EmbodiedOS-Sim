@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="673" viewBox="0 0 1200 673" role="img" aria-labelledby="title desc" font-family="Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+<title id="title">感知与计算线程的起始核选择</title><desc id="desc">传感器线程和计算线程在不同时间点选择起始核。迁移后恢复原可用核集合，由调度器负责后续唤醒。</desc>
+<defs><marker id="arrow" markerWidth="5" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L5 3L0 6Z" fill="#7592A7"/></marker></defs>
+<rect x="0" y="0" width="1200" height="673" rx="0" fill="white" stroke="none" stroke-width="1.8"/>
+<text x="20" y="52" font-size="36" font-weight="700" fill="#112F47" text-anchor="start">感知与计算线程的起始核选择</text>
+<path d="M18 80H1182" fill="none" stroke="#CCDCEA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="18" y="102" width="1164" height="68" rx="12" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="42" y="145" font-size="24" font-weight="700" fill="#97E3D3" text-anchor="start">适用条件</text>
+<text x="216" y="145" font-size="24" font-weight="400" fill="white" text-anchor="start">客户机有两颗虚拟核，线程采用 Fair 策略，且原可用核集合包含两颗核</text>
+<rect x="18" y="193" width="568" height="162" rx="18" fill="#EDF5FF" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="42" y="235" font-size="27" font-weight="700" fill="#165D9E" text-anchor="start">SC 传感器线程</text>
+<text x="43" y="274" font-size="22" font-weight="700" fill="#165D9E" text-anchor="start">stage_sensor</text>
+<text x="43" y="318" font-size="22" font-weight="400" fill="#425C71" text-anchor="start">安装周期调度参数之前</text>
+<rect x="400" y="230" width="156" height="86" rx="12" fill="white" stroke="#A8C7E5" stroke-width="1.8"/>
+<text x="478" y="283" font-size="31" font-weight="700" fill="#165D9E" text-anchor="middle">CPU 0</text>
+<path d="M316 275h73" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="614" y="193" width="568" height="162" rx="18" fill="#EFFAF7" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="638" y="235" font-size="27" font-weight="700" fill="#066B62" text-anchor="start">计算线程</text>
+<text x="639" y="274" font-size="22" font-weight="700" fill="#066B62" text-anchor="start">stage_compute</text>
+<text x="639" y="318" font-size="22" font-weight="400" fill="#425C71" text-anchor="start">软件作业开始计时之后</text>
+<rect x="996" y="230" width="156" height="86" rx="12" fill="white" stroke="#BCDDD7" stroke-width="1.8"/>
+<text x="1074" y="283" font-size="31" font-weight="700" fill="#066B62" text-anchor="middle">CPU 1</text>
+<path d="M912 275h73" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M302 357v16h596v-16" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M600 374v18" fill="none" stroke="#7592A7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="18" y="398" width="1164" height="160" rx="16" fill="#F4F7FA" stroke="#CCDCEA" stroke-width="1.8"/>
+<text x="42" y="438" font-size="26" font-weight="700" fill="#112F47" text-anchor="start">当前位置与目标核比较</text>
+<path d="M575 453v83" fill="none" stroke="#CCDCEA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="44" y="482" font-size="24" font-weight="700" fill="#165D9E" text-anchor="start">已在目标核</text>
+<text x="44" y="521" font-size="22" font-weight="400" fill="#425C71" text-anchor="start">记录命中，沿用原可用核集合。</text>
+<text x="602" y="482" font-size="24" font-weight="700" fill="#066B62" text-anchor="start">需要迁移</text>
+<text x="602" y="518" font-size="21" font-weight="400" fill="#425C71" text-anchor="start">临时收窄到目标核，迁移后恢复并核对原集合。</text>
+<text x="602" y="545" font-size="20" font-weight="400" fill="#425C71" text-anchor="start">若外部并发修改可用范围，保留外部设置。</text>
+<rect x="18" y="582" width="1164" height="70" rx="12" fill="#112F47" stroke="none" stroke-width="1.8"/>
+<text x="42" y="626" font-size="23" font-weight="700" fill="#97E3D3" text-anchor="start">后续唤醒</text>
+<text x="246" y="626" font-size="23" font-weight="500" fill="white" text-anchor="start">由调度器重新选择处理器，线程仍按原有准入、排序和计时规则执行。</text>
+</svg>

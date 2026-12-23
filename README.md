@@ -14,6 +14,8 @@
 
 StarryOS 用户态负责计划审批、技能调度、图像处理、路径规划和双臂关节求解。DeepSeek 在云端生成候选计划，Ubuntu 宿主机负责物理仿真、相机渲染和部分控制补偿。
 
+[内核创新点](#内核创新点) · [六组实验对照](#关键结果) · [增量贡献](#增量贡献) · [构建与运行](#构建与运行)
+
 在强干扰下，单核基线版和双核优化版各执行 10 次固定四步搬运，**两组全部通过**，每箱耗时中位数从 **523.87 秒降至 236.21 秒**，缩短 **54.91%**。改用中文指令连续搬运两箱，双核版在空闲时通过 **5/5 对**，满载时通过 **3/5 对**。
 
 ## 提交材料
@@ -67,6 +69,23 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 </details>
 
+## 内核创新点
+
+我们为 StarryOS 增加了**三项内核性能优化和一项动作安全保障**。前三项分别管理控制线程的执行时间、图像与计算资源的分配，以及感知与计算线程的起始核。第四项解决抓取时的安全问题。即使规划已经完成，机器人也要在运动前确认定位所用的图像仍然有效。
+
+| 创新点 | 内核如何处理 | 双核版 v236 的实验记录 |
+| --- | --- | --- |
+| ① [面向机器人控制的线程调度与周期管理](docs/设计文档.md#i1) | 控制线程登记周期、截止期和执行预算，未登记的线程沿用原调度策略。内核在已有 EDF/CBS 调度器上增加[准入检查](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/admission.rs)，结合[墙钟时间与线程 CPU 时间](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/accounting.rs)判断过载，减少把等待误判为计算超预算的情况。 | A5 满载导航完成 10 轮，**114 次反馈**都有内核计时记录，但响应时间均超过 20 毫秒的目标。 |
+| ② [面向视觉感知的缓冲区与计算资源管理](docs/设计文档.md#i2) | [缓冲池](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/buffer/pool.rs)为控制通道预留空间，用对象编号和代次防止槽位复用后读错图像。[作业队列](source/tgoskits/os/StarryOS/kernel/src/embodied/accel/queue.rs)依次按关键级、截止期和提交顺序分配执行槽，规划和抓取求解仍在用户态完成。 | B2 满载搬运第 4、5 轮触发过载保护。保护期间共拒绝 **205 次后台规划请求**，两轮均完成放置。 |
+| ③ [面向感知与计算的双核协同优化](docs/设计文档.md#i3) | 对原本允许使用两核的 Fair 线程，[调度适配层](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs)优先让采集从 0 号核、计算从 1 号核启动。迁移后恢复原有的可用核范围，后续仍由调度器选核。 | A2 满载采集 30 次，18 次已在 0 号核，其余 **12 次迁移**后均恢复原有可用核范围。 |
+| ④ [基于视觉帧龄检查的动作许可机制](docs/设计文档.md#i4) | 动作下发前，[内核](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs#L348)校验帧代次、序号和采集区间，从最早采集时刻计算帧龄上界。超过 **1.5 秒**时拒绝许可，[用户态能力进程](platform/guest/managed_gate.py#L147)跳过本次动作并请求机器人保持原位。 | C4 空闲与 C5 满载各注入 10 次过期帧，内核合计拦截 **20/20 次**，两组的底盘位移 P99 均为 **0 毫米**。 |
+
+**过载时如何保护控制任务？** 控制线程用 `JOB_BEGIN` 和 `JOB_END` 标出每轮反馈的起止。开启[联动保护](source/tgoskits/os/StarryOS/kernel/src/embodied/manager.rs)后，内核根据控制线程的计时结果调整作业准入和缓冲配额。过载时，内核只接收高关键和次关键作业，将缓冲配额降至正常值的 50%。每连续完成 4 次未触发过载的作业，系统就[恢复一级](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/mode.rs)，先恢复到 75% 并放行推理作业，再恢复到 100% 并放行后台作业。
+
+**应用如何调用这些机制？** 网页网关和任务服务沿用 StarryOS 的文件、进程与套接字接口。机器人能力进程通过 [`/dev/embodied`](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs) 的 `ioctl` 命令登记线程（`REGISTER`）、导入和访问图像（`BUF_IMPORT`、`BUF_ATTACH`）、提交计算作业（`ACC_WORKER_SUBMIT`）和检查帧龄（`VISION_FRAME_CHECK`）。内核在传感器线程登记和计算作业提交时选择起始核。
+
+[内核架构图](docs/figures/ch3-kernel.svg) · [抓取过程与动作许可图](docs/figures/ch3-coordination.svg) · [设计文档表 3-7 与运行证据](docs/设计文档.md#contributions) · [九个模块的接口配置](docs/设计文档.md#d) · [libembodied](source/tgoskits/apps/starry/embodied-runtime/libembodied/) · [25 条设备命令定义](source/tgoskits/apps/starry/embodied-runtime/libembodied/include/embodied_uapi.h)
+
 <a id="六组实验对照"></a>
 
 ## 关键结果
@@ -114,19 +133,7 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 | 实验环境优化 | 按版本清单装配平台和机器人包，启动前核对场景与代理，记录实际生效的 KVM、核数和求解预算。 | [镜像装配](platform/guest/prepare.py) · [启动器](scripts/democtl.sh) · [启动记录](docs/过程性资料/实验数据/B2_双核10箱启动条件.csv) | [`1f997d553`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/1f997d553f06c86caac107c6c084bc9fb1ab031a) · [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
 | 测试优化 | 分开测量语言规划、技能执行和基础能力。用动作回执、轨迹、夹爪接触与释放后的箱体位姿逐箱验收。 | [实验脚本](scripts/bench/) · [双箱判定](build/bench/D2-hwaccel-verification/pairs.py) · [放稳检查](build/bench/D2-hwaccel-verification/settling.py) | [`dcfaa87f4`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/dcfaa87f487632692ea12355f2817ca35cc7dd67) · [`70160bd77`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/70160bd77e026069eeb3410cd1a7cb729068bf1c) |
 | 平台桥接优化 | 处理能力服务启动时的锁竞争。查询超时时保留原任务号，避免重复下发动作。双臂连续求解时复用上一个路点的解。 | [启动修复](platform/guest/patches/ability/ability-framework-startup.patch) · [状态重试](platform/guest/patches/pilot/task-status-retry.patch) · [双臂求解](platform/guest/patches/ability/bilateral-waypoint-step.patch) | [`6030626c9`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/6030626c992ab0c9f70581229f65117e6700ecf1) · [`36ed9d1aa`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/36ed9d1aa0ca7eefc3bec36cc261ec60b8d52a0c) · [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
-| 内核优化 | 管理控制线程周期、图像缓冲区和规划作业，为感知与计算线程选择起始核，在动作下发前检查视觉帧龄。 | [内核实现](source/tgoskits/os/StarryOS/kernel/src/embodied/) · [v236 差异文件](experiments/starry-v236/kernel236/src/) | [`8eed94d1b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/8eed94d1baf096919111e0af311b621471538e0e) · [`934bbb398`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/934bbb398ff5812aa36ff0cb440a590b82387a76) |
-
-### StarryOS 如何支持机器人执行任务
-
-网页网关、任务服务和技能进程通过 StarryOS 提供的文件、进程与套接字接口运行。需要内核管理的能力进程通过 [libembodied](source/tgoskits/apps/starry/embodied-runtime/libembodied/) 访问 [`/dev/embodied`](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs)。[附录 D](docs/设计文档.md#d) 列出九个模块的通信配置和接口，[设备头文件](source/tgoskits/apps/starry/embodied-runtime/libembodied/include/embodied_uapi.h)定义了 25 条设备命令。
-
-| 三项性能优化 | 实现方式 | 运行记录 |
-| --- | --- | --- |
-| [线程调度与周期管理](docs/设计文档.md#i1) | [计时模块](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/accounting.rs)同时记录墙钟和线程 CPU 时间，区分等待与计算超预算。 | 满载导航 10 轮，114 次反馈均有内核周期记录。 |
-| [缓冲区与计算资源管理](docs/设计文档.md#i2) | [缓冲池](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/buffer/pool.rs)按代次校验图像句柄。[作业队列](source/tgoskits/os/StarryOS/kernel/src/embodied/accel/queue.rs)按关键级、截止期和提交顺序分配执行槽。 | 满载固定搬运中，205 次后台规划拒绝均发生在过载保护窗口内。 |
-| [感知与计算的双核协同](docs/设计文档.md#i3) | [调度适配层](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs)为允许使用两核的 Fair 线程选择起始核。采集优先从 0 号核开始，计算优先从 1 号核开始。 | 满载采集 30 次，其中 12 次发生迁移，迁移后均恢复原有的可用核范围。 |
-
-三项性能优化之外，系统还会在**动作下发前检查图像是否过期**。定位完成后，[能力进程](platform/guest/managed_gate.py)通过 `VISION_FRAME_CHECK` 提交图像标识和采集区间。内核核对帧身份和 1.5 秒的时限。检查未通过时，用户态暂缓下发动作并重新观测。[内核架构图](docs/figures/ch3-kernel.svg) · [运行证据](docs/设计文档.md#contributions)
+| 内核优化 | 针对控制线程调度、图像缓冲与计算资源管理、双核协同做了[三项性能优化](#内核创新点)，并在下发动作前检查视觉帧龄。 | [内核实现](source/tgoskits/os/StarryOS/kernel/src/embodied/) · [v236 差异文件](experiments/starry-v236/kernel236/src/) | [`8eed94d1b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/8eed94d1baf096919111e0af311b621471538e0e) · [`934bbb398`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/934bbb398ff5812aa36ff0cb440a590b82387a76) |
 
 ## 后续工作
 

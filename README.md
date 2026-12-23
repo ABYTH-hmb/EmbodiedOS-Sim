@@ -53,7 +53,7 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 | 三　迁移机器人能力 | ✅ 已完成 | AbilityFramework 和 R1 Pro SDK 在 StarryOS 用户态运行。双核版在空闲和满载两种条件下各完成 10 箱固定搬运。 |
 | 连续搬运两箱 | 部分达标 | 满载时计划搬运 10 箱，提交 9 箱，严格通过 7 箱。按计划箱位计算为 70%，低于 90% 的目标。 |
 
-[各阶段验证记录](docs/设计文档.md#stage-check) · [九个模块的部署与接口](docs/设计文档.md#ch4) · [七项验收结论](docs/设计文档.md#ch9)
+[各阶段验证记录](docs/设计文档.md#stage-check) · [九个模块的部署与接口](docs/设计文档.md#ch4) · [七项验收指标](docs/设计文档.md#acceptance)
 
 <details>
 <summary>查看系统架构和一条指令的执行过程</summary>
@@ -105,7 +105,7 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 **搬运时间省在哪里？** 在两组各 10 箱的固定搬运实验中，v236 相对 Fair 的耗时中位数缩短 **54.91%**，落点误差中位数降低 **45.26%**。按[逐箱记录](docs/过程性资料/实验数据/B2_满载固定搬运_20箱逐轮记录.csv)计算，抓取和放置两步合计占每箱平均耗时差的 **76.5%**。两组的处理器核数、内核策略、应用配置和宿主补偿均有变化，以上结果反映整套部署的综合效果。
 
-**为什么满载时只通过三对？** 第 3 对的第一箱已经放稳，但重新观测后未能核实原作业的终态，第二箱没有提交。第 4 对第一箱的初始计划缺少可核对的目标格，第二箱虽通过，整对仍未通过。[逐箱记录](docs/过程性资料/实验数据/B5_满载自然语言_38箱逐次记录.csv) · [失败分析](docs/设计文档.md#ch9)
+**为什么满载时只通过三对？** 第 3 对的第一箱已经放稳，但重新观测后未能核实原作业的终态，第二箱没有提交。第 4 对第一箱的初始计划缺少可核对的目标格，第二箱虽通过，整对仍未通过。[逐箱记录](docs/过程性资料/实验数据/B5_满载自然语言_38箱逐次记录.csv) · [失败分析](docs/设计文档.md#exp-B5)
 
 <details>
 <summary>查看双核 v236 的七项验收结果</summary>
@@ -140,13 +140,13 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 - **连续搬运**　在审批时核对目标格，重新观测后把恢复动作关联到原作业，减少第二箱无法提交的情况。
 - **实时控制**　分开测量线程等待、命令读取和反馈写回的耗时，排查底盘反馈超时与携箱急停滑移。
 - **性能归因**　固定核数、应用版本和宿主补偿，逐项切换内核策略，测量每项改动的影响。
-- **实机验证**　从状态读取和无载动作开始，依次验证双臂接触、短距离持箱、释放与连续搬运。[现有结果仅适用于仿真](docs/设计文档.md#ch10)。
+- **实机验证**　从状态读取和无载动作开始，依次验证双臂接触、短距离持箱、释放与连续搬运。[现有结果仅适用于仿真](docs/设计文档.md#ch7)。
 
 ## 其它文档
 
 | 内容 | 入口 |
 | --- | --- |
-| 设计与实现 | [模块设计](docs/设计文档.md#ch4) · [接口分类索引](docs/设计文档.md#d5) · [同类应用对比](docs/设计文档.md#ch8) |
+| 设计与实现 | [模块设计](docs/设计文档.md#ch4) · [接口分类索引](docs/设计文档.md#d5) · [技能交接与复测](docs/设计文档.md#skill-handoff) |
 | 实验与复核 | [实验记录](docs/过程性资料/实验记录/README.md) · [实验数据](docs/过程性资料/实验数据/README.md) · [双核 v236 正式归档](experiments/starry-v236/README.md) |
 | 过程性资料 | [开发历程](docs/过程性资料/README.md) · [问题与解决记录](docs/过程性资料/开发记录/问题与解决记录.md) · [线上仓库提交记录](docs/过程性资料/线上仓库提交记录.md) · [主线历史](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commits/main/) |
 | 运行与排查 | [镜像装配与启动](docs/设计文档.md#a) · [实验复现](docs/设计文档.md#b) · [按回执定位异常](docs/设计文档.md#d4) |
@@ -157,10 +157,10 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 在仓库根目录用 Python 3.8 或更高版本执行以下命令。两条命令只读取归档，无需启动仿真、配置模型密钥或下载视频。脚本按文件原始字节核验，Windows 克隆时可用 `git clone -c core.autocrlf=false https://github.com/ABYTH-hmb/EmbodiedOS-Sim.git` 保留换行符。
 
-```bash
+~~~bash
 python3 -B experiments/starry-v236/verify_final.py
 python3 -B scripts/bench/verify_published_d2.py
-```
+~~~
 
 第一条输出 `Final v236 verified`，第二条输出 `D2 archive verified`。双核版的 [267 份执行回执](docs/过程性资料/实验数据/执行记录与日志索引.csv)对应 [705 条判定](docs/过程性资料/实验数据/正式实验-705项判定索引.csv)，其中 649 条通过、56 条未通过。判定包含独立调用、并发轮次和双箱任务，各类通过率需分别计算。
 
@@ -168,11 +168,11 @@ python3 -B scripts/bench/verify_published_d2.py
 
 在支持 KVM 的 Linux 宿主机上准备 QEMU、MuJoCo 场景服务、已装配的 StarryOS 镜像和模型凭据。仓库提供[配置样例](platform/guest/config.env.example)与[装配步骤](docs/设计文档.md#a)，不含可启动磁盘和运行密钥。
 
-```bash
+~~~bash
 export EMBODIED_QEMU_ACCEL=kvm
 bash scripts/democtl.sh start-test
 bash scripts/democtl.sh status
-```
+~~~
 
 1. `start-test` 从已准备的镜像启动一次性快照。等待 `status` 显示 `HTTP ready`，在宿主机打开输出的地址，默认是 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)。
 2. 确认场景可见、Pilot 在线、机器人空闲，A 托盘有蓝箱且 B 托盘目标格为空。输入页首指令，核对箱体和目标格后批准计划。
@@ -185,7 +185,7 @@ bash scripts/democtl.sh status
 
 在 Linux 仓库根目录执行以下命令。需预先安装 Git、[指定 Rust 工具链](source/tgoskits/rust-toolchain.toml)、x86_64-linux-musl 工具并缓存离线依赖。导出目录须在仓库外且尚不存在。
 
-```bash
+~~~bash
 python3 -B experiments/starry-v236/verify.py --export-kernel "$HOME/starry-v236-kernel" &&
 (
   cd "$HOME/starry-v236-kernel" || exit 1
@@ -194,7 +194,7 @@ python3 -B experiments/starry-v236/verify.py --export-kernel "$HOME/starry-v236-
   export FEATURES=starry-kernel/embodied
   cargo xtask starry build --preset qemu-x86_64 --smp 2
 )
-```
+~~~
 
 按[正式实验说明](experiments/starry-v236/README.md)核对内核摘要、KVM、2 vCPU、4 GiB 内存、3 秒单次求解上限、宿主控制补偿和场景参数。
 

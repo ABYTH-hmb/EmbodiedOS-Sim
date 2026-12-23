@@ -14,7 +14,7 @@
 
 StarryOS 用户态负责计划审批、技能调度、图像处理、路径规划和双臂关节求解。DeepSeek 在云端生成候选计划，Ubuntu 宿主机负责物理仿真、相机渲染和部分控制补偿。
 
-[内核创新点](#内核创新点) · [六组实验对照](#关键结果) · [增量贡献](#增量贡献) · [构建与运行](#构建与运行)
+[上游基线](#上游基线) · [增量分析](#增量分析) · [内核创新点](#内核创新点) · [六组实验对照](#关键结果) · [构建与运行](#构建与运行)
 
 在强干扰下，单核基线版和双核优化版各执行 10 次固定四步搬运，**两组全部通过**，每箱耗时中位数从 **523.87 秒降至 236.21 秒**，缩短 **54.91%**。改用中文指令连续搬运两箱，双核版在空闲时通过 **5/5 对**，满载时通过 **3/5 对**。
 
@@ -28,19 +28,45 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 视频通过 Git LFS 存储。可在 GitHub 文件页下载 MP4，或安装 Git LFS 后在本地仓库运行 `git lfs pull --include="docs/答辩材料/*.mp4"`。
 
-## 基础版本
+## 上游基线
 
-我们沿用上游的语义工作流、机器人基础能力和物理模型，分阶段把任务执行过程从 Linux 移入 StarryOS。
+我们将移植起点固定在两个已有系统上。TGOSKits 提供 StarryOS 的进程、网络和调度能力，InsightOS Semantic 提供自然语言规划及机器人执行框架。项目的增量从二者之间的连接开始，延伸到 x86_64 StarryOS 上的应用部署、运行优化和实验验证。
 
-| 组件 | 来源与版本 | 沿用的能力 |
-| --- | --- | --- |
-| 操作系统 | [rcore-os/tgoskits](https://github.com/rcore-os/tgoskits/tree/3686ff71f00072fdf13edc3785c06a790899d47b) · `dev` 分支 `3686ff71f` | StarryOS、ArceOS 组件及 EDF/CBS 调度机制 |
-| 应用平台 | [InsightOS Semantic](https://github.com/insightos-community/Semantic-Framework/tree/7e484225d37ca33651cb48f9789e81b13d32c1f4) · 发行版 `0.1.4`，框架 `7e484225d` | Studio、Server、Pilot 及工作流审批与执行 |
-| 机器人能力 | [AbilityFramework](https://github.com/insightos-community/AbilityFramework/tree/d2dfd22410437f7fdbf72f247847e8fcab420ed9) 与 [R1 Pro 机器人包](https://github.com/insightos-community/quick-start/blob/v0.1.4/repo-versions.json) · `r1pro-mujoco-0.5.0-dev` | SDK、七类基础能力以及导航、抓取、放置三种技能 |
-| 物理仿真 | [MuJoCo](https://github.com/google-deepmind/mujoco/tree/3.4.0) · `3.4.0`，仿真插件 `0.4.0-dev` | 机器人运动、夹爪接触、箱体位姿和相机图像 |
-| 语言模型 | DeepSeek Flash 云端服务 | 结合指令、场景和可用技能生成计划，目标不清时请求澄清 |
+**上游基线组件与采用版本**
 
-移植起点见[内核版本记录](source/UPSTREAM_COMMIT.txt)和[平台发行包清单](platform/guest/bundle.lock)。正式实验使用的双核版 v236 相对 `source/tgoskits` 替换了 [8 个内核源码文件](experiments/starry-v236/version.json)。
+| 部分 | 来源 | 基线 | 说明 |
+|---|---|---|---|
+| 操作系统内核 | [rcore-os/tgoskits](https://github.com/rcore-os/tgoskits/tree/3686ff71f00072fdf13edc3785c06a790899d47b) | `dev` 分支 `3686ff71f`，2026 年 11 月 15 日冻结 | 提供 StarryOS、ArceOS 组件、进程与线程管理、设备文件及 EDF/CBS 调度机制 |
+| 自然语言应用平台 | [InsightOS Semantic](https://github.com/insightos-community/Semantic-Framework/tree/7e484225d37ca33651cb48f9789e81b13d32c1f4) | 发行版 `0.1.4`，框架源码 `7e484225d` | 提供 Studio、Server、Pilot，以及计划生成、用户审批、工作流调度和技能执行功能 |
+| 机器人能力与技能 | [官方发行包](https://github.com/insightos-community/quick-start/blob/v0.1.4/repo-versions.json)、[AbilityFramework](https://github.com/insightos-community/AbilityFramework/tree/d2dfd22410437f7fdbf72f247847e8fcab420ed9) | `r1pro-mujoco-0.5.0-dev`，CPython 3.13 | 提供 R1 Pro SDK、七类机器人能力，以及导航、抓取、放置三种技能 |
+| 物理仿真 | [MuJoCo](https://github.com/google-deepmind/mujoco) 与平台仿真插件 | MuJoCo `3.4.0`，插件 `0.4.0-dev` | 在 Ubuntu 宿主机上计算机器人运动、夹爪接触和箱体位姿 |
+| 模型服务 | DeepSeek 云端服务 | D2 实验使用 DeepSeek Flash | 根据场景与指令返回计划或工具调用，模型推理由服务商完成 |
+
+## 增量分析
+
+下表列出本队在上游基线之上的增量贡献。提交链接指向本项目仓库；现有记录未提供对应的上游合并请求编号。
+
+**增量贡献与项目提交**
+
+| 贡献 | 位置 | 上游状态与项目提交 |
+|---|---|---|
+| 将 Semantic 发行包、CPython 和机器人包装入 StarryOS 镜像，在客户机中启动网关、Server 和 Pilot，并接入宿主机 MuJoCo | [镜像装配](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/prepare.py)、[服务启动](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/init.sh) | 随应用提交 [`41df879fc`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/41df879fc2c8e84c7fd490a1a9a8ede02f9df7a9) |
+| 修复能力服务启动时的消息总线线程互等，按机器人包设置启动等待时间，并在状态查询暂时失败时沿用原任务编号重试 | [启动补丁](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/ability/ability-framework-startup.patch)、[受管启动](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/server/managed-startup-budget.patch)、[状态查询](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/pilot/task-status-retry.patch) | 平台兼容补丁 [`6030626c9`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/6030626c992ab0c9f70581229f65117e6700ecf1)、[`36ed9d1aa`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/36ed9d1aa0ca7eefc3bec36cc261ec60b8d52a0c) |
+| 前一技能结束后，检查机器人是否空闲、代理是否在线，再派发下一技能 | [技能交接](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/server/robot-skill-handoff.patch) | 可选服务端补丁 [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
+| 运动规划初始化时只加载碰撞几何，省去显示网格的重复解析 | [模型加载](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/ability/collision-only-kinematics.patch) | SDK 补丁 [`985d550e6`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/985d550e6bf15441893631b0c172ef99e086e3b0) |
+| 为相邻双臂路点尝试完整迭代步，误差下降不足时回退到原搜索方法 | [双臂逆运动学](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/ability/bilateral-waypoint-step.patch) | 可选 SDK 补丁 [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
+| 在 QEMU 启动脚本中加入 TCG 与 KVM 选择，支持同一客户机切换执行方式 | [虚拟机启动器](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/scripts/democtl.sh) | 随应用提交 [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
+| 将线程预算、截止期和周期接入已有的 EDF/CBS 调度器 | [调度参数适配](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/embodied/sched/apply.rs) | 项目内核提交 [`3ea705d4b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/3ea705d4bcad36ecc7b93d2cbdb85dab7697539b) |
+| 按类别管理缓冲区配额，为高关键级任务预留容量，并对软件作业排队仲裁 | [缓冲区](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/embodied/buffer/)、[作业队列](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/embodied/accel/) | 项目内核提交 [`a2b630d5b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/a2b630d5b9b1ed355ac575076e82657c3f6e4108) |
+| 为双核版选择采集与计算的起始核，过载时联动收紧后台作业准入和缓冲配额 | [双核调度](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/70160bd77e026069eeb3410cd1a7cb729068bf1c/experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs#L57-L111)、[过载管理](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/embodied/manager.rs) | v236 内核快照；[`b286eb640`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/b286eb640828538f251c58a26df29e1fba205b3b)、[`5520dbb0c`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/5520dbb0c9c65434b2aefc2f5a2bda17957badd0) |
+| 为 `/dev/embodied` 增加视觉帧龄检查，允许应用在动作下发前查询输入是否过期 | [内核检查](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs)、[应用接口](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/server/embodied-dev-api.patch) | 内核 [`934bbb398`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/934bbb398ff5812aa36ff0cb440a590b82387a76)，应用 [`56db45b5b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/56db45b5b6e8a02732efa5ab65277e6d4616d867) |
+| 编写六类对照实验脚本，将工作流回执与 MuJoCo 轨迹逐箱核对，保留失败和复测记录 | [实验脚本](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/scripts/bench/)、[物理验收](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/build/bench/D2-hwaccel-verification/settling.py) | 脚本 [`dcfaa87f4`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/dcfaa87f487632692ea12355f2817ca35cc7dd67)，归档 [`120f980c8`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/120f980c864dbd099b5b00d1dc4908cf5e037aca) |
+
+### 贡献与上游基线的边界
+
+**应用移植与优化。** Semantic 提供计划生成、审批和工作流调度，机器人包提供导航、抓取与放置技能。团队在 StarryOS 上解决了多进程启动、能力服务互相等待、状态查询和动作交接问题，使同一条指令能在客户机内完成三次技能的四次调用，并由宿主 MuJoCo 核验结果。KVM 来自宿主 Linux，团队修改了虚拟机启动器，并通过 QEMU 监控接口核验实际运行方式；双臂路点改动位于客户机用户态。这些工作属于应用移植与优化，在 Linux 上同样可以实施。
+
+**内核增量与实验结论。** StarryOS 已提供 EDF/CBS 调度机制。团队新增了线程准入与周期计时、缓冲区配额、软件作业仲裁、双核起始核选择、过载联动和视觉帧龄检查；这些改动依赖 StarryOS 的调度器、设备文件和内核对象管理，是本项目面向内核的增量，其中软件作业队列使用软件执行后端。v236 的过期帧故障注入中，内核检查拦截 20/20 次，说明检查路径实际生效；整机耗时与成功率的比较还包含 2 vCPU、应用路径和宿主补偿的变化，不能将全部收益归因于某一项内核机制。
 
 ## 完成情况
 
@@ -123,17 +149,6 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 [验收标准](docs/设计文档.md#ch1) · [38 个工况](docs/过程性资料/实验数据/正式实验-38工况六组对照.csv) · [443 项指标](docs/过程性资料/实验数据/正式实验-443项指标六组明细.csv) · [56 条未通过记录](docs/过程性资料/实验数据/56项未通过判定.csv)
 
 </details>
-
-## 增量贡献
-
-[设计文档第 2 章](docs/设计文档.md#ch2)的表 2-2 至表 2-5 将团队工作分为四类。下表列出对应的代码和代表提交。
-
-| 类别 | 团队完成的工作 | 代码与记录 | 代表提交 |
-| --- | --- | --- | --- |
-| 实验环境优化 | 按版本清单装配平台和机器人包，启动前核对场景与代理，记录实际生效的 KVM、核数和求解预算。 | [镜像装配](platform/guest/prepare.py) · [启动器](scripts/democtl.sh) · [启动记录](docs/过程性资料/实验数据/B2_双核10箱启动条件.csv) | [`1f997d553`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/1f997d553f06c86caac107c6c084bc9fb1ab031a) · [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
-| 测试优化 | 分开测量语言规划、技能执行和基础能力。用动作回执、轨迹、夹爪接触与释放后的箱体位姿逐箱验收。 | [实验脚本](scripts/bench/) · [双箱判定](build/bench/D2-hwaccel-verification/pairs.py) · [放稳检查](build/bench/D2-hwaccel-verification/settling.py) | [`dcfaa87f4`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/dcfaa87f487632692ea12355f2817ca35cc7dd67) · [`70160bd77`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/70160bd77e026069eeb3410cd1a7cb729068bf1c) |
-| 平台桥接优化 | 处理能力服务启动时的锁竞争。查询超时时保留原任务号，避免重复下发动作。双臂连续求解时复用上一个路点的解。 | [启动修复](platform/guest/patches/ability/ability-framework-startup.patch) · [状态重试](platform/guest/patches/pilot/task-status-retry.patch) · [双臂求解](platform/guest/patches/ability/bilateral-waypoint-step.patch) | [`6030626c9`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/6030626c992ab0c9f70581229f65117e6700ecf1) · [`36ed9d1aa`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/36ed9d1aa0ca7eefc3bec36cc261ec60b8d52a0c) · [`2aad363da`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/2aad363da4a34acbb0d9e198479749daf72effc2) |
-| 内核优化 | 针对控制线程调度、图像缓冲与计算资源管理、双核协同做了[三项性能优化](#内核创新点)，并在下发动作前检查视觉帧龄。 | [内核实现](source/tgoskits/os/StarryOS/kernel/src/embodied/) · [v236 差异文件](experiments/starry-v236/kernel236/src/) | [`8eed94d1b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/8eed94d1baf096919111e0af311b621471538e0e) · [`934bbb398`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/934bbb398ff5812aa36ff0cb440a590b82387a76) |
 
 ## 后续工作
 

@@ -20,7 +20,7 @@
 
 | 材料 | 入口 | 建议查阅 |
 | --- | --- | --- |
-| 设计文档 | [设计文档 PDF，40 页（最新）](docs/EmbodiedOS-Sim-设计文档.pdf) · [设计文档 Markdown（全文）](docs/设计文档.md) | Markdown 章节索引：[背景与目标](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验设计](docs/设计文档.md#ch6) · [实验分析](docs/设计文档.md#ch7) |
+| 设计文档 | [设计文档 PDF，45 页（最新）](docs/EmbodiedOS-Sim-设计文档.pdf) · [设计文档 Markdown（全文）](docs/设计文档.md) | Markdown 章节索引：[背景与目标](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验设计](docs/设计文档.md#ch6) · [实验分析](docs/设计文档.md#ch7) |
 | 答辩幻灯片 | [答辩 PPT，21 页（最新）](docs/答辩材料/EmbodiedOS-Sim-ppt.pptx) | 第 1–3 页介绍背景与目标，第 4–7 页讲平台移植，第 8–11 页讲内核优化，第 12–13 页介绍实验设计，第 14–16 页展示[网页端实验](#网页端实验展示)，第 17–21 页汇总结果、贡献与开发记录 |
 | 作品演示视频 | [最终演示视频（百度网盘）](https://pan.baidu.com/s/1VVrnzPhfepFf7lHdn71biw?pwd=dt5j) | 文件：`EmbodiedOS-Sim-视频.mp4` · 提取码：`dt5j` |
 

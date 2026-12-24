@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | 设计文档 | [设计文档 PDF，40 页（最新）](docs/EmbodiedOS-Sim-设计文档.pdf) · [设计文档 Markdown（全文）](docs/设计文档.md) | Markdown 章节索引：[背景与目标](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验设计](docs/设计文档.md#ch6) · [实验分析](docs/设计文档.md#ch7) |
 | 答辩幻灯片 | [答辩 PPT，18 页（最新）](docs/答辩材料/EmbodiedOS-Sim-ppt.pptx) | 第 1–3 页介绍背景与目标，第 4–7 页讲平台移植，第 8–11 页讲内核优化，第 12–18 页总结实验、贡献与开发记录 |
-| 作品演示视频 | [中文旁白与字幕，11 分 19 秒](docs/答辩材料/EmbodiedOS-Sim-答辩视频-V6.7.mp4) | 01:35 开源基线 · 03:56 内核优化 · 06:25 五组实验实录 · 10:55 提交记录 |
+| 作品演示视频 | [最终演示视频（百度网盘）](https://pan.baidu.com/s/1VVrnzPhfepFf7lHdn71biw?pwd=dt5j) | 文件：`EmbodiedOS-Sim-视频.mp4` · 提取码：`dt5j` |
 
 ## 上游基线
 

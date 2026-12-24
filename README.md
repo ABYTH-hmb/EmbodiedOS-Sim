@@ -70,7 +70,7 @@
 | 双臂连续路点求解 | 相邻关节解已接近，原算法仍从十分之一修正量开始搜索。 | 沿用前一路点解；满足双臂目标、无固定手及小修正量条件时先试完整步长并裁剪关节限位，误差降至原值一半以下才接受，否则回退原搜索。 | [连续路点求解](platform/guest/patches/ability/bilateral-waypoint-step.patch) |
 | 接口适配 | 能力进程需要提交周期、图像和计算请求，并取得可核对采集时间的观测。 | 新增 `/dev/embodied` 的 25 条 `ioctl` 及 `read`、`mmap`，由 `libembodied` 的 27 个 C 调用封装；Server 增加设备状态与视觉检查入口，SDK 增加 `latest_timed()`。原有 HTTP/WebSocket 路径与字段大多沿用。 | [设备 ABI](source/tgoskits/apps/starry/embodied-runtime/libembodied/include/embodied_uapi.h) · [用户态封装](source/tgoskits/apps/starry/embodied-runtime/libembodied/) · [Server 对接](platform/guest/patches/server/embodied-dev-api.patch) |
 
-动作下发前通过视觉帧龄检查确认输入有效，并按原任务号关联执行回执。各层接口与部署位置见[第 4 章接口适配](docs/设计文档.md#43-接口适配)和[附录 D 接口配置](docs/设计文档.md#d)。
+动作下发前通过视觉帧龄检查确认输入有效，并按原任务号关联执行回执。各层接口与部署位置见[第 4 章接口适配](docs/设计文档.md#43-接口适配)和[平台接口与通信配置](docs/平台接口与通信配置.md)。
 
 ## 内核创新点
 
@@ -105,7 +105,7 @@
 
 ### Exp-B 搬运结果
 
-上图回放的是五组配置的第 8 轮满载实验。下表汇总[设计文档第 7.1 节](docs/设计文档.md#71-六组对照下的任务完成与响应)中六组配置的多轮结果。
+上图回放的是五组配置的第 8 轮满载实验；同一组网页端画面见[设计文档第 7.1 节](docs/设计文档.md#71-网页端真实运行复现)。下表汇总[第 7.2 节](docs/设计文档.md#72-六组对照下的任务完成与响应)中六组配置的多轮结果。
 
 每种工况下，固定参数测试提交 10 箱，依次执行空载导航、抓取、携物导航和放置。自然语言测试计划连续搬运 5 对箱子，每对任务都经过计划生成与审批。
 
@@ -147,10 +147,10 @@
 
 | 内容 | 入口 |
 | --- | --- |
-| 设计与实现 | [背景、目标与开发过程](docs/设计文档.md#ch1) · [系统总体架构](docs/设计文档.md#ch3) · [平台桥接与接口适配](docs/设计文档.md#ch4) · [三项内核优化](docs/设计文档.md#ch5) · [接口分类索引](docs/设计文档.md#d5) |
+| 设计与实现 | [背景、目标与开发过程](docs/设计文档.md#ch1) · [系统总体架构](docs/设计文档.md#ch3) · [平台桥接与接口适配](docs/设计文档.md#ch4) · [三项内核优化](docs/设计文档.md#ch5) · [接口分类索引](docs/平台接口与通信配置.md#d5) |
 | 实验与复核 | [实验设计](docs/设计文档.md#ch6) · [结果与对比分析](docs/设计文档.md#ch7) · [实验记录](docs/过程性资料/实验记录/README.md) · [实验数据](docs/过程性资料/实验数据/README.md) · [双核 v236 正式归档](experiments/starry-v236/README.md) |
-| 过程性资料 | [开发历程](docs/过程性资料/README.md) · [问题与解决记录](docs/过程性资料/开发记录/问题与解决记录.md) · [线上仓库提交记录](docs/过程性资料/线上仓库提交记录.md) · [主线历史](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commits/main/) |
-| 运行与排查 | [镜像装配与启动](docs/设计文档.md#a) · [实验复现](docs/设计文档.md#b) · [按回执定位异常](docs/设计文档.md#d4) |
+| 过程性资料 | [开发历程](docs/过程性资料/README.md) · [问题与解决记录](docs/过程性资料/开发记录/问题与解决记录.md) · [版本与开发记录](docs/版本与开发记录.md) · [线上仓库提交记录](docs/过程性资料/线上仓库提交记录.md) · [主线历史](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commits/main/) |
+| 运行与排查 | [平台装配与启动核查](docs/平台装配与启动核查.md) · [实验复现](docs/实验复现.md) · [按接口回执定位异常](docs/平台接口与通信配置.md#d4) |
 
 ## 构建与运行
 
@@ -167,7 +167,7 @@ python3 -X utf8 -B scripts/bench/verify_published_d2.py
 
 ### 在 Linux 宿主上启动已装配镜像
 
-准备可用的 KVM、QEMU/OVMF、MuJoCo 场景服务、StarryOS 镜像和模型凭据。发行包、Python 运行目录与配置需按[附录 A](docs/设计文档.md#a)和[配置样例](platform/guest/config.env.example)提前装配，仓库不包含可直接启动的磁盘镜像或运行密钥。
+准备可用的 KVM、QEMU/OVMF、MuJoCo 场景服务、StarryOS 镜像和模型凭据。发行包、Python 运行目录与配置需按[平台装配与启动核查](docs/平台装配与启动核查.md)和[配置样例](platform/guest/config.env.example)提前装配，仓库不包含可直接启动的磁盘镜像或运行密钥。
 
 启动器默认从 `build/guest` 读取已准备的 `starryos.elf`、`seed.img` 和 `smp`。使用其他装配目录时设置 `EMBODIED_GUEST_DIR`，启动核数以该目录中的 `smp` 记录为准。
 
@@ -200,7 +200,7 @@ python3 -X utf8 -B experiments/starry-v236/verify.py --export-kernel "$HOME/star
 )
 ```
 
-按[锁版说明](experiments/starry-v236/README.md)和[实验装配条件](docs/设计文档.md#a)核对实际内核摘要、KVM、2 vCPU、4 GiB 内存、3 秒单次求解上限，以及平台补丁、宿主控制补偿和场景参数。上述离线核验与源码构建不会重新执行搬运实验。
+按[锁版说明](experiments/starry-v236/README.md)和[实验装配条件](docs/平台装配与启动核查.md)核对实际内核摘要、KVM、2 vCPU、4 GiB 内存、3 秒单次求解上限，以及平台补丁、宿主控制补偿和场景参数。上述离线核验与源码构建不会重新执行搬运实验。
 
 ## 开源协议
 

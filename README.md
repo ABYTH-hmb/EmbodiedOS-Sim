@@ -20,7 +20,7 @@
 
 | 材料 | 入口 | 建议查阅 |
 | --- | --- | --- |
-| 设计文档 | [设计文档 PDF，40 页（最新）](docs/EmbodiedOS-Sim-设计文档.pdf) | Markdown 章节索引：[背景与目标](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验设计](docs/设计文档.md#ch6) · [实验分析](docs/设计文档.md#ch7) |
+| 设计文档 | [设计文档 PDF，40 页（最新）](docs/EmbodiedOS-Sim-设计文档.pdf) · [设计文档 Markdown（全文）](docs/设计文档.md) | Markdown 章节索引：[背景与目标](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验设计](docs/设计文档.md#ch6) · [实验分析](docs/设计文档.md#ch7) |
 | 答辩幻灯片 | [答辩 PPT，18 页（最新）](docs/答辩材料/EmbodiedOS-Sim-ppt.pptx) | 第 1–3 页介绍背景与目标，第 4–7 页讲平台移植，第 8–11 页讲内核优化，第 12–18 页总结实验、贡献与开发记录 |
 | 作品演示视频 | [中文旁白与字幕，11 分 19 秒](docs/答辩材料/EmbodiedOS-Sim-答辩视频-V6.7.mp4) | 01:35 开源基线 · 03:56 内核优化 · 06:25 五组实验实录 · 10:55 提交记录 |
 
@@ -164,8 +164,7 @@ bash scripts/democtl.sh status
 2. 确认场景可见、Pilot 在线、七项能力与三种技能就绪、机器人空闲，核对箱体与目标格后提交搬运指令并审批计划。
 3. 查看四步执行回执与物理结果，确认释放和放稳。使用 `bash scripts/democtl.sh logs` 查看串口日志，结束后执行 `bash scripts/democtl.sh stop`。
 
-<details>
-<summary>构建并核对双核 v236 实验配置</summary>
+### 构建并核对双核 v236 实验配置
 
 `democtl.sh prepare` 默认从 `source/tgoskits` 构建 1 vCPU 客户机，不会自动还原正式实验的 v236。复现双核版时，应导出含 8 个差异文件的完整内核树，启用 `embodied` 并按 2 vCPU 构建，再部署到匹配的装配镜像；仅更改启动核数不足以还原实验条件。
 
@@ -183,8 +182,6 @@ python3 -X utf8 -B experiments/starry-v236/verify.py --export-kernel "$HOME/star
 ```
 
 按[锁版说明](experiments/starry-v236/README.md)和[实验装配条件](docs/设计文档.md#a)核对实际内核摘要、KVM、2 vCPU、4 GiB 内存、3 秒单次求解上限，以及平台补丁、宿主控制补偿和场景参数。上述离线核验与源码构建不会重新执行搬运实验。
-
-</details>
 
 ## 开源协议
 

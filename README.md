@@ -12,9 +12,7 @@
 
 StarryOS 用户态负责计划审批、技能调度、图像处理、路径规划和双臂关节求解。DeepSeek 在云端生成候选计划，Ubuntu 宿主机负责物理仿真、相机渲染和部分控制补偿。
 
-[上游基线](#上游基线) · [增量分析](#增量分析) · [内核创新点](#内核创新点) · [实验结果](#实验结果) · [构建与运行](#构建与运行)
-
-在强干扰下，单核基线版和双核优化版各执行 10 次固定四步搬运，**两组全部通过**，每箱耗时中位数从 **523.87 秒降至 236.21 秒**，缩短 **54.91%**。改用中文指令连续搬运两箱，双核版在空闲时通过 **5/5 对**，满载时通过 **3/5 对**。
+[上游基线](#上游基线) · [增量分析](#增量分析) · [兼容问题解决](#兼容问题解决) · [内核创新点](#内核创新点) · [实验结果](#实验结果) · [构建与运行](#构建与运行)
 
 [![系统总体架构与自然语言搬运流程](docs/figures/ch3-architecture.svg)](docs/figures/ch3-architecture.svg)
 
@@ -22,7 +20,7 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 | 材料 | 入口 | 建议查阅 |
 | --- | --- | --- |
-| 设计文档 | [设计文档 V6.7](docs/设计文档.md) | [需求与验收](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验分析](docs/设计文档.md#ch6) |
+| 设计文档 | [设计文档（最新）](docs/设计文档.md) | [背景与目标](docs/设计文档.md#ch1) · [系统架构](docs/设计文档.md#ch3) · [实验设计](docs/设计文档.md#ch6) · [实验分析](docs/设计文档.md#ch7) |
 | 答辩幻灯片 | [答辩讲解 PPT，27 页](docs/答辩材料/EmbodiedOS-Sim-答辩讲解-V6.7.pptx) | 第 1–5 页介绍目标与成果，第 6–16 页讲平台移植，第 17–22 页讲内核优化，第 23–27 页总结实验与开发历程 |
 | 作品演示视频 | [中文旁白与字幕，11 分 19 秒](docs/答辩材料/EmbodiedOS-Sim-答辩视频-V6.7.mp4) | 01:35 开源基线 · 03:56 内核优化 · 06:25 五组实验实录 · 10:55 提交记录 |
 
@@ -60,74 +58,78 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 | 为 `/dev/embodied` 增加视觉帧龄检查，允许应用在动作下发前查询输入是否过期 | [内核检查](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/source/tgoskits/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs)、[应用接口](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/platform/guest/patches/server/embodied-dev-api.patch) | 内核 [`934bbb398`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/934bbb398ff5812aa36ff0cb440a590b82387a76)，应用 [`56db45b5b`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/56db45b5b6e8a02732efa5ab65277e6d4616d867) |
 | 编写六类对照实验脚本，将工作流回执与 MuJoCo 轨迹逐箱核对，保留失败和复测记录 | [实验脚本](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/tree/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/scripts/bench/)、[物理验收](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/blob/53002d4ac8a03c50f18a6df44a5f9a44f1da53c4/build/bench/D2-hwaccel-verification/settling.py) | 脚本 [`dcfaa87f4`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/dcfaa87f487632692ea12355f2817ca35cc7dd67)，归档 [`120f980c8`](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commit/120f980c864dbd099b5b00d1dc4908cf5e037aca) |
 
+## 兼容问题解决
+
+按[设计文档第 4 章](docs/设计文档.md#ch4)，平台迁入 StarryOS 后，先解决能力进程启动、状态查询、技能交接和规划求解的运行问题，再将能力进程接入内核设备接口。这部分主要位于客户机用户态。
+
+| 环节 | 遇到的问题 | 解决方式 | 实现位置 |
+| --- | --- | --- | --- |
+| 能力服务启动与就绪 | 消息总线线程与生命周期锁形成启动互等；首次安装技能可能超过原有 120 秒等待。 | 当前线程处理实例查询、程序位置查询与启动提交，其余请求继续排队；按机器人包的就绪时限等待，核对七项能力和三种技能。 | [启动补丁](platform/guest/patches/ability/ability-framework-startup.patch) · [就绪预算](platform/guest/patches/server/managed-startup-budget.patch) |
+| 状态查询与技能交接 | 暂时读取失败会中断工作流；上一步结束时 Pilot 可能仍忙。 | 沿用原任务号，对可恢复读取错误最多重试两次；保留任务占用，确认代理在线、机器人空闲、旧执行号清空和能力框架就绪后再交接。 | [查询重试](platform/guest/patches/pilot/task-status-retry.patch) · [技能交接](platform/guest/patches/server/robot-skill-handoff.patch) |
+| 规划器初始化 | 首次加载同时解析碰撞几何和显示网格，产生额外初始化开销。 | 规划器只建立碰撞几何，三维显示模型交由 Studio 加载；保留 38 个碰撞几何和 626 个碰撞对。收益仅发生在首次加载。 | [碰撞模型加载](platform/guest/patches/ability/collision-only-kinematics.patch) |
+| 双臂连续路点求解 | 相邻关节解已接近，原算法仍从十分之一修正量开始搜索。 | 沿用前一路点解；满足双臂目标、无固定手及小修正量条件时先试完整步长并裁剪关节限位，误差降至原值一半以下才接受，否则回退原搜索。 | [连续路点求解](platform/guest/patches/ability/bilateral-waypoint-step.patch) |
+| 接口适配 | 能力进程需要提交周期、图像和计算请求，并取得可核对采集时间的观测。 | 新增 `/dev/embodied` 的 25 条 `ioctl` 及 `read`、`mmap`，由 `libembodied` 的 27 个 C 调用封装；Server 增加设备状态与视觉检查入口，SDK 增加 `latest_timed()`。原有 HTTP/WebSocket 路径与字段大多沿用。 | [设备 ABI](source/tgoskits/apps/starry/embodied-runtime/libembodied/include/embodied_uapi.h) · [用户态封装](source/tgoskits/apps/starry/embodied-runtime/libembodied/) · [Server 对接](platform/guest/patches/server/embodied-dev-api.patch) |
+
+动作下发前通过视觉帧龄检查确认输入有效，并按原任务号关联执行回执。各层接口与部署位置见[第 4 章接口适配](docs/设计文档.md#43-接口适配)和[附录 D 接口配置](docs/设计文档.md#d)。
+
 ## 内核创新点
 
-我们为 StarryOS 增加了**三项内核性能优化和一项动作安全保障**。前三项分别管理控制线程的执行时间、图像与计算资源的分配，以及感知与计算线程的起始核。第四项解决抓取时的安全问题。即使规划已经完成，机器人也要在运动前确认定位所用的图像仍然有效。
+按照[设计文档第 5 章](docs/设计文档.md#ch5)，三项优化面向控制、图像采集与规划同时争用处理器和内存的场景，分别管理控制周期、图像与计算资源，以及感知和计算线程的起始核。
 
-| 创新点 | 解决的问题 | 内核如何处理 | 双核版 v236 的实验记录 |
+| 内核创新点 | 解决的问题 | 实现重点 | 代码 |
 | --- | --- | --- | --- |
-| ① [面向机器人控制的线程调度与周期管理](docs/设计文档.md#i1) | 底盘反馈迟到时，单看总耗时很难判断是等待数据太久，还是计算超出了 CPU 预算。 | 控制线程登记周期、截止期和执行预算，未登记的线程沿用原调度策略。内核在已有 EDF/CBS 调度器上增加[准入检查](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/admission.rs)，结合[墙钟时间与线程 CPU 时间](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/accounting.rs)判断过载，减少把等待误判为计算超预算的情况。 | A5 满载导航完成 10 轮，**114 次反馈**都有内核计时记录，但响应时间均超过 20 毫秒的目标。 |
-| ② [面向视觉感知的缓冲区与计算资源管理](docs/设计文档.md#i2) | 相机过早复用缓冲区，可能让规划器读错帧。后台规划占用执行槽时，前台抓取也得等待。 | [缓冲池](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/buffer/pool.rs)为控制通道预留空间，用对象编号和代次防止槽位复用后读错图像。[作业队列](source/tgoskits/os/StarryOS/kernel/src/embodied/accel/queue.rs)依次按关键级、截止期和提交顺序分配执行槽，规划和抓取求解仍在用户态完成。 | B2 满载搬运第 4、5 轮触发过载保护。保护期间共拒绝 **205 次后台规划请求**，两轮均完成放置。 |
-| ③ [面向感知与计算的双核协同优化](docs/设计文档.md#i3) | 图像采集和路径规划可能在同一颗核上排队，另一颗核却处于空闲状态。 | 对原本允许使用两核的 Fair 线程，[调度适配层](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs)优先让采集从 0 号核、计算从 1 号核启动。迁移后恢复原有的可用核范围，后续仍由调度器选核。 | A2 满载采集 30 次，18 次已在 0 号核，其余 **12 次迁移**后均恢复原有可用核范围。 |
-| ④ [基于视觉帧龄检查的动作许可机制](docs/设计文档.md#i4) | 从拍照到抓取，机器人与箱子的相对位置可能已经改变。沿用旧图像可能导致机械臂抓偏。 | 动作下发前，[内核](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs#L348)校验帧代次、序号和采集区间，从最早采集时刻计算帧龄上界。超过 **1.5 秒**时拒绝许可，[用户态能力进程](platform/guest/managed_gate.py#L147)跳过本次动作并请求机器人保持原位。 | C4 空闲与 C5 满载各注入 10 次过期帧，内核合计拦截 **20/20 次**，两组的底盘位移 P99 均为 **0 毫米**。 |
+| ① [面向机器人控制的线程调度与周期管理](docs/设计文档.md#i1) | 普通线程提交缺少周期和预算信息，控制反馈可能被感知、规划与后台计算推迟。 | 只登记周期反馈线程，为 HC/SC 采用高预算、AI/BE 采用低预算，保证预算占周期的总比值不超过 70%；将参数接入已有 EDF/CBS，注销后恢复原策略。逐周期记录墙钟与线程 CPU 时间，仅在墙钟超高预算且 CPU 用时达到高预算 80% 时判过载，缺少 CPU 采样时回退墙钟。 | [准入](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/admission.rs) · [调度适配](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/apply.rs) · [周期计时](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/accounting.rs) · [用户态接入](platform/guest/managed_cycles.py) |
+| ② [面向视觉感知的缓冲区与计算资源管理](docs/设计文档.md#i2) | 缓冲槽位复用可能让规划器读错图像；规划与抓取求解会和后台作业争用执行机会。 | 缓冲池分类计量并预留控制对象，`BUF_IMPORT` 核验长度、封印与配额，`BUF_ATTACH` 获取租约，以对象编号和代次识别复用；调用侧核对同帧时间与序号。软件作业先获执行槽再运行用户态算法，按关键级、截止期和提交顺序仲裁，结束后归还。 | [缓冲池](source/tgoskits/os/StarryOS/kernel/src/embodied/buffer/pool.rs) · [作业队列](source/tgoskits/os/StarryOS/kernel/src/embodied/accel/queue.rs) · [图像接入](platform/guest/managed_sensor.py) · [作业接入](platform/guest/managed_accel.py) |
+| ③ [面向感知与计算的双核协同优化](docs/设计文档.md#i3) | 即使提供两个 vCPU，感知与计算仍可能从同一颗核开始并相互等待。 | 仅处理采用 Fair 且原本允许两核的线程。`stage_sensor` 在安装周期调度前为 SC 传感器线程选择 0 号核，`stage_compute` 在作业计时开始后为计算线程选择 1 号核；临时收窄 CPU 集促成迁移，完成后恢复并核对原集合，保留并发外部设置，后续唤醒仍由调度器选核。 | [v236 起始核与恢复检查](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/embodied/sched/apply.rs) · [锁版源码及构建参数](experiments/starry-v236/README.md) |
 
-**过载时如何保护控制任务？** 控制线程用 `JOB_BEGIN` 和 `JOB_END` 标出每轮反馈的起止。开启[联动保护](source/tgoskits/os/StarryOS/kernel/src/embodied/manager.rs)后，内核根据控制线程的计时结果调整作业准入和缓冲配额。过载时，内核只接收高关键和次关键作业，将缓冲配额降至正常值的 50%。每连续完成 4 次未触发过载的作业，系统就[恢复一级](source/tgoskits/os/StarryOS/kernel/src/embodied/sched/mode.rs)，先恢复到 75% 并放行推理作业，再恢复到 100% 并放行后台作业。
-
-**应用如何调用这些机制？** 网页网关和任务服务沿用 StarryOS 的文件、进程与套接字接口。机器人能力进程通过 [`/dev/embodied`](experiments/starry-v236/kernel236/src/os/StarryOS/kernel/src/pseudofs/dev/embodied.rs) 的 `ioctl` 命令登记线程（`REGISTER`）、导入和访问图像（`BUF_IMPORT`、`BUF_ATTACH`）、提交计算作业（`ACC_WORKER_SUBMIT`）和检查帧龄（`VISION_FRAME_CHECK`）。内核在传感器线程登记和计算作业提交时选择起始核。
-
-[内核架构图](docs/figures/ch3-kernel.svg) · [抓取过程与动作许可图](docs/figures/ch3-coordination.svg) · [设计文档表 3-7 与运行证据](docs/设计文档.md#contributions) · [九个模块的接口配置](docs/设计文档.md#d) · [libembodied](source/tgoskits/apps/starry/embodied-runtime/libembodied/) · [25 条设备命令定义](source/tgoskits/apps/starry/embodied-runtime/libembodied/include/embodied_uapi.h)
+[内核架构图](docs/figures/ch3-kernel.svg) · [线程与周期流程](docs/figures/ch5-thread-scheduling.svg) · [缓冲与作业流程](docs/figures/ch5-buffer-jobs.svg) · [双核协同流程](docs/figures/ch5-dual-core.svg)
 
 <a id="六组实验对照"></a>
 
 ## 实验结果
 
-**固定四步搬运**跳过语言规划，依次执行空载导航、抓取、携箱导航和放置。**连续双箱搬运**从两条中文指令开始，两箱都通过才算一对成功。下面六组均在 S4 强干扰下测试，后台同时施加 CPU 竞争、缓冲压力、规划作业和网页请求。
+仅展示[设计文档第 7.1 节](docs/设计文档.md#71-六组对照下的任务完成与响应)中的 **Exp-B 搬运结果**。固定参数入口按空载导航、抓取、携物导航和放置四步执行；自然语言入口经计划与审批执行连续双箱。每种工况固定搬运提交 10 箱，自然语言计划 5 对双箱。
 
-| 配置 | 固定四步通过 | 每箱耗时（秒） | 落点误差（毫米） | 自然语言通过 / 提交 | 双箱整对通过 | 并发请求按期 |
+### S4 强干扰：B2 固定参数搬运、B5 自然语言连续搬运
+
+后台叠加 4 个 CPU 进程、1 个内存进程，以及后台规划、场景快照和模型下载。
+
+| 配置 | 固定参数搬运通过 | 整箱 P50 / s | 落点误差 P50 / mm | 原句通过 / 提交 | 原句 P50 / s | 整对通过 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 原生 Linux | 6/10 | 143.53 | 1.428 | 8/10 | 3/5 | 90/90 |
-| StarryOS 单核 Fair | 10/10 | 523.87 | 2.422 | 8/10 | 4/5 | 77/90 |
-| 单核调度组 | 9/10 | 529.78 | 2.381 | 7/10 | 3/5 | 84/90 |
-| 单核资源组 | 7/10 | 558.48 | 1.490 | 8/9 | 4/5 | 55/90 |
-| 单核联合组 | 6/10 | 423.67 | 1.904 | 5/8 | 2/5 | 54/90 |
-| **双核联合组 v236** | **10/10** | **236.21** | **1.326** | **7/9** | **3/5** | **89/90** |
+| Linux | 6/10 | 143.53 | 1.428 | 8/10 | 170.26 | 3/5 |
+| Fair | 10/10 | 523.87 | 2.422 | 8/10 | 681.71 | 4/5 |
+| 调度组 | 9/10 | 529.78 | 2.381 | 7/10 | 826.11 | 3/5 |
+| 资源组 | 7/10 | 558.48 | 1.490 | 8/9 | 658.72 | 4/5 |
+| 单核联合组 | 6/10 | 423.67 | 1.904 | 5/8 | 536.24 | 2/5 |
+| 双核联合组（v236） | 10/10 | 236.21 | 1.326 | 7/9 | 286.92 | 3/5 |
 
-耗时和落点误差取固定四步实验中**严格通过箱的中位数**。Linux 的 143.53 秒只覆盖通过的 6 箱。并发请求另行计时。视频演示其中五组，单核联合组保留在[六组对照表](docs/设计文档.md#ch6)中。
+### 无额外干扰：B1 固定参数搬运、B4 自然语言连续搬运
 
-**搬运时间省在哪里？** 在两组各 10 箱的固定搬运实验中，v236 相对 Fair 的耗时中位数缩短 **54.91%**，落点误差中位数降低 **45.26%**。按[逐箱记录](docs/过程性资料/实验数据/B2_满载固定搬运_20箱逐轮记录.csv)计算，抓取和放置两步合计占每箱平均耗时差的 **76.5%**。两组的处理器核数、内核策略、应用配置和宿主补偿均有变化，以上结果反映整套部署的综合效果。
+空闲工况不额外增加后台压力，各配置按其既定部署运行。
 
-**为什么满载时只通过三对？** 第 3 对的第一箱已经放稳，但重新观测后未能核实原作业的终态，第二箱没有提交。第 4 对第一箱的初始计划缺少可核对的目标格，第二箱虽通过，整对仍未通过。[逐箱记录](docs/过程性资料/实验数据/B5_满载自然语言_38箱逐次记录.csv) · [失败分析](docs/设计文档.md#exp-B5)
+| 配置 | 固定参数搬运通过 | 整箱 P50 / s | 连续双箱通过 | 原句 P50 / s |
+| --- | ---: | ---: | ---: | ---: |
+| Linux | 8/10 | 129.28 | 2/5 | 164.93 |
+| Fair | 10/10 | 187.70 | 5/5 | 244.05 |
+| 调度组 | 10/10 | 198.35 | 5/5 | 281.07 |
+| 资源组 | 9/10 | 172.79 | 4/5 | 200.42 |
+| 单核联合组 | 10/10 | 191.01 | 5/5 | 220.68 |
+| 双核联合组（v236） | 10/10 | 179.24 | 5/5 | 221.73 |
 
-<details>
-<summary>查看双核 v236 的七项验收结果</summary>
+耗时和落点误差取成功箱的中位数；“原句通过 / 提交”保留实际提交分母，整对与连续双箱均按计划 5 对计数。
 
-| 验收项目 | 主要结果 |
-| --- | --- |
-| 自然语言搬运 | 满载时计划箱位通过率为 70%，低于 90% 的目标。平均连续完成 7.2 步，低于 7.5 步的目标。 |
-| 固定四步搬运 | 空闲与满载各通过 10/10 箱，满载最大落点误差为 1.614 毫米。 |
-| 基础能力与独立导航 | 满载能力调用 196/210 次严格通过，独立导航 10/10 次到达。首动与全程耗时的退化比仍超过目标。 |
-| 视觉时效 | 空闲和满载合计，内核拦截 20/20 次过期输入，底盘位移 P99 为 0 毫米。用户态检查组也拦截了 20/20 次。 |
-| 并发响应 | 满载时 89/90 个请求按期完成，29/30 轮全部按期。末轮状态读取耗时 815.90 毫秒，超过 500 毫秒时限。 |
-| 运动控制 | 底盘 10/10 轮到达，腕关节 30/30 轮回位。计入负载条件后，腕部满载严格通过 1/30 轮。 |
-| 停止与恢复 | 空载急停通过 8/10 次，携物急停 7/10 次，断线重连 9/10 次，含糊指令澄清 10/10 次。 |
-
-[验收标准](docs/设计文档.md#ch1) · [38 个工况](docs/过程性资料/实验数据/正式实验-38工况六组对照.csv) · [443 项指标](docs/过程性资料/实验数据/正式实验-443项指标六组明细.csv) · [56 条未通过记录](docs/过程性资料/实验数据/56项未通过判定.csv)
-
-</details>
+**结论：** 强干扰下，v236 与 Fair 固定搬运同为 10/10，整箱 P50 缩短 **54.91%**，自然语言成功箱耗时在五组 StarryOS 中最低，但完整双箱仍为 **3/5 对**。空闲下四种 StarryOS 配置均完成 5/5 对，优化效果需结合负载与整套部署条件评价，不能单独归因于某项内核机制。
 
 ## 后续工作
 
-- **连续搬运**　在审批时核对目标格，重新观测后把恢复动作关联到原作业，减少第二箱无法提交的情况。
-- **实时控制**　分开测量线程等待、命令读取和反馈写回的耗时，排查底盘反馈超时与携箱急停滑移。
-- **性能归因**　固定核数、应用版本和宿主补偿，逐项切换内核策略，测量每项改动的影响。
-- **实机验证**　从状态读取和无载动作开始，依次验证双臂接触、短距离持箱、释放与连续搬运。[现有结果仅适用于仿真](docs/设计文档.md#ch7)。
+依托 StarryOS 已有的[底盘、机械臂与相机等硬件控制实践](https://github.com/rcore-os/tgoskits/issues/1687)，后续以打通“自然语言指令—计划审批—技能调度—硬件执行—可核验回执”的全链路为目标，保留目标与任务标识，用设备适配层连接真实底盘、双臂、夹爪和传感器；在分阶段实机验证通过后，移除当前部署在 Linux 宿主机中的 MuJoCo 仿真、相机渲染和仿真专用控制补偿模块。云端模型继续承担语义解释，实时约束落到本地控制硬件与内核接口，保护参数按实际硬件、负载和环境重新确定。
 
 ## 其它文档
 
 | 内容 | 入口 |
 | --- | --- |
-| 设计与实现 | [模块设计](docs/设计文档.md#ch4) · [接口分类索引](docs/设计文档.md#d5) · [技能交接与复测](docs/设计文档.md#skill-handoff) |
-| 实验与复核 | [实验记录](docs/过程性资料/实验记录/README.md) · [实验数据](docs/过程性资料/实验数据/README.md) · [双核 v236 正式归档](experiments/starry-v236/README.md) |
+| 设计与实现 | [背景、目标与开发过程](docs/设计文档.md#ch1) · [系统总体架构](docs/设计文档.md#ch3) · [平台桥接与接口适配](docs/设计文档.md#ch4) · [三项内核优化](docs/设计文档.md#ch5) · [接口分类索引](docs/设计文档.md#d5) |
+| 实验与复核 | [实验设计](docs/设计文档.md#ch6) · [结果与对比分析](docs/设计文档.md#ch7) · [实验记录](docs/过程性资料/实验记录/README.md) · [实验数据](docs/过程性资料/实验数据/README.md) · [双核 v236 正式归档](experiments/starry-v236/README.md) |
 | 过程性资料 | [开发历程](docs/过程性资料/README.md) · [问题与解决记录](docs/过程性资料/开发记录/问题与解决记录.md) · [线上仓库提交记录](docs/过程性资料/线上仓库提交记录.md) · [主线历史](https://github.com/ABYTH-hmb/EmbodiedOS-Sim/commits/main/) |
 | 运行与排查 | [镜像装配与启动](docs/设计文档.md#a) · [实验复现](docs/设计文档.md#b) · [按回执定位异常](docs/设计文档.md#d4) |
 
@@ -135,38 +137,42 @@ StarryOS 用户态负责计划审批、技能调度、图像处理、路径规�
 
 ### 离线核验
 
-在仓库根目录用 Python 3.8 或更高版本执行以下命令。两条命令只读取归档，无需启动仿真、配置模型密钥或下载视频。脚本按文件原始字节核验，Windows 克隆时可用 `git clone -c core.autocrlf=false https://github.com/ABYTH-hmb/EmbodiedOS-Sim.git` 保留换行符。
+在仓库根目录使用 Python 3.8 或更高版本。以下命令显式启用 UTF-8，避免 Windows 默认 GBK 编码导致历史中文 JSON 读取失败；Windows 中可将 `python3` 替换为 `python`。核验只读取源码和实验归档，不启动仿真或调用模型服务。Windows 克隆时可使用 `git clone -c core.autocrlf=false https://github.com/ABYTH-hmb/EmbodiedOS-Sim.git` 保留原始换行，避免字节摘要不一致。
 
-~~~bash
-python3 -B experiments/starry-v236/verify_final.py
-python3 -B scripts/bench/verify_published_d2.py
-~~~
+```bash
+python3 -X utf8 -B experiments/starry-v236/verify_final.py
+python3 -X utf8 -B scripts/bench/verify_published_d2.py
+```
 
-第一条输出 `Final v236 verified`，第二条输出 `D2 archive verified`。双核版的 [267 份执行回执](docs/过程性资料/实验数据/执行记录与日志索引.csv)对应 [705 条判定](docs/过程性资料/实验数据/正式实验-705项判定索引.csv)，其中 649 条通过、56 条未通过。判定包含独立调用、并发轮次和双箱任务，各类通过率需分别计算。
+成功时分别输出 `Final v236 verified` 和 `D2 archive verified`。核验内容与原始记录见[正式归档说明](experiments/starry-v236/README.md)。
 
-### 用已有镜像启动 Studio
+### 在 Linux 宿主上启动已装配镜像
 
-在支持 KVM 的 Linux 宿主机上准备 QEMU、MuJoCo 场景服务、已装配的 StarryOS 镜像和模型凭据。仓库提供[配置样例](platform/guest/config.env.example)与[装配步骤](docs/设计文档.md#a)，不含可启动磁盘和运行密钥。
+准备可用的 KVM、QEMU/OVMF、MuJoCo 场景服务、StarryOS 镜像和模型凭据。发行包、Python 运行目录与配置需按[附录 A](docs/设计文档.md#a)和[配置样例](platform/guest/config.env.example)提前装配，仓库不包含可直接启动的磁盘镜像或运行密钥。
 
-~~~bash
+启动器默认从 `build/guest` 读取已准备的 `starryos.elf`、`seed.img` 和 `smp`。使用其他装配目录时设置 `EMBODIED_GUEST_DIR`，启动核数以该目录中的 `smp` 记录为准。
+
+```bash
 export EMBODIED_QEMU_ACCEL=kvm
+# 非默认装配目录时，先设置：
+# export EMBODIED_GUEST_DIR=/absolute/path/to/prepared-guest
 bash scripts/democtl.sh start-test
 bash scripts/democtl.sh status
-~~~
+```
 
-1. `start-test` 从已准备的镜像启动一次性快照。等待 `status` 显示 `HTTP ready`，在宿主机打开输出的地址，默认是 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)。
-2. 确认场景可见、Pilot 在线、机器人空闲，A 托盘有蓝箱且 B 托盘目标格为空。输入包含目标箱体和放置格位的搬运指令，核对箱体和目标格后批准计划。
-3. 查看四步执行记录，检查双爪是否释放、蓝箱是否放稳。用 `bash scripts/democtl.sh logs` 查看串口日志，结束后执行 `bash scripts/democtl.sh stop`。
+1. `start-test` 启动一次性快照；需要保留网页任务数据时使用 `start`。等待 `status` 显示 `HTTP ready`，打开输出的地址，默认是 [http://127.0.0.1:3000/](http://127.0.0.1:3000/)，登录口令读取 `status` 列出的管理员口令文件。
+2. 确认场景可见、Pilot 在线、七项能力与三种技能就绪、机器人空闲，核对箱体与目标格后提交搬运指令并审批计划。
+3. 查看四步执行回执与物理结果，确认释放和放稳。使用 `bash scripts/democtl.sh logs` 查看串口日志，结束后执行 `bash scripts/democtl.sh stop`。
 
 <details>
-<summary>构建双核 v236 实验内核</summary>
+<summary>构建并核对双核 v236 实验配置</summary>
 
-`democtl.sh prepare` 默认从 `source/tgoskits` 构建单核客户机。复现 v236 时需要导出含 8 个差异文件的完整源码树，并把编译出的内核部署到匹配的镜像。仅修改虚拟处理器数量无法还原实验配置。
+`democtl.sh prepare` 默认从 `source/tgoskits` 构建 1 vCPU 客户机，不会自动还原正式实验的 v236。复现双核版时，应导出含 8 个差异文件的完整内核树，启用 `embodied` 并按 2 vCPU 构建，再部署到匹配的装配镜像；仅更改启动核数不足以还原实验条件。
 
-在 Linux 仓库根目录执行以下命令。需预先安装 Git、[指定 Rust 工具链](source/tgoskits/rust-toolchain.toml)、x86_64-linux-musl 工具并缓存离线依赖。导出目录须在仓库外且尚不存在。
+在 Linux 仓库根目录执行。预先安装 Git、[指定 Rust 工具链](source/tgoskits/rust-toolchain.toml)、x86_64-linux-musl 工具，并缓存离线依赖。导出目录需位于仓库外且尚不存在。
 
-~~~bash
-python3 -B experiments/starry-v236/verify.py --export-kernel "$HOME/starry-v236-kernel" &&
+```bash
+python3 -X utf8 -B experiments/starry-v236/verify.py --export-kernel "$HOME/starry-v236-kernel" &&
 (
   cd "$HOME/starry-v236-kernel" || exit 1
   export PATH="$HOME/.cargo/bin:$HOME/local/bin:$PATH"
@@ -174,9 +180,9 @@ python3 -B experiments/starry-v236/verify.py --export-kernel "$HOME/starry-v236-
   export FEATURES=starry-kernel/embodied
   cargo xtask starry build --preset qemu-x86_64 --smp 2
 )
-~~~
+```
 
-按[正式实验说明](experiments/starry-v236/README.md)核对内核摘要、KVM、2 vCPU、4 GiB 内存、3 秒单次求解上限、宿主控制补偿和场景参数。
+按[锁版说明](experiments/starry-v236/README.md)和[实验装配条件](docs/设计文档.md#a)核对实际内核摘要、KVM、2 vCPU、4 GiB 内存、3 秒单次求解上限，以及平台补丁、宿主控制补偿和场景参数。上述离线核验与源码构建不会重新执行搬运实验。
 
 </details>
 
